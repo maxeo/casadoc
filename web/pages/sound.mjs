@@ -62,6 +62,9 @@ export class SoundPhone extends Phone {
   /** Le richieste di ascolto: il numero dell'audio e da che byte. */
   heard = [];
   cover = null;
+  /** I lavori a metà, e quello che si è chiesto di aprire. */
+  works = [];
+  opened = [];
 
   constructor() {
     super();
@@ -105,7 +108,7 @@ export class SoundPhone extends Phone {
       reading: this.reading ?? null, at: "phone:prova/Intervista al faro.m4a", project: this.project, chapters: this.#chapters, files: Object.fromEntries(Object.entries(this.files).map(([k, f]) => [k, { name: f.name, missing: false, wave: !f.unread }])), ...this.more };
   }
 
-  async also(own, { v, q, r, json }) {
+  async also(own, { v, b, q, r, json }) {
     switch (own) {
       case "/api/list": {
         if (v.at === "phone") return false;
@@ -113,6 +116,11 @@ export class SoundPhone extends Phone {
         json({ items: songs.map((name, i) => ({ at: `${v.at}/${name}`, name, folder: false, kind: i < 4 ? "audio" : "documents", size: 1e6 * (i + 1), modified: 1, picture: false })), trail: [{ at: "phone:prova", name: "Prova" }] });
         return true;
       }
+      case "/api/spots": return json({ docs: [], phone: [{ at: "phone:prova", name: "Prova", total: 0 }] }), true;
+      case "/api/events": return r.writeHead(200, { "Content-Type": "text/event-stream" }).write(": ci sono\n\n"), true;
+      case "unfinished": return json({ photos: [], sounds: this.works, projects: [] }), true;
+      case "drop": this.works = this.works.filter((x) => x.draft !== b.draft); return json({}), true;
+      case "open": this.opened.push(b); return false;
       case "picture":
         if (!this.cover) return json({}, 404), true;
         r.writeHead(200, { "Content-Type": "image/jpeg" }).end(this.cover);

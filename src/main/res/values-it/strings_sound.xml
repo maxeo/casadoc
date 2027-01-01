@@ -5,10 +5,10 @@
     <string name="sound_delete_all">Non puoi eliminare tutto l’audio</string>
     <string name="sound_nothing_copied">Non hai copiato niente</string>
     <string name="sound_too_many">Ci sono già troppi pezzi</string>
-    <string name="sound_too_short">Questo audio è troppo corto per tagliarlo</string>
+    <string name="sound_too_short">Questo audio è troppo corto</string>
     <string name="sound_no_wave">Non riesco a leggere tutto «%1$s»: alcuni tratti possono mancare</string>
-    <string name="sound_suffix">tagliato</string>
-    <string name="sound_cut">Taglia l’audio</string>
+    <string name="sound_suffix">modificato</string>
+    <string name="sound_edit">Modifica l’audio</string>
     <string name="sound_wave">Onda dell’audio</string>
     <string name="sound_overview">Tutto l’audio</string>
     <string name="sound_zoom_in">Ingrandisci l’onda</string>
@@ -21,7 +21,7 @@
     <string name="sound_piece_source">Da «%1$s», %2$s – %3$s</string>
     <string name="sound_move_before">Sposta prima</string>
     <string name="sound_move_after">Sposta dopo</string>
-    <string name="sound_unfinished_title">Stavi già tagliando questo audio</string>
+    <string name="sound_unfinished_title">Stavi già modificando questo audio</string>
     <string name="sound_unfinished_text">Puoi riprendere da dove eri rimasto, o ricominciare dall’audio com’è.</string>
     <string name="sound_restart">Ricomincia</string>
     <string name="sound_draft_kept">Le modifiche restano: riapri l’audio per riprenderle</string>
@@ -44,4 +44,14 @@
     <string name="websound_draft">bozza salvata sul telefono</string>
     <string name="websound_previous_chapter">Capitolo precedente</string>
     <string name="websound_next_chapter">Capitolo successivo</string>
+    <string name="sound_editor">Editor audio</string>
+    <string name="sound_works_empty">Nessun lavoro a metà. Scegli «Nuovo» per cominciare.</string>
+    <string name="sound_new_title">Nuovo audio</string>
+    <string name="sound_from_phone">Uno o più audio dal telefono</string>
+    <string name="sound_record_now">Registra adesso</string>
+    <string name="sound_record_detail">Col microfono di questo telefono</string>
+    <string name="sound_record_kept">La registrazione resta anche fra quelle del telefono, nella cartella CasaDoc.</string>
+    <string name="sound_record_use">Ferma e usala</string>
+    <string name="sound_delete_title">Eliminare questo lavoro a metà?</string>
+    <string name="sound_delete_text">«%1$s» sparisce dall’elenco. L’audio di partenza e i file già salvati restano dove sono.</string>
 </resources>

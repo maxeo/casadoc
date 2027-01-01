@@ -633,6 +633,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (session != null) closeDocument()
         videoEditor.listOpen = false
         if (studio.open != null) videoEditor.close()
+        soundEditor.listOpen = false
         soundEditor.close()
     }
 

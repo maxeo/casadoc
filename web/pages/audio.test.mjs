@@ -8,7 +8,7 @@ import { SoundPhone, SOUND } from "./sound.mjs";
 const S = 1_000_000;
 const browser = process.env.CHROME ? await chromium.connectOverCDP(process.env.CHROME) : await chromium.launch({ channel: "chrome", args: ["--mute-audio", "--autoplay-policy=no-user-gesture-required", "--host-resolver-rules=MAP phone.test 127.0.0.1"] });
 
-async function open({ change, width = 1440, height = 900 } = {}) {
+async function open({ change, files, width = 1440, height = 900 } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, acceptDownloads: true });
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
@@ -19,8 +19,8 @@ async function open({ change, width = 1440, height = 900 } = {}) {
   const site = `http://phone.test:${phone.port}`;
   await page.goto(site);
   change?.(phone);
-  await page.evaluate(() => sessionStorage.setItem("editing", JSON.stringify({ at: "phone:prova/Intervista al faro.m4a", name: "Intervista al faro.m4a", folder: "phone:prova", files: true })));
-  await page.goto(`${site}/edit/audio.html`);
+  if (!files) await page.evaluate(() => sessionStorage.setItem("editing", JSON.stringify({ at: "phone:prova/Intervista al faro.m4a", name: "Intervista al faro.m4a", folder: "phone:prova", files: true })));
+  await page.goto(`${site}/${files ? "page" : "edit/audio"}.html`);
   const p = {
     page, phone, errors, context,
     k: (name) => page.locator(`[data-k="${name}"]`),
@@ -121,7 +121,7 @@ const tests = {
     await does("volume", () => slide("volume", -6));
     await does("fades", () => slide("fade-in", 5));
     await does("fades", () => slide("fade-out", 10));
-    await page.waitForTimeout(200);
+    for (const end = Date.now() + 5000; phone.project.pieces[1].out !== 1_000_000 && Date.now() < end;) await page.waitForTimeout(20);
     const set = phone.project.pieces[1];
     assert.deepEqual([set.gain, set.in, set.out], [-6, 500_000, 1_000_000]);
     assert.equal((await does("filters", () => click("clean"))).clean, true);
@@ -429,14 +429,50 @@ const tests = {
     }
   },
 
-  async "nella pagina dei file gli audio hanno «Taglia l'audio»"() {
-    const p = await open();
+  async "dalla pagina dei file: «Modifica l'audio», i lavori a metà, e «Nuovo» con più file"() {
+    const p = await open({ files: true });
+    const { page, phone } = p;
+    const T = phone.web;
+    const ask = page.locator("#ask");
+    const sounds = async () => {
+      await page.locator('[data-spot="tool:audio"]').click();
+      await ask.getByRole("heading", { name: T.sound_editor }).waitFor();
+    };
+    await page.locator('[data-spot="tool:audio"]').waitFor();
+    const fits = await page.evaluate(async () => (await import("/base.js")).tools.filter((x) => x.edits === "audio").map((x) => [x.label, ...["a.mp3", "b.mid", "c.pdf"].map((name) => x.fits({ name, kind: name === "c.pdf" ? "documents" : "audio" }))]));
+    assert.deepEqual(fits, [[T.edit_audio, true, false, false]]);
+    await sounds();
+    await ask.getByText(T.sound_works_empty).waitFor();
+    await ask.locator(".end button").click();
+    // uno si riprende, l'altro si butta
+    phone.works = [{ draft: "bozza", title: "Intervista al faro", changed: 1e12 }, { draft: "vecchia", title: "Prova", changed: 9e11 }];
+    await sounds();
+    await ask.getByRole("button", { name: `${T.delete}: Prova` }).click();
+    await ask.getByText(T.sound_delete_text.replace("%1$s", "Prova")).waitFor();
+    await ask.locator(".end button").last().click();
+    await ask.getByRole("heading", { name: T.sound_editor }).waitFor();
+    assert.deepEqual(phone.works.map((x) => x.draft), ["bozza"]);
+    await page.waitForTimeout(100);
+    await ask.locator(".choices .line").first().click();
     await p.ready();
-    const fits = await p.page.evaluate(async () => {
-      const text = await (await fetch("/edit/launch.js")).text();
-      return { scores: /SCORES\.has/.test(text), audio: /edits: 'audio'/.test(text) };
-    });
-    assert.deepEqual(fits, { scores: true, audio: true });
+    assert.deepEqual(phone.opened.at(-1).draft, "bozza");
+    await p.click("close");
+    await page.locator('[data-spot="tool:audio"]').waitFor();
+    // due file dal telefono: il primo si apre, l'altro gli va dietro
+    await sounds();
+    await ask.getByRole("button", { name: T.sound_from_phone }).click();
+    await ask.locator(".choices button", { hasText: T.phone }).click();
+    await ask.locator(".choices button", { hasText: "Prova" }).click();
+    for (const name of ["onde.mp3", "vento.wav"]) await ask.locator(".choices button", { hasText: name }).click();
+    await p.does("add", p.answer);
+    await p.ready();
+    assert.equal(phone.opened.at(-1).at, "phone:prova/onde.mp3");
+    assert.deepEqual(phone.orders.filter((o) => o.do === "add").map((o) => o.files), [["phone:prova/vento.wav"]]);
+    // e ricaricando non si aggiunge due volte
+    await page.reload();
+    await p.ready();
+    await page.waitForTimeout(300);
+    assert.equal(phone.orders.filter((o) => o.do === "add").length, 1);
     await p.end();
   },
 };

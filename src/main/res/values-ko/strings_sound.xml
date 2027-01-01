@@ -5,10 +5,10 @@
     <string name="sound_delete_all">오디오 전체를 삭제할 수는 없습니다</string>
     <string name="sound_nothing_copied">복사한 것이 없습니다</string>
     <string name="sound_too_many">조각이 이미 너무 많습니다</string>
-    <string name="sound_too_short">이 오디오는 너무 짧아서 자를 수 없습니다</string>
+    <string name="sound_too_short">이 오디오는 너무 짧습니다</string>
     <string name="sound_no_wave">‘%1$s’ 파일을 끝까지 읽을 수 없습니다. 일부가 빠질 수 있습니다</string>
-    <string name="sound_suffix">자름</string>
-    <string name="sound_cut">오디오 자르기</string>
+    <string name="sound_suffix">편집됨</string>
+    <string name="sound_edit">오디오 편집</string>
     <string name="sound_wave">오디오 파형</string>
     <string name="sound_overview">전체 오디오</string>
     <string name="sound_zoom_in">파형 확대</string>
@@ -21,7 +21,7 @@
     <string name="sound_piece_source">‘%1$s’의 %2$s – %3$s</string>
     <string name="sound_move_before">앞으로 이동</string>
     <string name="sound_move_after">뒤로 이동</string>
-    <string name="sound_unfinished_title">이미 이 오디오를 자르고 있었습니다</string>
+    <string name="sound_unfinished_title">이미 이 오디오를 편집하고 있었습니다</string>
     <string name="sound_unfinished_text">멈춘 곳부터 이어서 하거나, 원래 오디오에서 다시 시작할 수 있습니다.</string>
     <string name="sound_restart">다시 시작</string>
     <string name="sound_draft_kept">변경 사항은 남아 있습니다. 오디오를 다시 열면 이어서 할 수 있습니다</string>
@@ -44,4 +44,14 @@
     <string name="websound_draft">초안이 휴대전화에 저장됨</string>
     <string name="websound_previous_chapter">이전 챕터</string>
     <string name="websound_next_chapter">다음 챕터</string>
+    <string name="sound_editor">오디오 편집기</string>
+    <string name="sound_works_empty">진행 중인 작업이 없습니다. “새로 만들기”를 선택해 시작하세요.</string>
+    <string name="sound_new_title">새 오디오</string>
+    <string name="sound_from_phone">휴대전화의 오디오 하나 이상</string>
+    <string name="sound_record_now">지금 녹음</string>
+    <string name="sound_record_detail">이 휴대전화의 마이크로</string>
+    <string name="sound_record_kept">녹음은 휴대전화 녹음의 CasaDoc 폴더에도 남습니다.</string>
+    <string name="sound_record_use">중지하고 사용</string>
+    <string name="sound_delete_title">이 진행 중인 작업을 삭제할까요?</string>
+    <string name="sound_delete_text">“%1$s” 작업이 목록에서 사라집니다. 원본 오디오와 이미 저장한 파일은 그대로 남습니다.</string>
 </resources>

@@ -69,7 +69,7 @@ fun retouchActions(model: AppViewModel, file: File, item: ManifestItem, kind: Fi
         MenuAction(CutIcon, tr(R.string.retouch_video)) { model.retouching.open(RetouchTarget(file, item, document, volume), kind) },
         MenuAction(net.maxeo.casadoc.ui.studio.EditorIcon, tr(R.string.studio_open_in_editor)) { model.videoEditor.openFile(file) },
     )
-    FileKind.AUDIO -> if (net.maxeo.casadoc.soundedit.SoundMedia.cuts(file)) listOf(MenuAction(CutIcon, tr(R.string.sound_cut)) { model.soundEditor.open(RetouchTarget(file, item, document, volume)) }) else emptyList()
+    FileKind.AUDIO -> if (net.maxeo.casadoc.soundedit.SoundMedia.cuts(file)) listOf(MenuAction(net.maxeo.casadoc.ui.soundedit.SoundIcon, tr(R.string.sound_edit)) { model.soundEditor.open(RetouchTarget(file, item, document, volume)) }) else emptyList()
     else -> emptyList()
 }
 

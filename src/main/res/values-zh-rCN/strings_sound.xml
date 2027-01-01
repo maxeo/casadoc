@@ -5,10 +5,10 @@
     <string name="sound_delete_all">不能删除全部音频</string>
     <string name="sound_nothing_copied">你还没有复制任何内容</string>
     <string name="sound_too_many">片段已经太多了</string>
-    <string name="sound_too_short">这段音频太短，无法剪切</string>
+    <string name="sound_too_short">这段音频太短</string>
     <string name="sound_no_wave">无法完整读取“%1$s”：可能缺少部分内容</string>
-    <string name="sound_suffix">已剪切</string>
-    <string name="sound_cut">剪切音频</string>
+    <string name="sound_suffix">已编辑</string>
+    <string name="sound_edit">编辑音频</string>
     <string name="sound_wave">音频波形</string>
     <string name="sound_overview">整段音频</string>
     <string name="sound_zoom_in">放大波形</string>
@@ -21,7 +21,7 @@
     <string name="sound_piece_source">来自“%1$s”，%2$s – %3$s</string>
     <string name="sound_move_before">前移</string>
     <string name="sound_move_after">后移</string>
-    <string name="sound_unfinished_title">你之前已在剪切这段音频</string>
+    <string name="sound_unfinished_title">你之前已在编辑这段音频</string>
     <string name="sound_unfinished_text">你可以从上次停下的地方继续，也可以从原来的音频重新开始。</string>
     <string name="sound_restart">重新开始</string>
     <string name="sound_draft_kept">更改已保留：再次打开该音频即可继续</string>
@@ -44,4 +44,14 @@
     <string name="websound_draft">草稿已保存在手机上</string>
     <string name="websound_previous_chapter">上一章</string>
     <string name="websound_next_chapter">下一章</string>
+    <string name="sound_editor">音频编辑器</string>
+    <string name="sound_works_empty">没有未完成的工作。选择“新建”开始。</string>
+    <string name="sound_new_title">新建音频</string>
+    <string name="sound_from_phone">手机中的一个或多个音频</string>
+    <string name="sound_record_now">立即录音</string>
+    <string name="sound_record_detail">使用这部手机的麦克风</string>
+    <string name="sound_record_kept">录音也会保留在手机录音的 CasaDoc 文件夹中。</string>
+    <string name="sound_record_use">停止并使用</string>
+    <string name="sound_delete_title">删除这项未完成的工作？</string>
+    <string name="sound_delete_text">“%1$s”将从列表中移除。原音频和已保存的文件仍保留在原处。</string>
 </resources>

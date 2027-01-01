@@ -71,6 +71,9 @@ interface Editing {
     suspend fun close(seat: Seat, keep: Boolean)
     fun seat(id: String): Seat?
 
+    /** Butta la modifica a metà [draft]; falso se non c'è, o se da lì non si vede. */
+    suspend fun drop(draft: String, shelf: (String) -> Shelf): Boolean
+
     /** Bloccante. */
     fun unfinished(shelf: (String) -> Shelf): JsonObject
     fun forget(files: Collection<File>)
@@ -121,6 +124,7 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
         "watch" to change { g, b -> watch(seat(b, g), g, b.time("at")) },
         "reached" to change { g, b -> seat(b, g).let { s -> there { s.reached(b.time("at")) } }.let { json(JsonObject()) } },
         "save" to change { g, b -> save(seat(b, g), g, b) },
+        "drop" to change { _, b -> if (!there { editing.drop(b.word("draft"), ::shelf) }) throw Missing() else json(JsonObject()) },
         "close" to change { g, b -> seat(b, g).let { s -> there { if (b.yes("leaving")) leave(s) else editing.close(s, keep = !b.yes("discard")) } }.let { json(JsonObject()) } },
     )
 

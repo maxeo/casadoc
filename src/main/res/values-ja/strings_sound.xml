@@ -5,10 +5,10 @@
     <string name="sound_delete_all">音声をすべて削除することはできません</string>
     <string name="sound_nothing_copied">何もコピーしていません</string>
     <string name="sound_too_many">部分の数が多すぎます</string>
-    <string name="sound_too_short">この音声は短すぎてカットできません</string>
+    <string name="sound_too_short">この音声は短すぎます</string>
     <string name="sound_no_wave">「%1$s」を最後まで読み取れません。一部が欠けている可能性があります</string>
-    <string name="sound_suffix">カット</string>
-    <string name="sound_cut">音声をカット</string>
+    <string name="sound_suffix">編集済み</string>
+    <string name="sound_edit">音声を編集</string>
     <string name="sound_wave">音声の波形</string>
     <string name="sound_overview">音声全体</string>
     <string name="sound_zoom_in">波形を拡大</string>
@@ -21,7 +21,7 @@
     <string name="sound_piece_source">「%1$s」の %2$s – %3$s</string>
     <string name="sound_move_before">前へ移動</string>
     <string name="sound_move_after">後ろへ移動</string>
-    <string name="sound_unfinished_title">この音声はカットの途中です</string>
+    <string name="sound_unfinished_title">この音声は編集の途中です</string>
     <string name="sound_unfinished_text">前回の続きから再開するか、元の音声から最初からやり直せます。</string>
     <string name="sound_restart">最初から</string>
     <string name="sound_draft_kept">変更は残っています。音声をもう一度開くと再開できます</string>
@@ -44,4 +44,14 @@
     <string name="websound_draft">下書きはスマートフォンに保存済み</string>
     <string name="websound_previous_chapter">前のチャプター</string>
     <string name="websound_next_chapter">次のチャプター</string>
+    <string name="sound_editor">音声エディター</string>
+    <string name="sound_works_empty">途中の作業はありません。「新規」を選んで始めましょう。</string>
+    <string name="sound_new_title">新しい音声</string>
+    <string name="sound_from_phone">スマホの音声を1つ以上</string>
+    <string name="sound_record_now">今すぐ録音</string>
+    <string name="sound_record_detail">このスマホのマイクで</string>
+    <string name="sound_record_kept">録音はスマホの録音の「CasaDoc」フォルダーにも残ります。</string>
+    <string name="sound_record_use">停止して使う</string>
+    <string name="sound_delete_title">この途中の作業を削除しますか？</string>
+    <string name="sound_delete_text">「%1$s」は一覧から消えます。元の音声と保存済みのファイルはそのまま残ります。</string>
 </resources>

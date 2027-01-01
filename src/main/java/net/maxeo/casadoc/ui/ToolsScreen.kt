@@ -108,6 +108,10 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
                 model.videoEditor.listOpen = true
                 used(tool)
             }
+            SOUNDS -> {
+                model.soundEditor.listOpen = true
+                used(tool)
+            }
             RECORD_VIDEO -> {
                 model.studio.camera = CameraTarget.Project(null)
                 used(tool)
@@ -179,6 +183,7 @@ private val Tool.icon: ImageVector get() = when (this) {
     AUDIO -> Icons.Music
     RECORD_VIDEO, TRIM -> Icons.Film
     EDITOR -> net.maxeo.casadoc.ui.studio.EditorIcon
+    SOUNDS -> net.maxeo.casadoc.ui.soundedit.SoundIcon
     FILL -> Icons.Sign
     MERGE -> Icons.Merge
     SPLIT -> Icons.Split
@@ -242,7 +247,7 @@ private fun ToolList(model: AppViewModel, recent: List<Tool>, camera: Boolean, s
                 Heading(R.string.widget_new_pdf)
                 Tiles(listOf(FILL, MERGE, SPLIT, COMPRESS, PASSWORD), columns, start)
                 Heading(R.string.document_photos_videos)
-                Tiles(listOf(RETOUCH, TRIM, EDITOR, OCR), columns, start)
+                Tiles(listOf(RETOUCH, TRIM, EDITOR, SOUNDS, OCR), columns, start)
                 Heading(R.string.widget_listen)
                 Tiles(listOf(BOOKS, READ, EXPORT), columns, start)
                 Heading(R.string.common_phone)

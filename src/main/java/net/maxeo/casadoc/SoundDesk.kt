@@ -180,7 +180,11 @@ class SoundDesk(private val app: CasadocApp) : SoundMedia {
     }
 
     fun delete(id: String) {
-        app.scope.launch(writer) { drafts.delete(id) }
+        val previous = keeping
+        keeping = app.scope.launch(writer) {
+            previous?.join()
+            drafts.delete(id)
+        }
     }
 
     // ---------------------------------------------------------------- ascoltare e salvare

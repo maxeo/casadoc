@@ -13,11 +13,15 @@ import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.photoedit.PhotoPlace
+import net.maxeo.casadoc.soundedit.SoundCommands
+import net.maxeo.casadoc.soundedit.SoundDraft
 import net.maxeo.casadoc.soundedit.SoundHost
 import net.maxeo.casadoc.soundedit.SoundOrder
 import net.maxeo.casadoc.soundedit.SoundWatcher
 import net.maxeo.casadoc.soundedit.SoundWork
 import net.maxeo.casadoc.ui.Notice
+import net.maxeo.casadoc.ui.files.AppOutside
+import net.maxeo.casadoc.ui.soundedit.SoundTake
 import net.maxeo.casadoc.video.SaveFormat
 import net.maxeo.casadoc.webedit.Holder
 import net.maxeo.casadoc.webedit.key
@@ -90,7 +94,7 @@ class SoundSession(private val owner: SoundEditor, val work: SoundWork) : SoundW
     }
 }
 
-/** Il taglio di un audio: che cosa è aperto, come si riprende, e come se ne salva un file nuovo. */
+/** L'editor audio: che cosa è aperto, come si riprende, e come se ne salva un file nuovo. */
 class SoundEditor(private val model: AppViewModel) : SoundHost, Holder {
     private val app = model.app
     private val desk = app.soundDesk
@@ -102,6 +106,16 @@ class SoundEditor(private val model: AppViewModel) : SoundHost, Holder {
     var saving by mutableStateOf(false)
         private set
 
+    /** Si vede l'elenco dei lavori a metà. */
+    var listOpen by mutableStateOf(false)
+
+    /** Quello che si sta registrando dal microfono. */
+    var take by mutableStateOf<SoundTake?>(null)
+        private set
+
+    /** Gli altri audio scelti insieme a quello che si apre: gli vanno dietro. */
+    private var others = emptyList<String>()
+
     /** Dello stesso audio c'è una bozza: riprenderla, o ricominciare. */
     class Unfinished(internal val id: String, internal val file: File, internal val title: String, internal val origin: PhotoPlace)
 
@@ -110,13 +124,12 @@ class SoundEditor(private val model: AppViewModel) : SoundHost, Holder {
 
     // ---------------------------------------------------------------- aprire
 
-    fun open(target: RetouchTarget) {
+    fun open(target: RetouchTarget, more: List<File> = emptyList()) {
         if (session != null || opening?.isActive == true) return
+        others = more.map { it.path }
         val own = app.library.idOf(target.file)
         val origin = if (target.document != null) PhotoPlace(null, document = target.document.id, item = target.item.id) else if (own != null) PhotoPlace(null, item = own) else PhotoPlace(target.file.path, target.volume.path)
-        // non si sentono insieme l'audio di prima e quello che si taglia
-        app.fileAudio.pause()
-        app.player.pause()
+        hush()
         model.fromBrowser(origin.key()) { work ->
             if (work is SoundWork) return@fromBrowser adopt(work)
             coming = setOfNotNull(origin.key())
@@ -129,18 +142,48 @@ class SoundEditor(private val model: AppViewModel) : SoundHost, Holder {
         }
     }
 
+    /** Un lavoro nuovo coi [files] scelti, uno dietro l'altro. */
+    fun create(files: List<File>) {
+        val first = files.firstOrNull() ?: return
+        open(RetouchTarget(first, model.itemOf(first), null, AppOutside(app).volumeOf(first)), files.drop(1))
+    }
+
+    /** Riprende [d], scelto dall'elenco. */
+    fun resume(d: SoundDraft) {
+        if (session != null || opening?.isActive == true) return
+        others = emptyList()
+        hush()
+        model.fromBrowser("draft:${d.id}", d.origin.key()) { work -> if (work is SoundWork) adopt(work) else resume(d.id, d.origin) }
+    }
+
+    // non si sentono insieme l'audio di prima e quello che si modifica
+    private fun hush() {
+        app.fileAudio.pause()
+        app.player.pause()
+    }
+
     private suspend fun start(file: File, title: String, origin: PhotoPlace) = show(model.waiting(UiText(R.string.retouch_opening)) { desk.fresh(file, title, origin) }(this))
 
     private fun show(work: SoundWork) {
-        session = SoundSession(this, work)
+        val s = SoundSession(this, work)
+        session = s
         desk.measure(work)
+        if (others.isNotEmpty()) s.run(SoundCommands.add(SoundCommands.FILES of others))
+        others = emptyList()
     }
 
     fun resume() {
         val u = unfinished ?: return
         unfinished = null
-        coming = setOfNotNull(u.origin.key())
-        opening = model.task { show(model.waiting(UiText(R.string.retouch_opening)) { desk.resume(u.id) }(this)) }
+        resume(u.id, u.origin)
+    }
+
+    private fun resume(id: String, origin: PhotoPlace) {
+        coming = setOfNotNull("draft:$id", origin.key())
+        opening = model.task {
+            desk.flush()
+            show(model.waiting(UiText(R.string.retouch_opening)) { desk.resume(id) }(this))
+        }
     }
 
     fun restart() {
@@ -153,6 +196,22 @@ class SoundEditor(private val model: AppViewModel) : SoundHost, Holder {
 
     fun later() {
         unfinished = null
+    }
+
+    // ---------------------------------------------------------------- registrare
+
+    /** Registra dal microfono del telefono, col permesso già dato: quello che si dice va dov'è l'indicatore, o se non c'è niente di aperto comincia un lavoro nuovo. */
+    fun record() {
+        if (take != null || saving) return
+        hush()
+        val s = session
+        take = SoundTake(app, model::say) { made ->
+            take = null
+            // se intanto si è andati altrove la registrazione resta fra quelle del telefono
+            if (made == null || session !== s || s == null && !listOpen) return@SoundTake
+            if (s != null) { if (s.run(SoundCommands.add(SoundCommands.FILES of listOf(made.path), SoundCommands.PLACE of s.position))) s.clear() }
+            else if (made.startsWith(app.filesDir)) model.say(UiText(R.string.files_failed_io)) else create(listOf(made))
+        }
     }
 
     // ---------------------------------------------------------------- fra il telefono e un browser
@@ -192,6 +251,7 @@ class SoundEditor(private val model: AppViewModel) : SoundHost, Holder {
 
     /** Esce; se c'era qualcosa da riprendere resta la bozza, e lo dice. */
     fun close() {
+        take?.stop()
         val s = session?.takeIf { !saving } ?: return
         session = null
         s.work.unwatch(s)

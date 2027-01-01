@@ -1,4 +1,4 @@
-// La pagina che taglia un audio: sopra chi è e tutta l'onda, in mezzo i comandi e l'onda da vicino, sotto l'ascolto, i capitoli e gli altri audio, a destra il pezzo scelto.
+// L'editor audio: sopra chi è e tutta l'onda, in mezzo i comandi e l'onda da vicino, sotto l'ascolto, i capitoli e gli altri audio, a destra il pezzo scelto.
 import { t, el, menu, question, say, read, query, size, extensionOf, guard } from '/base.js'
 import { edit, begin, run, live, limits, locked, save } from './shell.js'
 import { icon, button } from './icons.js'
@@ -46,6 +46,11 @@ function build(box) {
   addEventListener('dragover', e => e.dataTransfer.types.includes('Files') && e.preventDefault())
   addEventListener('drop', e => e.dataTransfer.types.includes('Files') && e.preventDefault())
   neighbours()
+  const more = opened()?.more
+  if (more?.length) {
+    opened({ more: undefined })
+    run('add', { files: more })
+  }
   if (opened()?.play) {
     opened({ play: undefined })
     play()

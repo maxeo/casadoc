@@ -122,6 +122,7 @@ class MainActivity : ComponentActivity() {
         model.closeIntro()
         // e non un'immagine rimasta aperta: quella si ritrova
         model.photoEditor.aside()
+        model.soundEditor.listOpen = false
         model.soundEditor.close()
         // né dietro la Cassaforte, che copre tutto
         model.vault.leave()

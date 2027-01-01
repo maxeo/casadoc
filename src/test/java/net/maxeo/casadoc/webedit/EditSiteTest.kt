@@ -131,6 +131,7 @@ class EditSiteTest {
         override suspend fun claim(guest: Guest, what: JsonObject, shelf: (String) -> Shelf) = what["at"].text!!.let { at -> editors.claim(setOf("file:${shelf(at).serve(at).source.path}"), guest.name) } != Editors.Claim.Refused
         override suspend fun close(seat: Seat, keep: Boolean) { seat.close(keep); seats -= seat.id; editors.leave(seat) }
         override fun seat(id: String) = seats[id]
+        override suspend fun drop(draft: String, shelf: (String) -> Shelf) = false
         override fun unfinished(shelf: (String) -> Shelf) = JsonObject("photos" to JsonArray(emptyList()))
         override fun forget(files: Collection<File>) = seats.values.filter { s -> s.origins.any { it in files } }.forEach { it.forget() }
     }
@@ -504,6 +505,6 @@ class EditSiteTest {
 
     private companion object {
         val READS = listOf("commands", "texts", "unfinished", "state", "picture", "selection", "point", "bars", "sample", "frame", "formats", "hear", "wave", "stream")
-        val CHANGES = listOf("open", "claim", "answer", "do", "step", "view", "watch", "reached", "save", "close")
+        val CHANGES = listOf("open", "claim", "answer", "do", "step", "view", "watch", "reached", "save", "drop", "close")
     }
 }

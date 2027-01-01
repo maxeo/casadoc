@@ -525,4 +525,30 @@ class BrowserEditingTest : BrowserTest() {
         p.post("close", """{"id":"${again["id"].text}","discard":true}""")
         until("nessuna bozza") { app.soundDesk.drafts.all().keys.none { it.origin.path == f.path } }
     }
+
+    /** L'elenco dei lavori a metà, nell'app e nel browser: si vedono, si riprendono e si buttano, ma non se li tiene qualcuno. */
+    @Test fun unfinishedAudiosAreListed() {
+        val files = listOf(sound("prova elenco.wav", 10), sound("prova elenco due.wav", 5))
+        val p = page()
+        fun left() = ((Json.parse(String(p.get("/api/edit/unfinished").second)) as JsonObject)["sounds"] as JsonArray).items.map { it as JsonObject }.filter { it["title"].text!!.startsWith("prova elenco") }
+        // «Nuovo» con due file: uno dietro l'altro
+        main { model.soundEditor.create(files) }
+        until("i due audio") { model.soundEditor.session?.project?.pieces?.size == 2 }
+        assertEquals(15_000_000L, main { model.soundEditor.session!!.project.length })
+        until("la bozza") { left().size == 1 }
+        val draft = left().single()["draft"].text!!
+        fun drop() = p.send("/api/edit/drop", "{\"draft\":\"$draft\"}").first
+        assertEquals("il telefono ce l'ha aperto", 409, drop())
+        main { model.soundEditor.close() }
+        Thread.sleep(300)
+        main { model.soundEditor.resume(app.soundDesk.drafts.load(draft)!!) }
+        until("ripreso") { model.soundEditor.session?.project?.pieces?.size == 2 }
+        main { model.soundEditor.close() }
+        Thread.sleep(300)
+        assertEquals(404, p.send("/api/edit/drop", "{\"draft\":\"../sound-edit/$draft\"}").first)
+        assertEquals(200, drop())
+        assertEquals(404, drop())
+        assertEquals(0, left().size)
+        assertTrue(files.all { it.isFile })
+    }
 }

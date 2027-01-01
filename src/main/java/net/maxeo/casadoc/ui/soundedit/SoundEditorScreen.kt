@@ -80,11 +80,13 @@ import net.maxeo.casadoc.ui.studio.ToolButton
 import net.maxeo.casadoc.ui.studio.clock
 import kotlin.math.abs
 
-/** Il taglio di un audio, se ce n'è uno aperto, e la domanda su quello rimasto a metà. */
+/** L'elenco dei lavori a metà, l'audio aperto, e la domanda su quello che si stava già modificando. */
 @Composable
 internal fun SoundScreens(model: AppViewModel) {
     val editor = model.soundEditor
+    if (editor.listOpen) SoundWorksScreen(model)
     editor.session?.let { SoundEditorScreen(model, it) }
+    editor.take?.let { TakeDialog(it) }
     if (editor.unfinished != null) AlertDialog(
         editor::later,
         title = { Text(stringResource(R.string.sound_unfinished_title), style = MaterialTheme.typography.headlineSmall) },

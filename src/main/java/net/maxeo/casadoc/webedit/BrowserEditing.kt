@@ -299,6 +299,16 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
 
     // ---------------------------------------------------------------- quello che è rimasto a metà
 
+    override suspend fun drop(draft: String, shelf: (String) -> Shelf): Boolean {
+        app.soundDesk.flush()
+        withContext(Dispatchers.IO) { sounds(Reach(app, shelf)).keys.find { it.id == draft } } ?: return false
+        // aperta da qualcuno si finirebbe per riscriverla
+        editors.holder(setOf("draft:$draft"))?.let { h -> throw FileProblem(h.browser?.let { UiText(R.string.webedit_browser_has, it) } ?: UiText(R.string.webedit_phone_has)) }
+        app.soundDesk.delete(draft)
+        app.soundDesk.flush()
+        return true
+    }
+
     override fun unfinished(shelf: (String) -> Shelf): JsonObject {
         val reach = Reach(app, shelf)
         val photos = drafts(reach).entries.sortedByDescending { it.value.second }
