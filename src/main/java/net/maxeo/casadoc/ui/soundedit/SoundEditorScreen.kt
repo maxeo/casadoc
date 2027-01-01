@@ -160,12 +160,14 @@ private fun SoundEditorScreen(model: AppViewModel, s: SoundSession) = CasadocThe
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val width = maxWidth.value
-                val tall = (maxHeight.value - 48 - 190).coerceIn(96f, 220f).toInt()
+                // col telefono girato lo spazio è poco: resta l'onda su cui si lavora
+                val low = maxHeight.value < 300
+                val tall = if (low) (maxHeight.value - 80 - if (s.reading != null) 40 else 0).coerceIn(72f, 220f).toInt() else (maxHeight.value - 48 - 190).coerceIn(96f, 220f).toInt()
                 // si parte vedendo una decina di secondi, o tutto se è più corto
                 LaunchedEffect(s, width) { if (s.zoom == 0f) s.zoom = maxOf(least(width, s.project.length), width / 12) }
                 if (s.zoom > 0) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
                     val half = (width / 2 / s.zoom * 1_000_000).toLong()
-                    SoundOverview(s, desk.maps::known, s.position - half..s.position + half, ::seek, Modifier.padding(horizontal = 16.dp))
+                    if (!low) SoundOverview(s, desk.maps::known, s.position - half..s.position + half, ::seek, Modifier.padding(horizontal = 16.dp))
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${clock(s.position)} / ${clock(s.project.length)}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         IconAction(Icons.Minus, stringResource(R.string.sound_zoom_out), enabled = s.zoom > least(width, s.project.length)) { s.zoom = (s.zoom / 2).coerceAtLeast(least(width, s.project.length)) }
@@ -180,7 +182,7 @@ private fun SoundEditorScreen(model: AppViewModel, s: SoundSession) = CasadocThe
                                 Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 LinearProgressIndicator({ reading }, Modifier.fillMaxWidth().semantics { contentDescription = label })
                             }
-                        } else Text(stringResource(if (s.selected != null) R.string.sound_hint_piece else R.string.sound_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else if (!low) Text(stringResource(if (s.selected != null) R.string.sound_hint_piece else R.string.sound_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
