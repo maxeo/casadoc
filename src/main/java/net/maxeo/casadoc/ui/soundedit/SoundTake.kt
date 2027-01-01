@@ -71,10 +71,7 @@ class SoundTake(private val app: CasadocApp, private val say: (UiText) -> Unit, 
             return refused()
         }
         phase = Phase.RECORDING
-        halted?.let {
-            stop(it)
-            return
-        }
+        halted?.let { return stop(it) }
         val from = SystemClock.elapsedRealtime()
         while (phase == Phase.RECORDING) {
             elapsed = (SystemClock.elapsedRealtime() - from) * 1000
@@ -93,9 +90,11 @@ class SoundTake(private val app: CasadocApp, private val say: (UiText) -> Unit, 
         if (phase == Phase.STARTING) halted = why else stop(why)
     }
 
-    private suspend fun drop() = withContext(Dispatchers.IO) {
-        recorder?.finish()
-        file?.let(voices::discard)
+    private suspend fun drop() {
+        withContext(Dispatchers.IO) {
+            recorder?.finish()
+            file?.let(voices::discard)
+        }
     }
 
     /** Ferma e tiene quello che c'è; [why] è l'avviso, se non l'ha chiesto chi registra. */
