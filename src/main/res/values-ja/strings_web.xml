@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="web_title">パソコンから</string>
-    <string name="web_about">同じネットワークにあるパソコン、タブレット、別のスマートフォンのブラウザから、ケーブルなしでファイルを見て管理できます。</string>
+    <string name="web_about">パソコンのブラウザから、写真、動画、音声も含めてスマートフォンのファイルを開いて編集し、やり取りできます。別のスマートフォンやタブレットからはアプリ全体を使えます。同じネットワークにつなぐだけで、ケーブルは不要です。</string>
     <string name="web_stop">停止</string>
-    <string name="web_how">同じWi-Fiネットワークにあるパソコンのブラウザでこのアドレスを開いてください。</string>
+    <string name="web_how">同じWi-Fiネットワークにあるもう一方の端末のブラウザでこのアドレスを開いてください。</string>
     <string name="web_unencrypted">接続は暗号化されていません。同じネットワークにいる人は、パスワードを含む通信内容を読み取れます。公共のネットワークでは使わないでください。</string>
     <string name="web_protected">オンの間、入った人はロック解除なしでドキュメントも見られます。ここから金庫に入ることは決してできません。</string>
     <string name="web_scan">コードを読み取る</string>
@@ -27,7 +27,7 @@
     <string name="web_port_used">このポートはすでに使用中です。%1$dでよいですか？</string>
     <string name="web_port_range">1024から65535までの数字を入力してください。</string>
     <string name="web_port_refused">ブラウザはこのポートを開きません。別のポートを選んでください。</string>
-    <string name="web_asks">%1$sがファイルを見ようとしています。</string>
+    <string name="web_asks">%1$sがファイルを使おうとしています。</string>
     <string name="web_asks_number">相手のブラウザに番号%1$dが表示されている場合だけ許可してください。</string>
     <string name="web_deny">拒否</string>
     <string name="web_network_changed">ネットワークが変わったため、パソコンからの接続を停止しました。</string>

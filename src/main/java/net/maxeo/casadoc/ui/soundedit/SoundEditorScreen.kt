@@ -68,6 +68,7 @@ import net.maxeo.casadoc.ui.edit.TopBackHandler
 import net.maxeo.casadoc.ui.files.FilePickerActivity
 import net.maxeo.casadoc.ui.files.PickFiles
 import net.maxeo.casadoc.ui.files.PickRequest
+import net.maxeo.casadoc.ui.guides.HowToButton
 import net.maxeo.casadoc.ui.retouch.RetouchTop
 import net.maxeo.casadoc.ui.retouch.SavingDialog
 import net.maxeo.casadoc.ui.studio.LocalToolWidth
@@ -157,6 +158,7 @@ private fun SoundEditorScreen(model: AppViewModel, s: SoundSession) = CasadocThe
             RetouchTop(s.work.title, !editor.saving, editor::close, { preview.pause(); sheet = SoundSheet.SAVE }) {
                 IconAction(Icons.Undo, stringResource(R.string.document_undo), enabled = s.history.past.isNotEmpty()) { s.undo() }
                 IconAction(Icons.Redo, stringResource(R.string.document_redo), enabled = s.history.future.isNotEmpty()) { s.redo() }
+                HowToButton(model, "cutaudio")
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val width = maxWidth.value

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="web_title">Dal computer</string>
-    <string name="web_about">Vedi e gestisci i file dal browser di un computer, di un tablet o di un altro telefono sulla stessa rete, senza cavo.</string>
+    <string name="web_about">Dal browser di un computer apri, modifichi e passi i file del telefono, anche foto, video e audio. Da un altro telefono o da un tablet usi l\'app intera. Basta la stessa rete, senza cavo.</string>
     <string name="web_stop">Ferma</string>
-    <string name="web_how">Apri questo indirizzo nel browser del computer, sulla stessa rete Wi-Fi.</string>
+    <string name="web_how">Apri questo indirizzo nel browser dell\'altro dispositivo, sulla stessa rete Wi-Fi.</string>
     <string name="web_unencrypted">Il collegamento non è cifrato: chi è sulla stessa rete può leggere quello che passa, password compresa. Non usarlo sulle reti pubbliche.</string>
     <string name="web_protected">Finché è acceso, chi entra vede anche i documenti, senza lo sblocco. La Cassaforte da qui non si raggiunge mai.</string>
     <string name="web_scan">Inquadra il codice</string>
@@ -27,7 +27,7 @@
     <string name="web_port_used">Questa porta è già usata. Va bene la %1$d?</string>
     <string name="web_port_range">Scrivi un numero da 1024 a 65535.</string>
     <string name="web_port_refused">I browser non aprono questa porta: scegline un\'altra.</string>
-    <string name="web_asks">%1$s vuole vedere i tuoi file.</string>
+    <string name="web_asks">%1$s vuole usare i tuoi file.</string>
     <string name="web_asks_number">Consenti solo se nel suo browser vedi il numero %1$d.</string>
     <string name="web_deny">Rifiuta</string>
     <string name="web_network_changed">Hai cambiato rete: il collegamento dal computer è fermo.</string>

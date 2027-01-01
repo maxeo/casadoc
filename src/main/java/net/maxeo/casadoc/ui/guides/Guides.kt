@@ -10,6 +10,7 @@ import net.maxeo.casadoc.Section
 import net.maxeo.casadoc.Tool
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.books.BookIcons
+import net.maxeo.casadoc.ui.web.ComputerIcon
 
 /*
  * Le guide animate: qui l'elenco, che l'app mostra da sé; i passi e i telefoni finti sono in src/main/assets/guides (vedi
@@ -48,6 +49,8 @@ object Guides {
         Guide("zip", GuideTopic.FILES, Icons.Archive, R.string.guide_zip, R.string.guide_zip_detail, PHONE),
         Guide("space", GuideTopic.FILES, Icons.Weight, R.string.guide_space, R.string.guide_space_detail, TryIt.Open(Tool.CLEAN)),
         Guide("remote", GuideTopic.FILES, Icons.Cloud, R.string.guide_remote, R.string.guide_remote_detail, PHONE),
+        Guide("computer", GuideTopic.FILES, ComputerIcon, R.string.guide_computer, R.string.guide_computer_detail, TryIt.Open(Tool.WEB)),
+        Guide("otherphone", GuideTopic.FILES, Icons.Phone, R.string.guide_otherphone, R.string.guide_otherphone_detail, TryIt.Open(Tool.WEB)),
         Guide("note", GuideTopic.DOCUMENTS, Icons.Document, R.string.guide_note, R.string.guide_note_detail, DOCUMENTS),
         Guide("template", GuideTopic.DOCUMENTS, Icons.Copy, R.string.guide_template, R.string.guide_template_detail, DOCUMENTS),
         Guide("lock", GuideTopic.DOCUMENTS, Icons.Lock, R.string.guide_lock, R.string.guide_lock_detail, DOCUMENTS),
@@ -74,6 +77,9 @@ object Guides {
         Guide("camera", GuideTopic.MEDIA, Icons.Photo, R.string.guide_camera, R.string.guide_camera_detail, TryIt.Open(Tool.RECORD_VIDEO)),
         Guide("convert", GuideTopic.MEDIA, Icons.Convert, R.string.guide_convert, R.string.guide_convert_detail, TryIt.Open(Tool.CONVERT)),
         Guide("model3d", GuideTopic.MEDIA, Icons.Tool, R.string.guide_model3d, R.string.guide_model3d_detail, PHONE),
+        Guide("cutaudio", GuideTopic.MEDIA, Icons.Cut, R.string.guide_cutaudio, R.string.guide_cutaudio_detail, PHONE),
+        Guide("webphoto", GuideTopic.MEDIA, Icons.Gallery, R.string.guide_webphoto, R.string.guide_webphoto_detail, TryIt.Open(Tool.WEB)),
+        Guide("webvideo", GuideTopic.MEDIA, Icons.Film, R.string.guide_webvideo, R.string.guide_webvideo_detail, TryIt.Open(Tool.WEB)),
         Guide("listen", GuideTopic.LISTEN, BookIcons.Ear, R.string.guide_listen, R.string.guide_listen_detail, TryIt.Open(Tool.BOOKS)),
         Guide("read", GuideTopic.LISTEN, Icons.Wave, R.string.guide_read, R.string.guide_read_detail, TryIt.Open(Tool.READ)),
         Guide("audio", GuideTopic.LISTEN, Icons.Music, R.string.guide_audio, R.string.guide_audio_detail, TryIt.Open(Tool.EXPORT)),

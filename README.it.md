@@ -21,8 +21,10 @@ apre lì. Non chiede account, non ha pubblicità né statistiche.
 - **Cassaforte**: una cartella della libreria coi documenti cifrati, che si apre con l'impronta, il volto o il PIN ([come](docs/vault-format.md)).
 - **Copie di sicurezza**: tutta la libreria in un file, anche in automatico, sul telefono o su un server, e se vuoi con una password.
 - **Server e cloud**: aggiungi i tuoi collegamenti e ne sfogli, apri, modifichi e copi i file come quelli del telefono.
-- **Dal computer**: i file del telefono in un browser sulla stessa rete, senza cavo. È spento finché non lo accendi; il collegamento non è
-  cifrato, e la Cassaforte non si raggiunge mai.
+- **Taglio degli audio**: dividi, tieni o togli una parte, sposta, volume e sfumature. L'originale non cambia mai.
+- **Dal computer**: i file del telefono in un browser sulla stessa rete, senza cavo. Si aprono senza scaricarli, si modificano testi, tabelle, foto,
+  video e audio, si caricano cartelle intere. Da un altro telefono o da un tablet si usa l'app intera. È spento finché non lo accendi; il
+  collegamento non è cifrato, e la Cassaforte, le impostazioni e le copie di sicurezza non si raggiungono mai.
 - **Testo e voce**: riconosce il testo nelle immagini e legge i documenti ad alta voce, evidenziando la parola.
 
 Che cosa succede ai tuoi dati è scritto nell'[informativa](store/privacy/it.md).

@@ -1,12 +1,12 @@
 # Informativa sulla privacy di CasaDoc
 
-In vigore dal 31 dicembre 2026
+In vigore dal 1 gennaio 2027
 
 Questa informativa riguarda l'app Android **CasaDoc**, pubblicata da **Maxeo**.
 
 ## In breve
 
-CasaDoc non manda a noi nessun dato. Quello che apri, scrivi o registri resta sul tuo telefono, a meno che tu non decida di spostarlo altrove. L'app si collega solo ai server e ai servizi cloud che aggiungi tu, e lo fa direttamente, senza passare da noi; e a GitHub, se chiedi di scaricare i file di esempio o il file che serve a scontornare le foto. Una volta al giorno chiede al Play Store o a GitHub se c'è una versione nuova: si può spegnere. Se accendi «Dal computer», chi fai entrare tu dalla tua stessa rete vede i tuoi file dal browser. Non ci sono account CasaDoc, pubblicità, statistiche d'uso o strumenti di tracciamento.
+CasaDoc non manda a noi nessun dato. Quello che apri, scrivi o registri resta sul tuo telefono, a meno che tu non decida di spostarlo altrove. L'app si collega solo ai server e ai servizi cloud che aggiungi tu, e lo fa direttamente, senza passare da noi; e a GitHub, se chiedi di scaricare i file di esempio o il file che serve a scontornare le foto. Una volta al giorno chiede al Play Store o a GitHub se c'è una versione nuova: si può spegnere. Se accendi «Dal computer», chi fai entrare tu dalla tua stessa rete vede e può modificare i tuoi file dal browser, o usare l'app da un altro telefono. Non ci sono account CasaDoc, pubblicità, statistiche d'uso o strumenti di tracciamento.
 
 ## A che cosa accede l'app, e perché
 
@@ -46,7 +46,10 @@ Il server o il servizio che hai scelto tratta i dati secondo la propria informat
 Con «Dal computer» il telefono apre una pagina che si vede dal browser di un altro dispositivo sulla stessa rete locale. È spenta finché non la accendi tu; una notifica ti ricorda che è accesa, e la spegni quando vuoi. Si ferma da sola se cambi rete o se nessuno la usa.
 
 - **Chi entra.** Solo chi inquadri, approvi o conosce la password che hai scelto. Vedi chi è collegato, con il tipo di browser e il suo indirizzo nella rete, e puoi scollegarlo. Questi dati restano nella memoria del telefono finché la pagina è accesa e non si salvano.
-- **Che cosa può fare.** Vedere, scaricare, caricare, rinominare, spostare ed eliminare i file del telefono e i tuoi documenti, anche quelli protetti dal blocco dell'app. La Cassaforte, i collegamenti ai server e le impostazioni non si raggiungono. Le copie di sicurezza non si aprono, non si scaricano e non si spostano; se a una hai cambiato nome, nell'elenco dei file del telefono si vede come gli altri file, ma il contenuto non esce.
+- **Che cosa può fare dalla pagina.** Aprire, scaricare, caricare, rinominare, spostare ed eliminare i file del telefono e i tuoi documenti, anche quelli protetti dal blocco dell'app, e modificare testi, tabelle, foto, video e audio. Il lavoro lo fa il telefono, e le bozze restano lì. I collegamenti ai server dalla pagina non si raggiungono. Le copie di sicurezza non si aprono, non si scaricano e non si spostano; se a una hai cambiato nome, nell'elenco dei file del telefono si vede come gli altri file, ma il contenuto non esce.
+- **L'app intera.** Il browser può anche mostrare l'app com'è, per usarla da un altro telefono o da un tablet: gli arrivano le immagini dello schermo, e al telefono tornano i tocchi e il testo scritto. Da lì si usano anche i collegamenti ai server che hai aggiunto. Quello che è protetto dal blocco dell'app resta chiuso, e gli appunti del telefono non si leggono. La usa un dispositivo per volta.
+- **Che cosa resta solo sul telefono.** La Cassaforte, le impostazioni, la fotocamera e il microfono non si raggiungono mai, e da lì non si fanno né si ripristinano copie di sicurezza. Finché l'app è aperta su un altro dispositivo, la Cassaforte resta chiusa anche sul telefono.
+- **Che cosa resta nel browser.** Un cookie che tiene aperto l'accesso, tolto quando esci, e uno che dura tre minuti mentre si aspetta di entrare. Le preferenze della pagina, come griglia o elenco, restano finché non cancelli i dati del sito. Il nome e la posizione del file che stai modificando e dei caricamenti a metà restano nella scheda, e si cancellano quando esci o la chiudi. Il telefono chiede al browser di non conservare i file che mostra; quelli che scarichi restano su quel dispositivo. Nessun cookie serve a seguirti.
 - **Dove passano i dati.** Direttamente dal telefono all'altro dispositivo, senza passare da internet né da noi.
 - **Protezione.** Il collegamento **non è cifrato**: chi è sulla stessa rete può leggere quello che passa, password compresa. Usalo solo su una rete di cui ti fidi, mai su quelle pubbliche.
 - **La password** è salvata solo sul telefono, cifrata con una chiave custodita da Android.
@@ -98,7 +101,7 @@ Se segnali un problema dall'app, si apre GitHub nel browser con il testo già sc
 - Se fai una copia di sicurezza dall'app, il file va dove scegli tu. Puoi proteggerlo con una password, che non conosciamo e non possiamo recuperare.
 - Se accendi le copie automatiche, l'app ne fa una da sola nella cartella o nel collegamento che hai scelto. La password non viene salvata: sul telefono resta una chiave che ne deriva, cifrata con una custodita da Android, e si cancella quando le spegni.
 - I widget mostrano titoli e testi nella schermata iniziale, solo se li aggiungi.
-- L'app conserva sul telefono le impostazioni, il punto a cui eri arrivato nei file e copie temporanee, come le miniature.
+- L'app conserva sul telefono le impostazioni, il punto a cui eri arrivato nei file, le bozze di foto, video e audio che stai modificando e copie temporanee, come le miniature.
 - Quello che elimini dal telefono va nel cestino e viene cancellato dopo il tempo indicato nelle impostazioni (30 giorni, se non lo cambi). Puoi svuotarlo quando vuoi. Quello che elimini da un server segue le regole di quel server, e l'app ti dice prima se si può recuperare.
 - Il registro degli errori resta sul telefono, è escluso dalle copie di sicurezza di CasaDoc e di Android e viene condiviso solo se lo decidi tu.
 - Disinstallando l'app si cancella tutto quello che sta nel suo spazio privato, compresi i dati di accesso. I file del telefono restano dove sono, compresi quelli nel cestino dei file. Android può chiederti se tenere i dati dell'app: se li tieni restano anche i file cifrati della Cassaforte, ma li apre solo il codice di recupero.

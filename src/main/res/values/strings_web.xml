@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="web_title">From your computer</string>
-    <string name="web_about">View and manage your files from the browser of a computer, a tablet or another phone on the same network, without a cable.</string>
+    <string name="web_about">Open, edit and transfer the phone\'s files from a computer\'s browser, photos, videos and audio included. From another phone or a tablet you use the whole app. You just need the same network, no cable.</string>
     <string name="web_stop">Stop</string>
-    <string name="web_how">Open this address in your computer\'s browser, on the same Wi-Fi network.</string>
+    <string name="web_how">Open this address in the other device\'s browser, on the same Wi-Fi network.</string>
     <string name="web_unencrypted">The connection is not encrypted: anyone on the same network can read what passes through, including the password. Don\'t use it on public networks.</string>
     <string name="web_protected">While it is on, anyone let in also sees your documents without unlocking. The vault can never be reached from here.</string>
     <string name="web_scan">Scan the code</string>
@@ -27,7 +27,7 @@
     <string name="web_port_used">This port is already in use. Is %1$d all right?</string>
     <string name="web_port_range">Type a number from 1024 to 65535.</string>
     <string name="web_port_refused">Browsers don\'t open this port: choose another one.</string>
-    <string name="web_asks">%1$s wants to see your files.</string>
+    <string name="web_asks">%1$s wants to use your files.</string>
     <string name="web_asks_number">Allow it only if its browser shows the number %1$d.</string>
     <string name="web_deny">Deny</string>
     <string name="web_network_changed">You changed network: the connection from your computer has stopped.</string>

@@ -59,6 +59,7 @@ import net.maxeo.casadoc.ui.SectionTitle
 import net.maxeo.casadoc.ui.Toggle
 import net.maxeo.casadoc.ui.files.FilesTop
 import net.maxeo.casadoc.ui.files.askNotifications
+import net.maxeo.casadoc.ui.guides.HowToMenu
 import net.maxeo.casadoc.web.Asking
 import net.maxeo.casadoc.web.Entry
 import net.maxeo.casadoc.web.Passwords
@@ -85,7 +86,7 @@ internal fun Reserved.WebAccessScreen(model: AppViewModel) {
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { start() }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().imePadding()) {
-            FilesTop(stringResource(R.string.web_title), close) {}
+            FilesTop(stringResource(R.string.web_title), close) { HowToMenu(model, "computer", "otherphone", "webphoto", "webvideo") }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 24.dp), Arrangement.spacedBy(10.dp)) {
                 s.problem?.let { Banner(Icons.Info, it.toString()) }
                 if (s.address == null) {
