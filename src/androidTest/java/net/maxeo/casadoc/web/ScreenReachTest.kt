@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.web
 
+import android.Manifest
 import android.content.Intent
 import android.hardware.display.DisplayManager
 import android.os.Bundle
@@ -10,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.MutableStateFlow
 import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.RetouchTarget
 import net.maxeo.casadoc.Section
 import net.maxeo.casadoc.VaultTraces
 import net.maxeo.casadoc.archive.ArchiveFormat
@@ -22,8 +24,11 @@ import net.maxeo.casadoc.format.JsonBool
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.smoke.Samples
 import net.maxeo.casadoc.ui.Notice
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.files.Place
+import net.maxeo.casadoc.ui.soundedit.SoundTake
+import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.web.screen.ScreenBar
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -145,6 +150,103 @@ class ScreenReachTest : ScreenKit() {
             Thread.sleep(500)
             assertTrue("suona ancora", ask { app.player.state.value.run { playing && key == "prova" } })
             ask { app.player.stop() }
+        }
+    }
+
+    /** Con la schermata del telefono davanti, e qualcosa che ci suona. */
+    private fun whileThePhonePlays(block: () -> Unit) {
+        val mine = silence("Ascolto del telefono.wav")
+        ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use {
+            ask {
+                app.fileAudio.open(mine, "Ascolto del telefono", listOf(mine))
+                app.fileAudio.toggle()
+            }
+            try {
+                until("suona") { app.fileAudio.state.value.playing }
+                block()
+            } finally {
+                ask { app.fileAudio.close() }
+            }
+        }
+    }
+
+    /** Si tocca [play], ma non parte: lo dice, e al posto suo non c'è [pause]. */
+    private fun staysSilent(play: Int, pause: Int) {
+        press(text(play))
+        Thread.sleep(1500)
+        val said = ask { said() }
+        assertFalse("parte: $said", text(pause) in said)
+        assertTrue("non dice perché: $said", text(R.string.screen_sound_taken) in said)
+    }
+
+    /** Quando il telefono ha finito si suona. L'avviso di prima può coprire il pulsante: si aspetta che se ne vada. */
+    private fun playsNow(play: Int, pause: Int) {
+        until("l'avviso se ne va") { text(R.string.screen_sound_taken) !in said() }
+        press(text(play))
+        until("suona là") { text(pause) in said() }
+    }
+
+    private fun editSound(f: File) {
+        ask { model.soundEditor.open(RetouchTarget(f, model.itemOf(f), null, Environment.getExternalStorageDirectory())) }
+        until("l'editor audio") { model.soundEditor.session != null }
+    }
+
+    @Test fun theSoundEditorAsksThePhone() {
+        val theirs = silence("Taglio da lontano.wav")
+        whileThePhonePlays {
+            open()
+            editSound(theirs)
+            staysSilent(R.string.audio_play, R.string.audio_pause)
+            assertTrue("il telefono si ferma", ask { app.fileAudio.state.value.playing })
+            ask { app.fileAudio.pause() }
+            playsNow(R.string.audio_play, R.string.audio_pause)
+        }
+    }
+
+    @Test fun theVideoEditorAsksThePhone() {
+        val photo = Samples.photo(File(folder.also { it.mkdirs() }, "prova.jpg"))
+        val video = app.montageDesk.projects.create("prova da lontano", listOf(Clip("a", photo, 0, 30_000_000, still = true)))
+        try {
+            whileThePhonePlays {
+                open()
+                ask { model.videoEditor.listOpen = true; model.studio.open = video.id }
+                until("l'editor video") { model.videoEditor.session != null }
+                staysSilent(R.string.common_play, R.string.studio_pause)
+                assertTrue("il telefono si ferma", ask { app.fileAudio.state.value.playing })
+                ask { app.fileAudio.pause() }
+                playsNow(R.string.common_play, R.string.studio_pause)
+            }
+        } finally {
+            app.montageDesk.projects.delete(video.id)
+        }
+    }
+
+    /** L'editor audio del telefono sta registrando: l'altoparlante rientrerebbe nel microfono. */
+    @Test fun aTakeOfTheSoundEditorIsNotCovered() {
+        instrumentation.uiAutomation.grantRuntimePermission(app.packageName, Manifest.permission.RECORD_AUDIO)
+        val theirs = silence("Taglio da lontano.wav")
+        ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { phone ->
+            var take: SoundTake? = null
+            phone.onActivity { take = SoundTake(Reserved(it), app, {}, {}) }
+            try {
+                until("registra") { take!!.phase == SoundTake.Phase.RECORDING }
+                open()
+                editSound(theirs)
+                staysSilent(R.string.audio_play, R.string.audio_pause)
+                // lo stesso per un audio solo da ascoltare
+                ask {
+                    model.sound.fileAudio.open(theirs, "Taglio da lontano", listOf(theirs))
+                    model.sound.fileAudio.toggle()
+                }
+                Thread.sleep(1500)
+                assertFalse("si ascolta", ask { model.sound.fileAudio.state.value.playing })
+                assertEquals(SoundTake.Phase.RECORDING, ask { take!!.phase })
+            } finally {
+                ask { take!!.cancel() }
+            }
+            // il microfono si chiude poco dopo
+            Thread.sleep(1500)
+            playsNow(R.string.audio_play, R.string.audio_pause)
         }
     }
 

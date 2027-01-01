@@ -62,6 +62,7 @@ import kotlinx.coroutines.delay
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.ReadySession
+import net.maxeo.casadoc.audio.sound
 import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.CasadocTheme
@@ -124,7 +125,7 @@ private fun Preview(session: ReadySession, modifier: Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val owner = LocalLifecycleOwner.current
-    val preview = remember(session) { MontagePreview(context.applicationContext, Sources(context.applicationContext), scope) }
+    val preview = remember(session) { MontagePreview(context.applicationContext, Sources(context.applicationContext), scope, context.sound()::mayPlay) }
     var position by remember { mutableLongStateOf(0L) }
     val project = session.project
     DisposableEffect(preview, owner) {

@@ -120,7 +120,7 @@ private fun SoundEditorScreen(model: AppViewModel, s: SoundSession) = CasadocThe
     val scope = rememberCoroutineScope()
     LightSystemIcons()
 
-    val preview = remember(s) { SoundPreview(context.applicationContext, { desk.mix(it, exact = false) }) { model.say(UiText(R.string.sound_cannot_play)) } }
+    val preview = remember(s) { SoundPreview(context.applicationContext, { desk.mix(it, exact = false) }, model.sound::mayPlay) { model.say(UiText(R.string.sound_cannot_play)) } }
     DisposableEffect(preview, owner) {
         val watch = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_STOP) preview.pause() }
         owner.lifecycle.addObserver(watch)
