@@ -369,9 +369,7 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
 
     private fun phone(): PhoneShelf {
         val operations = FileOperations(::volumeOf)
-        val own = listOfNotNull(app.dataDir, app.filesDir, app.cacheDir, app.noBackupFilesDir) + app.getExternalFilesDirs(null).filterNotNull().mapNotNull { it.parentFile } +
-            app.externalCacheDirs.filterNotNull() + app.externalMediaDirs.orEmpty().filterNotNull()
-        return PhoneShelf({ if (storage.granted()) storage.volumes().map { Memory(it.root, it.name.toString()) } else emptyList() }, own, operations,
+        return PhoneShelf({ if (storage.granted()) storage.volumes().map { Memory(it.root, it.name.toString()) } else emptyList() }, Visible.ownFolders(app), operations,
             { Trashing(::volumeOf, storage.primary, storage.systemTrash) }, { files ->
                 storage.scan(files)
                 app.scope.launch { app.files.changed() }

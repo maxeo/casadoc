@@ -46,16 +46,9 @@ class DocumentShelf(
 
     private fun document(at: String): DocumentSummary = library.summaryOf(idOf(at, "i"))?.takeIf(::reachable) ?: throw Missing()
 
-    // una copia di sicurezza importata fra i documenti resta una copia di sicurezza
-    private fun reachable(d: DocumentSummary) = d.file == null || !namedBackup(d.file.name) && !isBackup(d.file)
+    private fun reachable(d: DocumentSummary) = Visible.document(d)
 
     private fun all() = library.list().filter(::reachable)
-
-    private fun isBackup(f: File) = try {
-        f.inputStream().use { s -> ByteArray(16).let { b -> BackupHeader.isBackup(b.copyOf(maxOf(0, s.read(b)))) } }
-    } catch (e: IOException) {
-        true
-    }
 
     private fun item(d: DocumentSummary) = Item("$TOP:i/${d.id}", d.title, false, d.size, d.changed, d.file ?: d.cover, document = d.file == null, montage = d.montage)
 
@@ -96,7 +89,7 @@ class DocumentShelf(
         val d = library.open(owner.id)
         val item = (d.manifest.audio + d.manifest.attachments).firstOrNull { it.id == rest.substringAfter('/', "") } ?: throw Missing()
         val file = d.file(item.file)
-        if (!file.isFile || namedBackup(Library.nameOf(item)) || isBackup(file)) throw Missing()
+        if (!file.isFile || namedBackup(Library.nameOf(item)) || Visible.isBackup(file)) throw Missing()
         return Inner(owner, item, file)
     }
 
@@ -113,7 +106,7 @@ class DocumentShelf(
         val d = library.open(s.id)
         return Note(d.manifest.title, d.text.orEmpty(), d.canEdit, (d.manifest.audio + d.manifest.attachments).mapNotNull { x ->
             val f = d.file(x.file)
-            if (!f.isFile || namedBackup(Library.nameOf(x)) || isBackup(f)) null else Item("$TOP:a/${s.id}/${x.id}", Library.nameOf(x), false, f.length(), f.lastModified(), f)
+            if (!f.isFile || namedBackup(Library.nameOf(x)) || Visible.isBackup(f)) null else Item("$TOP:a/${s.id}/${x.id}", Library.nameOf(x), false, f.length(), f.lastModified(), f)
         })
     }
 
@@ -260,7 +253,7 @@ class DocumentShelf(
         return Done(done, problem, undo.takeIf { done > 0 })
     }
 
-    private fun binned() = library.trashed().filter { e -> !e.file || !namedBackup(e.title) && library.plain(File(library.trash, e.id))?.let(::isBackup) != true }
+    private fun binned() = library.trashed().filter { Visible.binned(library, it) }
 
     override fun bin(): Bin {
         val (shut, all) = binned().partition { locked(it.id) }

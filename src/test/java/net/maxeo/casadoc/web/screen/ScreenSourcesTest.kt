@@ -70,6 +70,21 @@ class ScreenSourcesTest {
         assertEquals(listOf("web/screen/ScreenWindow.kt"), using("""android\.app\.(AlertDialog|Dialog|Presentation|DatePickerDialog|TimePickerDialog)\b"""))
     }
 
+    /** Che cosa si vede dei file del telefono lo dice un posto solo, per la pagina e per l'app mandata a un browser. */
+    @Test fun filesAreSeenThroughOnePlace() {
+        assertEquals(listOf("AppViewModel.kt", "backup/BackupHeader.kt", "web/DocumentShelf.kt", "web/Visible.kt"), using("""\bisBackup\((head|b|b\.copyOf.*)\)"""))
+        assertEquals(listOf("CasadocApp.kt", "web/PhoneShelf.kt"), using("""(?<!class )\bVisible\("""))
+        // ogni elenco che arriva alla schermata File passa dal filtro
+        val files = sources.getValue("ui/files/FilesViewModel.kt")
+        for (source in listOf("storage\\.of", "storage\\.old", "storage\\.first", "FileSearch\\.largest")) for (m in Regex(source + "\\(").findAll(files))
+            assertTrue("$source non filtrato", "fitting(" in files.substring(files.lastIndexOf('\n', m.range.first), m.range.first))
+        // e ogni lavoro controlla prima quello che tocca
+        for (name in listOf("transfer(c: Clipboard, folder", "newFolder(", "rename(", "trash(files", "deleteForever(", "compress(files: List<File>, name", "extract(")) {
+            val at = files.indexOf("fun $name").also { assertTrue(name, it > 0) }
+            assertTrue(name, "visible?." in files.substring(at, files.indexOf("\n    }\n", at)))
+        }
+    }
+
     /** Gli appunti del telefono: li scrive copyText, che per chi guarda non ci passa, e li sorveglia la cassaforte. */
     @Test fun theClipboardHasOneDoor() {
         assertEquals(listOf("ui/Viewer.kt", "ui/vault/VaultItemsScreen.kt", "ui/window/FlatWindows.kt", "web/screen/ScreenWindow.kt"), using("""\bClipboardManager\b|CLIPBOARD_SERVICE|\bLocalClipboard\b"""))

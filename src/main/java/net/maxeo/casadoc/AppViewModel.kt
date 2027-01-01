@@ -54,6 +54,7 @@ import net.maxeo.casadoc.ui.files.SavePlace
 import net.maxeo.casadoc.ui.files.delivery
 import net.maxeo.casadoc.edit.PagesGoal
 import net.maxeo.casadoc.files.Category
+import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.format.CasadocCancelled
@@ -91,6 +92,8 @@ import net.maxeo.casadoc.soundedit.SoundWork
 import net.maxeo.casadoc.studio.MontageWork
 import net.maxeo.casadoc.ui.intro.IntroMode
 import net.maxeo.casadoc.video.ZoneEdits
+import net.maxeo.casadoc.web.Visible
+import net.maxeo.casadoc.web.namedBackup
 import net.maxeo.casadoc.widget.WidgetRequests
 import net.maxeo.casadoc.webedit.BrowserEditing
 import net.maxeo.casadoc.webedit.Editors
@@ -1073,6 +1076,10 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
                 val clean = Library.fileName(name.substringAfterLast('/').substringAfterLast('\\').ifBlank { tr(R.string.common_file) }, "")
                 val file = File(app.sharing(from?.let(app::documentOf)), clean)
                 write(file)
+                if (viewer != null) runCatching { reachable(file) }.onFailure {
+                    file.delete()
+                    throw it
+                }
                 val inner = innerOf(file)
                 val shared = origin?.let { editing.sharedTarget(it, file, inner.kind) }
                 (if (shared == null) inner else InnerFile(inner.option, inner.item, inner.kind, shared = shared)).also { it.fromOutside = outside }
@@ -1110,6 +1117,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     /** Gli ultimi file aperti che adesso si possono far vedere, dal più recente. */
     val recents: List<RecentFile> by derivedStateOf {
         app.recents.shown(documents.orEmpty()) { id -> lock.scope == LockScope.OFF || lock.scope == LockScope.FOLDERS && coveredBy == lock.folders && id !in covered }
+            .filter { viewer == null || (it.opened as? OpenedFile.OnPhone)?.let { o -> app.visible.shown(File(o.path)) } != false }
     }
 
     /** Si vede l'elenco intero, al posto dei documenti. */
@@ -1180,9 +1188,10 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
 
     /** Mostra un file del telefono dov'è, senza copiarlo; un casadoc invece entra nella libreria. [search] è la parola da cui partire, [shared] è come modificarlo dove sta davvero, se qui è una copia. Senza [offer] un progetto di un altro editor video si mostra e basta. */
     fun openFile(file: File, siblings: List<File> = emptyList(), search: String? = null, offer: Boolean = true, outside: Boolean = false, shared: (FileKind) -> EditTarget? = { null }) = task {
-        if (file.name.endsWith(Backups.EXTENSION) && library.idOf(file) == null) return@task backups.receive(ShareOptions.uri(app, file, file.name))
+        if (viewer == null && file.name.endsWith(Backups.EXTENSION) && library.idOf(file) == null) return@task backups.receive(ShareOptions.uri(app, file, file.name))
         val found = withContext(Dispatchers.IO) {
             if (!file.isFile) throw CasadocException(UiText(R.string.common_named_file_gone, file.name))
+            if (viewer != null) reachable(file)
             val casadoc = FileTypes.extensionOf(file.name) == "casadoc" || file.inputStream().use { s -> CasadocFormat.isCasadoc(ByteArray(8).also { s.read(it) }) }
             if (casadoc) null else innerOf(file, siblings).let { InnerFile(it.option, it.item, it.kind, siblings, shared(it.kind)) }
         }
@@ -1196,6 +1205,12 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
             }
             if (!offer || siblings.isNotEmpty() || search != null || !projectImporting.offer(file, ::show)) show()
         }
+    }
+
+    /** Chi guarda da un browser apre solo quello che si vede anche dalla pagina, e mai una copia di sicurezza, neanche tirata fuori da un archivio. */
+    private fun reachable(file: File) {
+        if (namedBackup(file.name) || Visible.isBackup(file)) throw FileProblem(UiText(R.string.web_backup_inside, file.name))
+        if (library.idOf(file) == null && !file.startsWith(app.cacheDir)) app.visible.reach(file)
     }
 
     /** [old], aperto in [x], adesso si chiama [new]: si riapre lì; con un'altra estensione il visore può non essere più quello, e si chiude. */
@@ -1406,7 +1421,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         }
         viewModelScope.launch {
             app.revision.collectLatest {
-                val (list, now) = withContext(Dispatchers.IO) { library.list() to library.folders() }
+                val (list, now) = withContext(Dispatchers.IO) { library.list().filter { viewer == null || Visible.document(it) } to library.folders() }
                 refreshRecents()
                 // prima quali sono protetti, poi l'elenco: mai il contrario
                 val chosen = lock.folders

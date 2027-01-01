@@ -1,7 +1,6 @@
 package net.maxeo.casadoc.web
 
 import net.maxeo.casadoc.R
-import net.maxeo.casadoc.backup.BackupHeader
 import net.maxeo.casadoc.edit.EditableText
 import net.maxeo.casadoc.files.Answer
 import net.maxeo.casadoc.files.Choice
@@ -17,16 +16,12 @@ import net.maxeo.casadoc.files.SortOrder
 import net.maxeo.casadoc.files.Trash
 import net.maxeo.casadoc.files.TrashItem
 import net.maxeo.casadoc.files.Trashing
-import net.maxeo.casadoc.files.isLink
 import net.maxeo.casadoc.files.present
 import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.library.Library
 import java.io.File
 import java.io.FileOutputStream
-import java.io.IOException
-import java.nio.file.InvalidPathException
-import java.nio.file.Path
 import java.util.UUID
 import java.util.concurrent.CancellationException
 
@@ -40,14 +35,13 @@ class Usual(val folder: File, val name: String, val star: Boolean)
 
 /**
  * I file del telefono visti dal browser. Un percorso è `phone:<memoria>/<cartelle>/<nome>`: si divide, si guarda pezzo per pezzo, e poi si
- * guarda di nuovo quello vero, coi collegamenti risolti. Fuori restano quello che è nascosto (e quindi il cestino e i lavori in corso dell'app),
- * le cartelle private delle app, quelle di [private] e le copie di sicurezza.
+ * guarda di nuovo quello vero, coi collegamenti risolti: lo fa [Visible], che dice anche che cosa resta fuori.
  */
 class PhoneShelf(
     /** Vuoto se manca l'accesso ai file. */
     private val memories: () -> List<Memory>,
     /** Le cartelle dell'app, dovunque siano. */
-    private val private: List<File>,
+    own: List<File>,
     private val operations: FileOperations,
     private val trashing: () -> Trashing,
     /** Dei file sono cambiati: vecchi e nuovi. */
@@ -59,6 +53,7 @@ class PhoneShelf(
     private val usual: () -> List<Usual> = { emptyList() },
 ) : Shelf {
     override val top get() = TOP
+    private val visible = Visible({ memories().map { it.root } }, own)
 
     private class Found(val memory: Memory, val file: File, val parts: List<String>)
 
@@ -69,80 +64,18 @@ class PhoneShelf(
         val memory = memories().firstOrNull { it.id == id && at.startsWith("$TOP:") } ?: throw Missing()
         val inside = at.substringAfter('/', "")
         val parts = if (inside.isEmpty()) emptyList() else inside.split('/')
-        if (parts.any { !plain(it) }) throw Missing()
-        try {
-            val root = memory.root.toPath().toRealPath()
-            val real = parts.fold(root) { p, x -> p.resolve(x) }.toRealPath()
-            if (!real.startsWith(root)) throw Missing()
-            val names = if (real == root) emptyList() else root.relativize(real).map(Path::toString)
-            if (names.any { !plain(it) } || reserved(names) || own(real)) throw Missing()
-            if (names.lastOrNull()?.let(::namedBackup) == true) throw Missing()
-            // da qui in poi si lavora su quello vero, non su come è stato scritto
-            val file = names.fold(memory.root, ::File)
-            // su una scheda `ANDROI~1` può aprire Android, e nell'elenco non c'è
-            if (generateSequence(file) { it.parentFile }.take(names.size).any { '~' in it.name && it.parentFile?.list()?.contains(it.name) != true }) throw Missing()
-            return Found(memory, file, names)
-        } catch (e: IOException) {
-            throw Missing()
-        } catch (e: InvalidPathException) {
-            throw Missing()
-        } catch (e: SecurityException) {
-            throw Missing()
-        }
+        val (file, names) = visible.resolve(memory.root, parts)
+        return Found(memory, file, names)
     }
 
-    private fun plain(name: String) = folded(name).let { it.isNotEmpty() && !it.startsWith('.') } && name.none { it == '/' || it == '\\' || it == '\u0000' }
-
-    private fun reserved(names: List<String>) = names.size > 1 && folded(names[0]) == "android" && folded(names[1]).let { it == "data" || it == "obb" }
-
-    private fun own(real: Path): Boolean {
-        val names = real.map { folded("$it") }
-        return own.any { names.size >= it.size && names.subList(0, it.size) == it }
-    }
-
-    // come sono scritte e come sono davvero: `/sdcard` è un collegamento
-    private val own by lazy { private.flatMap { p -> listOfNotNull(p.toPath().toAbsolutePath().normalize(), runCatching { p.toPath().toRealPath() }.getOrNull()) }.map { p -> p.map { folded("$it") } }.distinct() }
-
-    // di una ricerca o di uno ZIP arriva il file, non le cartelle da cui si è passati
-    private fun Memory.shown(f: File): Boolean {
-        val names = f.relativeTo(root).invariantSeparatorsPath.split('/')
-        return names.all(::plain) && names.zipWithNext().none { (a, b) -> reserved(listOf(a, b)) } && !namedBackup(f.name) && !f.isLink() && !own(f.toPath())
-    }
+    private fun Memory.shown(f: File) = visible.shown(root, f)
 
     // con una memoria sola la cima è lei
     private fun folder(at: String) = resolve(if (at == TOP) memories().singleOrNull()?.let { "$TOP:${it.id}/" } ?: throw Missing() else at).also { if (!it.file.isDirectory) throw Missing() }
 
-    private fun file(at: String) = resolve(at).also { if (!it.file.isFile || isBackup(it.file)) throw Missing() }.file
+    private fun file(at: String) = resolve(at).also { if (!it.file.isFile || Visible.isBackup(it.file)) throw Missing() }.file
 
-    // anche se le hanno cambiato nome
-    private fun isBackup(f: File) = try {
-        header(f)
-    } catch (e: IOException) {
-        throw Missing()
-    }
-
-    // un file che non si legge non ferma la cartella in cui sta: chi la sposta o la copia lo troverà da sé
-    private fun startsLikeBackup(f: File) = try {
-        header(f)
-    } catch (e: IOException) {
-        false
-    }
-
-    private fun header(f: File) = f.inputStream().use { s -> ByteArray(16).let { b -> BackupHeader.isBackup(b.copyOf(maxOf(0, s.read(b)))) } }
-
-    /** Quello che si può spostare, copiare o eliminare: non una memoria intera, né la cartella in cui stanno quelle delle altre app, né una copia di sicurezza. */
-    private fun movable(at: String, progress: Progress = Progress()): File {
-        val s = resolve(at)
-        if (s.parts.isEmpty() || s.parts.size == 1 && folded(s.parts[0]) == "android") throw FileProblem(UiText(R.string.web_not_from_here, s.file.name))
-        val f = s.file
-        // il nome non basta: di ogni file si leggono i primi byte
-        val inside = f.walkTopDown().onEnter { !it.isLink() }.any { x ->
-            progress.step(0, 0, x.name)
-            namedBackup(x.name) || x.isFile && !x.isLink() && startsLikeBackup(x)
-        }
-        if (inside) throw FileProblem(UiText(R.string.web_backup_inside, f.name))
-        return f
-    }
+    private fun movable(at: String, progress: Progress = Progress()): File = resolve(at).let { visible.movable(it.file, it.parts, progress) }
 
     private fun Memory.item(e: FileEntry) = Item(at(e.file), e.name, e.folder, e.size, e.modified, e.file.takeIf { !e.folder })
 
@@ -197,7 +130,7 @@ class PhoneShelf(
             val name = Library.free(f.name, true, taken)
             out += Packed(name, f.lastModified(), null)
             FileTree.walk(f, hidden = false, folders = true) { x, a ->
-                if (a.isRegularFile && (namedBackup(x.name) || startsLikeBackup(x))) skipped++ else if (s.memory.shown(x)) {
+                if (a.isRegularFile && (namedBackup(x.name) || Visible.startsLikeBackup(x))) skipped++ else if (s.memory.shown(x)) {
                     out += Packed("$name/${x.relativeTo(f).invariantSeparatorsPath}", a.lastModifiedTime().toMillis(), if (a.isDirectory) null else served(x))
                 }
             }
@@ -205,16 +138,12 @@ class PhoneShelf(
         return Pack(out, skipped)
     }
 
-    /** Un nome scritto da fuori, che dopo si deve ancora vedere. */
-    private fun named(name: String) = name.also {
-        FileNames.problem(it)?.let { why -> throw FileProblem(why) }
-        if (!plain(it) || namedBackup(it)) throw FileProblem(UiText(R.string.web_name_reserved, it.take(60)))
-    }
+    private fun named(name: String) = visible.named(name)
 
     override fun folder(at: String, name: String, free: Boolean): String {
         val s = folder(at)
         named(name)
-        if (reserved(s.parts + name)) throw FileProblem(UiText(R.string.web_name_reserved, name))
+        if (visible.reserved(s.parts + name)) throw FileProblem(UiText(R.string.web_name_reserved, name))
         val made = if (free) operations.create(s.file, name, isFolder = true) {} else operations.newFolder(s.file, name)
         changed(listOf(made))
         return s.memory.at(made)
@@ -224,7 +153,7 @@ class PhoneShelf(
         named(name)
         val s = resolve(at)
         val f = movable(at)
-        if (reserved(s.parts.dropLast(1) + name)) throw FileProblem(UiText(R.string.web_name_reserved, name))
+        if (visible.reserved(s.parts.dropLast(1) + name)) throw FileProblem(UiText(R.string.web_name_reserved, name))
         val made = operations.rename(f, name)
         changed(listOf(f, made))
         return Done(1) { _, _ -> rename(s.memory.at(made), f.name) }
@@ -233,7 +162,7 @@ class PhoneShelf(
     override fun transfer(ats: List<String>, to: String, move: Boolean, progress: Progress, passage: Passage): Done {
         val target = folder(to)
         val sources = ats.map { movable(it, progress) }
-        sources.firstOrNull { reserved(target.parts + it.name) }?.let { throw FileProblem(UiText(R.string.web_name_reserved, it.name)) }
+        sources.firstOrNull { visible.reserved(target.parts + it.name) }?.let { throw FileProblem(UiText(R.string.web_name_reserved, it.name)) }
         passage.from(sources)
         val o = operations.transfer(sources, target.file, move, progress) { Answer(Choice.KEEP_BOTH, true) }
         changed(o.changed)
@@ -275,7 +204,7 @@ class PhoneShelf(
 
     /** Le voci dei due cestini che stavano in un posto che da qui si vede. */
     private fun binned(): List<TrashItem> = (memories().flatMap { Trash(it.root).list() } + if (memories().isEmpty()) emptyList() else system())
-        .filter { t -> memoryOf(t.origin)?.let { it.root != t.origin && it.shown(t.origin) } == true && !(t.file.isFile && startsLikeBackup(t.file)) }
+        .let { all -> visible.roots().let { roots -> all.filter { visible.binned(it, roots) } } }
 
     private fun at(t: TrashItem) = "$TOP:$BIN/${UUID.nameUUIDFromBytes(t.id.toByteArray())}"
 
@@ -321,9 +250,9 @@ class PhoneShelf(
     override fun land(at: String, name: String, part: File, modified: Long?, replace: Boolean): Landed {
         val s = folder(at)
         val clean = named(FileNames.clean(name))
-        if (reserved(s.parts + clean)) throw FileProblem(UiText(R.string.web_name_reserved, clean))
+        if (visible.reserved(s.parts + clean)) throw FileProblem(UiText(R.string.web_name_reserved, clean))
         // col nome normale una copia di sicurezza poi non si vedrebbe
-        if (isBackup(part)) throw FileProblem(UiText(R.string.web_backup_inside, clean))
+        if (Visible.isBackup(part)) throw FileProblem(UiText(R.string.web_backup_inside, clean))
         modified?.let(part::setLastModified)
         val old = File(s.file, clean)
         val aside = if (!replace || !old.isFile) null else trash(listOf(s.memory.at(old)), Progress()).also { if (it.done == 0) throw FileProblem(UiText(R.string.files_delete_failed, clean)) }

@@ -1,7 +1,6 @@
 package net.maxeo.casadoc.web
 
 import net.maxeo.casadoc.R
-import net.maxeo.casadoc.backup.BackupHeader
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.files.WorkFiles
@@ -27,7 +26,7 @@ class InnerShelf(private val clock: () -> Long) : Shelf {
         val file = WorkFiles.file("web", "inside")
         try {
             write(file)
-            if (namedBackup(name) || file.inputStream().use { s -> ByteArray(16).let { b -> BackupHeader.isBackup(b.copyOf(maxOf(0, s.read(b)))) } }) throw FileProblem(UiText(R.string.web_backup_inside, name.take(60)))
+            if (namedBackup(name) || Visible.isBackup(file)) throw FileProblem(UiText(R.string.web_backup_inside, name.take(60)))
             val id = UUID.randomUUID().toString()
             val c = Copy(guest, name, file, origins)
             c.used = clock()
