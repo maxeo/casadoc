@@ -24,6 +24,7 @@ import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.photoedit.DraftInfo
 import net.maxeo.casadoc.photoedit.PhotoHost
 import net.maxeo.casadoc.photoedit.PhotoPlace
 import net.maxeo.casadoc.photoedit.PhotoWork
@@ -31,15 +32,11 @@ import net.maxeo.casadoc.photoedit.PixelStore
 import net.maxeo.casadoc.photoedit.SaveFormat
 import net.maxeo.casadoc.studio.MontageWork
 import net.maxeo.casadoc.studio.Sources
-import net.maxeo.casadoc.video.ProjectPlace
-import net.maxeo.casadoc.video.Spot as ProjectSpot
 import net.maxeo.casadoc.video.VideoProjects
 import net.maxeo.casadoc.web.DocumentShelf
 import net.maxeo.casadoc.web.Guest
 import net.maxeo.casadoc.web.HttpProblem
-import net.maxeo.casadoc.web.Memory
 import net.maxeo.casadoc.web.Missing
-import net.maxeo.casadoc.web.PhoneShelf
 import net.maxeo.casadoc.web.Shelf
 import java.io.File
 import java.util.UUID
@@ -69,13 +66,11 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
     // ---------------------------------------------------------------- che cosa si apre
 
     /**
-     * Le foto a metà che si possono riprendere da qui. Quella di un montaggio torna lì, e si finisce sul telefono; una che ha perso il suo originale non si vede: può
-     * essere entrato in Cassaforte, e dentro ce n'è l'immagine. Bloccante.
+     * Le foto a metà che [reach] può riprendere, fra quelle che vuole [which]. Quella di un montaggio torna lì, e si finisce sul telefono; una che ha perso il suo
+     * originale non si vede: può essere entrato in Cassaforte, e dentro ce n'è l'immagine. Bloccante.
      */
-    private fun drafts() = app.photoDesk.drafts.all().filterValues { (i, _) ->
-        val o = i.origin
-        i.changed && o.clip == null && if (o.path != null) File(o.path).isFile else (o.document ?: o.item)?.let(app.library::has) == true
-    }
+    private fun drafts(reach: Reach, which: (DraftInfo) -> Boolean = { true }) = app.photoDesk.drafts.all().filterValues { (i, _) -> i.changed && i.origin.clip == null && which(i) && reach.draft(i) }
+    private fun DraftInfo.on(place: PhotoPlace) = origin.key() == place.key() || target?.key() == place.key()
 
     /** Quello che chiede [what]; ricontrolla tutto da capo. Bloccante, non dal thread principale. */
     internal fun wanted(what: JsonObject, shelf: (String) -> Shelf): Wanted {
@@ -83,7 +78,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         if (listOfNotNull(at, draft, project).size != 1) throw HttpProblem(400)
         if (draft != null) {
             // solo una che c'è: il nome non diventa un percorso prima
-            val info = drafts()[draft]?.first ?: throw Missing()
+            val info = app.photoDesk.drafts.all()[draft]?.first?.takeIf { it.changed && it.origin.clip == null && Reach(app, shelf).draft(it) } ?: throw Missing()
             return Wanted(draft, place = info.origin, title = info.title, origins = listOfNotNull(info.origin.path?.let(::File), info.origin.item?.takeIf { info.origin.document == null }?.let(app.library::home)))
         }
         if (project != null) {
@@ -113,37 +108,15 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         }
     }
 
-    /** Un file da aggiungere, chiamato col suo posto; solo quelli che un progetto può usare. Bloccante. */
-    private fun fileAt(shelf: (String) -> Shelf): (String) -> File = { at ->
-        val s = try {
-            shelf(at).serve(at)
-        } catch (e: Missing) {
-            throw FileProblem(UiText(R.string.common_file_gone))
-        }
-        val base = checkNotNull(app.library.projects).base
-        if (s.make != null || ProjectPlace.spot(s.source, base).let { it !is ProjectSpot.Phone && it !is ProjectSpot.Document }) throw FileProblem(UiText(R.string.studio_cannot_use, s.name))
-        s.source
-    }
-
-    /** Come si chiama dal browser un posto, al contrario di [wanted]; null se da lì non si vede. Bloccante. */
-    private fun atOf(shelf: (String) -> Shelf): (PhotoPlace) -> String? = { p ->
-        val at = when {
-            p.path != null -> p.volume?.let { root -> "${PhoneShelf.TOP}:${Memory(File(root), "").id}/${File(p.path).relativeTo(File(root)).invariantSeparatorsPath}" }
-            p.document != null -> "${DocumentShelf.TOP}:a/${p.document}/${p.item}"
-            else -> p.item?.let { "${DocumentShelf.TOP}:i/$it" }
-        }
-        // passa dagli stessi controlli di quando lo si chiede
-        at?.takeIf { runCatching { shelf(it).serve(it).source == app.photoDesk.fileOf(p) }.getOrDefault(false) }
-    }
-
     override suspend fun open(guest: Guest, what: JsonObject, shelf: (String) -> Shelf): Opening {
+        val reach = Reach(app, shelf)
         val w = withContext(Dispatchers.IO) { wanted(what, shelf) }
         val fresh = (what["fresh"] as? JsonBool)?.value == true
         // ricaricando la pagina si ritrova la sessione di prima
         seats.values.firstOrNull { it.guest === guest && it.holds(w.keys) }?.let { return Opening.Ready(it) }
         editors.holder(w.keys)?.let { return Opening.Held(it.browser) }
         if (w.file != null && !w.video) {
-            val left = withContext(Dispatchers.IO) { drafts() }.filter { (_, d) -> (d.first.origin.key() == w.place!!.key() || d.first.target?.key() == w.place.key()) }.keys
+            val left = withContext(Dispatchers.IO) { drafts(reach) { it.on(w.place!!) } }.keys
             for (id in left) {
                 editors.holder(setOf("draft:$id"))?.let { return Opening.Held(it.browser) }
                 if (!fresh) return Opening.Unfinished(id)
@@ -155,13 +128,13 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         }
         if (seats.values.count { it.gone == null } >= MOST) throw FileProblem(UiText(R.string.edit_too_many))
         return editors.opening(w.keys, guest.name) {
-            val seat = if (w.video || w.project != null) video(guest, w, shelf) else photo(guest, w, shelf)
+            val seat = if (w.video || w.project != null) video(guest, w, reach) else photo(guest, w, reach)
             seat.origins = w.origins
             Opening.Ready(enter(seat))
         }
     }
 
-    private suspend fun photo(guest: Guest, w: Wanted, shelf: (String) -> Shelf): Seat {
+    private suspend fun photo(guest: Guest, w: Wanted, reach: Reach): Seat {
         val desk = app.photoDesk
         val make: (PhotoHost) -> PhotoWork = if (w.draft != null) {
             desk.flush()
@@ -176,10 +149,10 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
             };
             { host -> PhotoWork(host, born.id, born.store, born.project, born.info) }
         }
-        return PhotoSeat(app, newId(), guest, SystemClock::elapsedRealtime, lens, fileAt(shelf), atOf(shelf), make)
+        return PhotoSeat(app, newId(), guest, SystemClock::elapsedRealtime, lens, reach, make)
     }
 
-    private suspend fun video(guest: Guest, w: Wanted, shelf: (String) -> Shelf): Seat {
+    private suspend fun video(guest: Guest, w: Wanted, reach: Reach): Seat {
         val projects = app.montageDesk.projects
         app.montageDesk.flush()
         val (project, document, names) = withContext(Dispatchers.IO) {
@@ -189,7 +162,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
             }
             Triple(p, projects.isDocument(p.id), projects.names(p.id))
         }
-        return VideoSeat(app, newId(), guest, SystemClock::elapsedRealtime, fileAt(shelf), { atOf(shelf)(PhotoPlace(it.path, AppOutside(app).volumeOf(it).path)) }) { host -> MontageWork(host, project, document).also { it.names = names } }
+        return VideoSeat(app, newId(), guest, SystemClock::elapsedRealtime, reach) { host -> MontageWork(host, project, document).also { it.names = names } }
     }
 
     private fun newId() = UUID.randomUUID().toString()
@@ -205,16 +178,17 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
 
     /** [guest] chiede quello che dice [what] a chi lo sta modificando; se glielo passa, qui c'è già la sua sessione. */
     override suspend fun claim(guest: Guest, what: JsonObject, shelf: (String) -> Shelf): Boolean {
+        val reach = Reach(app, shelf)
         val w = withContext(Dispatchers.IO) { wanted(what, shelf) }
-        val keys = w.keys + withContext(Dispatchers.IO) { if (w.place == null || w.draft != null) emptySet() else drafts().filter { (_, d) -> d.first.origin.key() == w.place.key() }.keys.map { "draft:$it" } }
+        val keys = w.keys + withContext(Dispatchers.IO) { if (w.place == null || w.draft != null) emptySet() else drafts(reach) { it.on(w.place) }.keys.map { "draft:$it" } }
         if (seats.values.any { it.guest === guest && it.holds(keys) }) return true
         return when (val c = editors.claim(keys, guest.name)) {
             Editors.Claim.Free -> true
             Editors.Claim.Refused -> false
             is Editors.Claim.Given -> {
                 val seat = when (val work = c.work) {
-                    is PhotoWork -> PhotoSeat(app, newId(), guest, SystemClock::elapsedRealtime, lens, fileAt(shelf), atOf(shelf)) { work }
-                    is MontageWork -> VideoSeat(app, newId(), guest, SystemClock::elapsedRealtime, fileAt(shelf), { atOf(shelf)(PhotoPlace(it.path, AppOutside(app).volumeOf(it).path)) }) { work }
+                    is PhotoWork -> PhotoSeat(app, newId(), guest, SystemClock::elapsedRealtime, lens, reach) { work }
+                    is MontageWork -> VideoSeat(app, newId(), guest, SystemClock::elapsedRealtime, reach) { work }
                     else -> return false
                 }
                 seat.origins = w.origins
@@ -256,8 +230,8 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
 
     // ---------------------------------------------------------------- quello che è rimasto a metà
 
-    override fun unfinished(): JsonObject {
-        val photos = drafts().entries.sortedByDescending { it.value.second }
+    override fun unfinished(shelf: (String) -> Shelf): JsonObject {
+        val photos = drafts(Reach(app, shelf)).entries.sortedByDescending { it.value.second }
         return JsonObject(
             "photos" to JsonArray(photos.map { (id, d) -> JsonObject("draft" to JsonText(id), "title" to JsonText(d.first.title), "changed" to JsonNumber(d.second)) }),
             "projects" to JsonArray(app.montageDesk.projects.list().map { p -> JsonObject("project" to JsonText(p.id), "title" to JsonText(p.name), "changed" to JsonNumber(p.changed), "document" to JsonBool(false)) }),

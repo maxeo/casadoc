@@ -67,10 +67,7 @@ internal fun PhotoPlace.key(): String? = if (path != null) "file:$path" else ite
 /** Un'immagine a livelli aperta in un browser. */
 class PhotoSeat(
     private val app: CasadocApp, id: String, guest: Guest, clock: () -> Long, private val lens: PhotoLens,
-    /** Il file che il browser chiama così; bloccante, e lancia se non c'è o non si può. */
-    private val fileAt: (String) -> File,
-    /** Come il browser chiama quel posto; bloccante, null se da lì non si raggiunge. */
-    private val atOf: (PhotoPlace) -> String?,
+    private val reach: Reach,
     make: (PhotoHost) -> PhotoWork,
 ) : Seat(id, guest, app.scope, clock), PhotoHost, PhotoWatcher {
     private val desk = app.photoDesk
@@ -130,7 +127,7 @@ class PhotoSeat(
         return {
             mapOf("kind" to JsonText("photo"), "draft" to JsonText(work.id), "title" to JsonText(info.title), "undo" to JsonBool(undo), "redo" to JsonBool(redo), "changed" to JsonBool(info.changed),
                 "format" to info.format?.let { JsonText(it.name) }, "over" to JsonBool(info.format != null && info.target != null), "lost" to JsonArray(info.lost.map { JsonText(it.name) }).takeIf { info.lost.isNotEmpty() },
-                "at" to (info.target ?: info.origin).let(atOf)?.let(::JsonText), "cutout" to JsonBool(cutout),
+                "at" to (info.target ?: info.origin).let(reach::at)?.let(::JsonText), "cutout" to JsonBool(cutout),
                 "selected" to selected?.let(::JsonText), "project" to ProjectJson.write(project))
         }
     }
@@ -215,7 +212,7 @@ class PhotoSeat(
 
     override fun keep(w: PhotoWork) = desk.keep(w)
     override suspend fun <T> waiting(label: UiText, block: () -> T): T = withContext(Dispatchers.IO) { block() }
-    override fun <T> reading(name: String, use: (File, String) -> T): T = fileAt(name).let { use(it, it.nameWithoutExtension) }
+    override fun <T> reading(name: String, use: (File, String) -> T): T = reach.file(name).let { use(it, it.nameWithoutExtension) }
     override fun bring(w: PhotoWork, file: File): PixelRef = PhotoFiles.bring(app, RetouchPhoto.open(app, file), w.store, w.project.wide, Progress())
     override fun cut(w: PhotoWork, p: PhotoProject, layer: String, tap: CutTap, near: Boolean) = app.cutouts.cut(w, p, layer, tap, near)
 
@@ -255,7 +252,7 @@ class PhotoSeat(
                     app.changed()
                 }
             }
-            return Saved(desk.fileOf(place)?.name.orEmpty(), atOf(place))
+            return Saved(desk.fileOf(place)?.name.orEmpty(), reach.at(place))
         } finally {
             writing = false
         }

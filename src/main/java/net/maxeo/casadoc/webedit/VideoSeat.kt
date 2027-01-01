@@ -37,6 +37,7 @@ import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.studio.VideoCommands
 import net.maxeo.casadoc.studio.abilities
 import net.maxeo.casadoc.ui.studio.label
+import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.ProjectNames
 import net.maxeo.casadoc.video.SaveAbilities
 import net.maxeo.casadoc.video.SaveChoice
@@ -56,15 +57,21 @@ internal fun MontageWork.keys(): Set<String> = setOf("project:${project.id}") + 
 /** Un montaggio aperto in un browser. Si salva a ogni passo, come sul telefono. */
 class VideoSeat(
     private val app: CasadocApp, id: String, guest: Guest, clock: () -> Long,
-    /** Il file che il browser chiama così; bloccante, e lancia se non c'è o non si può. */
-    private val fileAt: (String) -> File,
-    /** Come il browser chiama un file del telefono; bloccante, null se da lì non si raggiunge. */
-    private val atOf: (File) -> String?,
+    private val reach: Reach,
     make: (MontageHost) -> MontageWork,
 ) : Seat(id, guest, app.scope, clock), MontageHost, MontageWatcher {
     private val desk = app.montageDesk
     private val sources = Sources(app)
-    override val media: MontageMedia = SourceMedia(app, sources)
+    private val reached = Reached(reach)
+
+    // i comandi che guardano dentro i file vedono solo quelli che vede il browser
+    private val whole = SourceMedia(app, sources)
+    override val media: MontageMedia = object : MontageMedia by whole {
+        private fun shut(f: File) = f in reached.closed(work.project)
+        override fun info(file: File) = if (shut(file)) null else whole.info(file)
+        override fun light(file: File, still: Boolean, start: Long, end: Long, effects: List<Effect>) = if (shut(file)) throw FileProblem(UiText(R.string.common_file_gone)) else whole.light(file, still, start, end, effects)
+        override fun freeze(p: VideoProject, at: Long) = whole.freeze(reached.open(p), at)
+    }
     override var copied: Copied? = null
 
     // un fotogramma per volta: leggerne due insieme non fa prima
@@ -96,7 +103,7 @@ class VideoSeat(
         val time = at.coerceIn(0, maxOf(0, project.length - 1))
         drawing = frames.launch {
             if (project.clips.isEmpty()) return@launch
-            val b = runCatching { app.made.using { MontageCover.picture(sources, project, time, side) } }.getOrNull() ?: return@launch
+            val b = runCatching { app.made.using { MontageCover.picture(sources, reached.open(project), time, side) } }.getOrNull() ?: return@launch
             val out = ByteArrayOutputStream(1 shl 18)
             b.compress(Bitmap.CompressFormat.JPEG, 85, out)
             if (gone == null) channel.picture(JsonObject("revision" to JsonNumber(now), "still" to JsonBool(true), "at" to JsonNumber(time), "width" to JsonNumber(b.width.toLong()), "height" to JsonNumber(b.height.toLong())), out.toByteArray())
@@ -124,7 +131,7 @@ class VideoSeat(
     private var film: MontageFilm? = null
 
     override fun film(at: Long): Film {
-        val project = work.project
+        val project = reached.open(work.project)
         if (project.clips.isEmpty()) throw FileProblem(UiText(R.string.studio_export_failed))
         val before = film?.also { it.close() }
         return MontageFilm(app, sources, project, at.coerceIn(0, maxOf(0, project.length - 1)), { check -> curves(project, check) }, before).also { film = it }
@@ -138,17 +145,18 @@ class VideoSeat(
         val (project, names) = work.project to work.names
         val (undo, redo, saved) = Triple(work.history.canUndo, work.history.canRedo, work.saved)
         return {
+            val closed = reached.closed(project)
             mapOf("kind" to JsonText("video"), "title" to JsonText(project.name), "undo" to JsonBool(undo), "redo" to JsonBool(redo), "saved" to JsonBool(saved), "document" to JsonBool(work.document),
                 "length" to JsonNumber(project.length), "project" to VideoProjects.write(project, Tags),
-                "files" to JsonObject(project.files.associate { f -> VideoCommands.tag(f) to about(f, names[f] ?: f.name) }))
+                "files" to JsonObject(project.files.associate { f -> VideoCommands.tag(f) to about(f, names[f] ?: f.name, f in closed) }))
         }
     }
 
     // i percorsi non escono dal telefono: ogni file ha un codice
     private object Tags : ProjectNames("file", VideoCommands::tag, { throw UnsupportedOperationException() })
 
-    private fun about(f: File, name: String): JsonObject {
-        if (!f.isFile) return JsonObject("name" to JsonText(name), "missing" to JsonBool(true))
+    private fun about(f: File, name: String, closed: Boolean): JsonObject {
+        if (closed || !f.isFile) return JsonObject("name" to JsonText(name), "missing" to JsonBool(true))
         val photo = Sources.isPhoto(f)
         val info = runCatching { sources.info(f) }.getOrNull()
         return JsonObject("name" to JsonText(name), "photo" to JsonBool(photo), "length" to JsonNumber(sources.length(f)).takeIf { !photo }, "audio" to JsonBool(info?.audio == true),
@@ -159,7 +167,7 @@ class VideoSeat(
 
     override fun frame(file: String, at: Long, side: Int, piece: String?): ByteArray? {
         val p = now { work.project }
-        val f = p.media.find { VideoCommands.tag(it) == file }?.takeIf { it.isFile } ?: return null
+        val f = p.media.find { VideoCommands.tag(it) == file }?.takeIf { it.isFile && it !in reached.closed(p) } ?: return null
         // uno per volta: ognuno apre un decodificatore
         val b = synchronized(reading) { if (gone != null) null else Thumbs.frame(sources, p, f, at, side.coerceIn(32, 640), piece) } ?: return null
         return ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
@@ -176,7 +184,7 @@ class VideoSeat(
     private fun offered(p: VideoProject) = p.heard(sources::audio).let { heard -> SaveGroup.entries.flatMap { abilities.formats(it, heard, document = true) } }.filter { SaveAbilities.fits(it, p) }
 
     override fun formats(light: Boolean, compact: Boolean): JsonObject {
-        val p = now { work.project }
+        val p = reached.open(now { work.project })
         val missing = p.clips.isEmpty() || p.media.any { !it.isFile }
         return JsonObject("missing" to JsonBool(missing), "formats" to JsonArray(if (missing) emptyList() else offered(p).map { f ->
             val e = SaveEstimate.of(app, p, SaveChoice(f, light, compact), sources)
@@ -200,7 +208,7 @@ class VideoSeat(
             // un decodificatore in meno da dividere
             film?.close()
             work.project
-        }
+        }.let(reached::open)
         if (project.clips.isEmpty()) throw FileProblem(UiText(R.string.studio_export_failed))
         if (project.media.any { !it.isFile }) throw FileProblem(UiText(R.string.studio_missing_export))
         if (format !in offered(project)) throw HttpProblem(400)
@@ -222,7 +230,7 @@ class VideoSeat(
             }
         }
         app.files.changed()
-        return Saved(made.name, atOf(made))
+        return Saved(made.name, reach.at(made))
     }
 
     // ---------------------------------------------------------------- modificare
@@ -251,7 +259,7 @@ class VideoSeat(
 
     override fun save(w: MontageWork, p: VideoProject) = desk.save(w, p)
     override suspend fun <T> waiting(label: UiText, block: () -> T): T = withContext(Dispatchers.IO) { block() }
-    override fun file(name: String) = fileAt(name)
+    override fun file(name: String) = reach.file(name)
 
     // la fotocamera del telefono non si accende dalla rete: il comando è già stato rifiutato
     override fun record() = throw HttpProblem(403)

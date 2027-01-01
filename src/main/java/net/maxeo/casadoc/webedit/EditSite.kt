@@ -69,7 +69,7 @@ interface Editing {
     fun seat(id: String): Seat?
 
     /** Bloccante. */
-    fun unfinished(): JsonObject
+    fun unfinished(shelf: (String) -> Shelf): JsonObject
     fun forget(files: Collection<File>)
 }
 
@@ -84,7 +84,7 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
     private val ways = mapOf(
         "commands" to look { r, _ -> json(commands(r.query["kind"])) },
         "texts" to look { r, _ -> json(editTexts(r.query["kind"].orEmpty()) ?: throw HttpProblem(400)) },
-        "unfinished" to look { _, _ -> json(editing.unfinished()) },
+        "unfinished" to look { _, _ -> json(editing.unfinished(::shelf)) },
         "state" to look { r, g -> state(seat(r.query["id"], g)) },
         "picture" to look { r, g -> seat(r.query["id"], g).let { s -> image("image/png", s.picture(r.query["layer"] ?: throw HttpProblem(400))) } },
         "selection" to look { r, g -> seat(r.query["id"], g).let { s -> image("image/png", s.selection(box(r.query["box"]), (r.query["side"] ?: "1200").toIntOrNull() ?: throw HttpProblem(400))) } },

@@ -2,11 +2,14 @@ package net.maxeo.casadoc.webedit
 
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.os.Environment
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import net.maxeo.casadoc.RetouchTarget
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.text
+import net.maxeo.casadoc.photoedit.PhotoCommands
 import net.maxeo.casadoc.smoke.Samples
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.HiddenZone
@@ -30,11 +33,70 @@ import kotlin.concurrent.thread
 class BrowserReachTest : BrowserTest() {
     private fun quote(s: String) = Json.compact(JsonText(s))
     private fun color(b: ByteArray, x: Float = .5f, y: Float = .5f) = BitmapFactory.decodeByteArray(b, 0, b.size).let { it.getPixel((it.width * x).toInt(), (it.height * y).toInt()) }
+    private fun green(c: Int) = Color.green(c) > Color.blue(c) + 40
     private fun bright(c: Int) = maxOf(Color.red(c), Color.green(c), Color.blue(c)) > 60
+    private val closed by lazy { File(folder, ".privata").also { it.mkdirs() } }
+    private fun File.into(to: File) = File(to, name).also { assertTrue(renameTo(it)) }
     private fun take(name: String) = Samples.video(File(folder, name))
     private fun montage(vararg clips: Clip) = app.montageDesk.projects.create("prova file", clips.toList()).id
     private fun Page.montage(project: String) = post("open", """{"project":"$project"}""")
+    private fun Page.unfinished() = String(get("/api/edit/unfinished").second)
     private fun last(b: ByteArray) = Json.parse(String(b).trim().lines().last()) as JsonObject
+
+    /** Comincia a modificare [f] dal telefono, con sopra [more], e la lascia a metà. */
+    private fun half(f: File, more: File? = null): String {
+        main { model.photoEditor.openAdding(RetouchTarget(f, model.itemOf(f), null, Environment.getExternalStorageDirectory()), emptyList()) }
+        // di una lasciata prima il telefono chiede
+        until("la foto sul telefono") { if (model.photoEditor.unfinished != null) model.photoEditor.discard(); model.photoEditor.session != null }
+        if (more != null) {
+            main { model.photoEditor.session!!.run(PhotoCommands.addPictures(PhotoCommands.FILES of listOf(android.net.Uri.fromFile(more).toString()))) }
+            until("la foto sopra") { model.photoEditor.session!!.project.layers.size == 2 }
+        } else main { model.photoEditor.session!!.let { s -> s.run(PhotoCommands.opacity(PhotoCommands.LAYER of s.project.layers.first().id, PhotoCommands.VALUE of .9f)) } }
+        Thread.sleep(1_000)
+        val id = main { model.photoEditor.session!!.id }
+        main { model.photoEditor.aside() }
+        until("messa da parte") { model.photoEditor.session == null }
+        return id
+    }
+
+    // ---------------------------------------------------------------- le bozze
+
+    /** La bozza di una foto in una cartella nascosta dal browser non c'è, e lì dentro non si scrive. */
+    @Test fun aHiddenFolderStaysClosed() {
+        val f = photo("prova nascosta.jpg", 900, 600).into(closed)
+        val draft = half(f)
+        val p = page()
+        assertEquals(404, p.get("/api/file", "at" to p.list("phone").getValue("Prova editor") + "/.privata/prova nascosta.jpg").first)
+        assertFalse(p.unfinished(), "prova nascosta" in p.unfinished())
+        assertEquals(404, p.send("/api/edit/open", """{"draft":"$draft"}""").first)
+        assertEquals(listOf(f.name), closed.list()!!.toList())
+    }
+
+    /** Un file che il browser non raggiunge in un montaggio manca: niente immagine, né miniatura, né copia; il resto si vede. */
+    @Test fun aMontageKeepsItsHiddenFiles() {
+        val f = photo("prova nascosta.jpg", 1280, 720).into(closed)
+        photo("prova vista.jpg", 1280, 720)
+        val p = page()
+        val o = p.montage(montage(Clip("a", f, 0, 2_000_000, still = true), Clip("b", File(folder, "prova vista.jpg"), 0, 2_000_000, still = true)))
+        val id = o["id"].text!!
+        val files = (o["files"] as JsonObject).fields.entries.associate { (code, about) -> (about as JsonObject)["name"].text!! to (code to about) }
+        assertTrue(Json.compact(o), files.getValue(f.name).second.yes("missing") && !files.getValue("prova vista.jpg").second.yes("missing"))
+        assertEquals(404, p.get("/api/edit/frame", "id" to id, "file" to files.getValue(f.name).first).first)
+        assertEquals(200, p.get("/api/edit/frame", "id" to id, "file" to files.getValue("prova vista.jpg").first).first)
+        val s = Stream(p, id)
+        p.post("view", """{"id":"$id","at":1000000,"side":640}""")
+        p.post("view", """{"id":"$id","at":3000000,"side":640}""")
+        until("quella che si vede") { s.pictures.toList().any { it.about.number("at") == 3_000_000L } }
+        Thread.sleep(1_000)
+        assertTrue("quella nascosta no", s.pictures.toList().none { it.about.number("at") < 2_000_000L && green(middle(it)) })
+        val frozen = p.send("/api/edit/do", """{"id":"$id","orders":[{"do":"freeze","at":1000000}]}""")
+        assertEquals("nemmeno fermandola: ${String(frozen.second)}", 2, app.montageDesk.projects.load(o["project"].let { (it as JsonObject)["id"].text!! })!!.clips.size)
+        val formats = Json.parse(String(p.get("/api/edit/formats", "id" to id).second)) as JsonObject
+        assertTrue(formats.yes("missing"))
+        for (format in listOf("XMEML", "MP4")) last(p.send("/api/edit/save", """{"id":"$id","format":"$format"}""").second).let { assertNotNull(Json.compact(it), it["error"]) }
+        p.post("close", """{"id":"$id"}""")
+        assertEquals("sul telefono è com'era", f, app.montageDesk.projects.list().first { it.name == "prova file" }.clips.first().file)
+    }
 
     // ---------------------------------------------------------------- le zone nascoste
 
