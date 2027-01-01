@@ -51,13 +51,15 @@ import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.PhotoSession
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.photoedit.label
-import net.maxeo.casadoc.photoedit.Adjust
 import net.maxeo.casadoc.photoedit.Adjustment
 import net.maxeo.casadoc.photoedit.Filter
-import net.maxeo.casadoc.photoedit.Layer
 import net.maxeo.casadoc.photoedit.Style
+import net.maxeo.casadoc.photoedit.TRIAL
 import net.maxeo.casadoc.photoedit.Trick
 import net.maxeo.casadoc.photoedit.gl.Painter
+import net.maxeo.casadoc.photoedit.tried
+import net.maxeo.casadoc.photoedit.trying
+import net.maxeo.casadoc.photoedit.under
 import net.maxeo.casadoc.retouch.Mood
 import net.maxeo.casadoc.ui.Icons
 
@@ -70,12 +72,10 @@ internal fun FilterPanel(session: PhotoSession) {
     var effects by rememberSaveable { mutableStateOf(session.layer?.adjustment is Style) }
     Chips(listOf(false, true), effects, { stringResource(if (it) R.string.photoedit_effects else R.string.photoedit_filters) }) { effects = it }
     Hint(stringResource(if (effects) R.string.photoedit_effects_detail else R.string.photoedit_filters_detail))
-    fun mine(l: Layer) = if (effects) l.adjustment is Style else l.adjustment is Filter
     val p = session.project
-    val now = session.layer?.takeIf(::mine) ?: p.layers.lastOrNull(::mine)
+    val now = p.tried(session.layer, effects)
     val offered: List<Adjustment> = if (effects) Trick.entries.map { Style(it) } else Mood.entries.map { Filter(it) }
-    // le prove si fanno su quello che c'è sotto, e non cambiano mentre se ne prova una
-    val under = p.copy(selection = null, layers = p.layers.takeWhile { it.id != now?.id })
+    val under = p.under(now)
     val samples = produceState<Map<Adjustment?, Bitmap>>(emptyMap(), under, effects) {
         value = emptyMap()
         withContext(Dispatchers.Default) {
@@ -83,7 +83,7 @@ internal fun FilterPanel(session: PhotoSession) {
                 Painter(session.store).use { painter ->
                     for (a in listOf(null) + offered) {
                         ensureActive()
-                        val b = painter.small(under.copy(layers = under.layers + listOfNotNull(a?.let { Layer("sample", "", Adjust(it)) })), 180)
+                        val b = painter.small(under.trying(a), TRIAL)
                         value = value + (a to b)
                     }
                 }

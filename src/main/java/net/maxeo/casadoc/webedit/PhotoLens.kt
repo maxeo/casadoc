@@ -87,8 +87,7 @@ class PhotoLens {
         }
         val c = checkNotNull(compositor)
         val p = l.project
-        val asked = l.box ?: p.box
-        val box = Box(asked.left.coerceIn(0.0, p.width - 1.0), asked.top.coerceIn(0.0, p.height - 1.0), asked.right.coerceIn(1.0, p.width.toDouble()), asked.bottom.coerceIn(1.0, p.height.toDouble()))
+        val box = within(p, l.box)
         val (wide, high) = maxOf(1.0, box.right - box.left) to maxOf(1.0, box.bottom - box.top)
         // mai più grande del vero: a ingrandire ci pensa il browser
         val zoom = minOf(1.0, l.side / maxOf(wide, high))
@@ -133,7 +132,13 @@ class PhotoLens {
         return out
     }
 
-    private companion object {
-        const val CHECK = 16
+    companion object {
+        private const val CHECK = 16
+
+        /** La parte di [asked] che sta nell'immagine; null è tutta. */
+        internal fun within(p: PhotoProject, asked: Box?): Box = (asked ?: p.box).let { b ->
+            val (left, top) = b.left.coerceIn(0.0, p.width - 1.0) to b.top.coerceIn(0.0, p.height - 1.0)
+            Box(left, top, b.right.coerceIn(left + 1, p.width.toDouble()), b.bottom.coerceIn(top + 1, p.height.toDouble()))
+        }
     }
 }

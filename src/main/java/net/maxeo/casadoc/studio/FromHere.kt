@@ -3,6 +3,7 @@ package net.maxeo.casadoc.studio
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.Fades
 import net.maxeo.casadoc.video.VideoProject
+import java.io.File
 
 /** Quello che resta di un montaggio da un certo punto in poi: [from] è l'istante, nel tempo del montaggio intero, da cui [project] comincia davvero. */
 class Rest(val project: VideoProject, val from: Long)
@@ -48,3 +49,9 @@ fun VideoProject.from(at: Long): Rest {
         fadeIn = 0, fadeOut = tail,
     ), from)
 }
+
+/** Il montaggio come si fa vedere senza i file [missing]: un pezzo che manca è nero ([blank]), una seconda ripresa o una musica che manca non c'è. */
+fun VideoProject.without(missing: Set<File>, blank: File): VideoProject = if (missing.isEmpty()) this else copy(clips = clips.map { c ->
+    if (c.file in missing) c.copy(file = blank, still = true, second = null, framing = null, start = 0, end = c.length, speed = 1f, patches = emptyList())
+    else c.copy(second = c.second?.takeIf { it.file !in missing }, patches = c.patches.filter { it.file !in missing })
+}, sounds = sounds.filter { it.file !in missing }, overlays = overlays.filter { it.file !in missing }.map { o -> o.copy(patches = o.patches.filter { it.file !in missing }) })

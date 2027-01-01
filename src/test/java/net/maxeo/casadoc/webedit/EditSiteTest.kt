@@ -7,6 +7,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import net.maxeo.casadoc.files.FileOperations
+import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonBool
@@ -18,9 +19,11 @@ import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.photoedit.PhotoCommands
+import net.maxeo.casadoc.retouch.Box
 import net.maxeo.casadoc.web.Access
 import net.maxeo.casadoc.web.Browser
 import net.maxeo.casadoc.web.Entry
+import net.maxeo.casadoc.web.Frames
 import net.maxeo.casadoc.web.Guest
 import net.maxeo.casadoc.web.HERE
 import net.maxeo.casadoc.web.HttpServer
@@ -62,12 +65,36 @@ class EditSiteTest {
         override val keys = setOf("file:${file.path}")
         override fun redraw() = channel.picture(JsonObject("still" to JsonBool(true)), byteArrayOf(1, 2, 3))
         override fun shot(): () -> Map<String, JsonValue?> = { mapOf("kind" to JsonText("photo")) }
-        override suspend fun act(orders: List<JsonValue>, live: Boolean) { done += orders.map(PhotoCommands::read).map { it.command.name } }
+        var slow: CompletableDeferred<Unit>? = null
+        override suspend fun act(orders: List<JsonValue>, live: Boolean) {
+            val all = orders.map(PhotoCommands::read)
+            slow?.await()
+            done += all.map { it.command.name }
+        }
+        override fun selection(box: Box?, side: Int) = box?.let { byteArrayOf(it.left.toInt().toByte(), side.toByte()) }
         override fun step(way: String) = way == "undo"
         override fun view(what: JsonObject) = true.also { redraw() }
+        var film: FakeFilm? = null
+        override fun film(at: Long): Film? = film?.also { it.from = at }
+        override fun reached(at: Long) { film?.reached = at }
         override suspend fun release(to: String?): Any? = file.also { handed(to) }
         override suspend fun close(keep: Boolean) = finish(UiText(R.string.edit_closed))
         init { origins = listOf(file) }
+    }
+
+    /** Due pezzi, e poi finisce o si rompe. */
+    private class FakeFilm(val problem: Exception? = null) : Film {
+        override var from = 0L
+        override val offset get() = from - 200_000
+        var reached = 0L
+        var closed = false
+        override fun start(alive: () -> Boolean) = if (problem is FileProblem) throw problem else "video/mp4; codecs=\"avc1.42c01f, mp4a.40.2\""
+        override fun reached(at: Long) { reached = at }
+        override fun write(out: OutputStream, alive: () -> Boolean) {
+            repeat(2) { if (alive()) out.write(byteArrayOf(7, 7)) }
+            problem?.let { throw it }
+        }
+        override fun close() { closed = true }
     }
 
     private inner class Fake : Editing {
@@ -90,9 +117,9 @@ class EditSiteTest {
         val phone = File(temp.root, "phone").also { it.mkdirs() }
         File(phone, "mare.jpg").writeText("x")
         File(temp.root, "fuori.jpg").writeText("x")
-        val shelves = listOf<Shelf>(PhoneShelf({ listOf(Memory(phone, "Memoria")) }, emptyList(), FileOperations({ phone }), { Trashing({ phone }, phone, null) }) {})
+        val shelves = listOf<Shelf>(PhoneShelf({ listOf(Memory(phone, "Memoria")) }, emptyList(), FileOperations({ phone }), { Trashing({ phone }, phone, null) }, {}))
         lateinit var s: HttpServer
-        site = WebSite({ s.host }, access, shelves, { Entry.PASSWORD }, { true }, { ByteArray(0) }, { JsonObject() }, { null }, { _, _ -> null }, time::get, EditSite(editing, shelves, time::get, main))
+        site = WebSite({ s.host }, access, shelves, { Entry.PASSWORD }, { true }, { ByteArray(0) }, { JsonObject() }, { null }, { _, _ -> null }, time::get, frames = Frames({ null }, { null }, { ByteArray(0) }), more = EditSite(editing, shelves, time::get, main))
         s = HttpServer(HERE, 0, handle = site::handle)
         server = s
     }
@@ -169,11 +196,72 @@ class EditSiteTest {
         assertEquals(400, b.post("/api/edit/step", JsonObject("id" to JsonText(id), "way" to JsonText("boh"))).status)
     }
 
+    /** La risposta si è persa e la richiesta torna: anche mentre la prima lavora, il comando si fa una volta. */
+    @Test fun aRepeatedRequestIsDoneOnce() {
+        val b = inside()
+        val id = id(b)
+        val seat = editing.seats[id] as FakeSeat
+        fun ask(once: String, what: String = """[{"do":"select-all"}]""") = b.post("/api/edit/do", JsonObject("id" to JsonText(id), "orders" to Json.parse(what), "once" to JsonText(once)))
+        seat.slow = CompletableDeferred()
+        val answers = java.util.Collections.synchronizedList(ArrayList<Int>())
+        val both = List(2) { thread { answers += ask("a").status } }
+        Thread.sleep(300)
+        assertTrue(answers.isEmpty())
+        seat.slow!!.complete(Unit)
+        both.forEach { it.join() }
+        assertEquals(listOf(200, 200), answers.toList())
+        assertEquals("photo", ask("a").json["kind"].text)
+        assertEquals(listOf("select-all"), seat.done)
+        ask("b")
+        assertEquals(2, seat.done.size)
+        assertEquals("uno sbagliato resta sbagliato", listOf(400, 400), List(2) { ask("c", """[{"do":"rm"}]""").status })
+        assertEquals(400, ask("x".repeat(65)).status)
+        assertEquals(2, seat.done.size)
+    }
+
+    @Test fun whatIsAskedAboutAPhotoIsChecked() {
+        val b = inside()
+        val id = id(b)
+        fun status(p: String, vararg q: Pair<String, String>) = b.get("/api/edit/$p", "id" to id, *q).status
+        assertTrue(byteArrayOf(10, 99).contentEquals(b.get("/api/edit/selection", "id" to id, "box" to "10,0,20.5,30", "side" to "99").bytes))
+        for (bad in listOf("1,2,3", "5,0,5,9", "a,0,1,1", "0,0,NaN,1", "0,0,1,Infinity")) assertEquals(bad, 400, status("selection", "box" to bad))
+        assertEquals(404, status("selection"))
+        assertEquals(400, status("point", "x" to "1"))
+        assertEquals(400, status("sample", "kind" to "boh"))
+        assertEquals("una foto senza niente da dire", 404, status("bars", "layer" to "a"))
+        assertEquals(400, status("texts", "kind" to "boh"))
+        assertEquals(200, status("texts", "kind" to "photo"))
+    }
+
     @Test fun theListSaysWhatStaysOnThePhone() {
         val b = inside()
         val all = (Json.parse(b.get("/api/edit/commands", "kind" to "video").text) as JsonArray).items.map { it as JsonObject }
         assertEquals(mapOf("add-voice" to "microphone", "record" to "camera"), all.filter { it["phone"] != null }.associate { it["do"].text!! to it["phone"].text!! })
         assertEquals(400, b.get("/api/edit/commands", "kind" to "altro").status)
+    }
+
+    @Test fun aMontageIsWatched() {
+        val b = inside()
+        val id = id(b)
+        val seat = editing.seats[id] as FakeSeat
+        fun watch(at: Long, who: Browser = b) = who.post("/api/edit/watch", JsonObject("id" to JsonText(id), "at" to JsonNumber(at)))
+        assertEquals("una foto non va", 400, watch(0).status)
+        val film = FakeFilm().also { seat.film = it }
+        val out = watch(3_000_000)
+        assertEquals(200, out.status)
+        assertEquals("video/mp4; codecs=\"avc1.42c01f, mp4a.40.2\"", out.header("content-type"))
+        assertEquals("3000000" to "2800000", out.header("x-from") to out.header("x-offset"))
+        assertTrue("blob:" in out.header("content-security-policy")!!.substringAfter("media-src").substringBefore(';'))
+        assertTrue(byteArrayOf(7, 7, 7, 7).contentEquals(out.bytes))
+        assertEquals(200, b.post("/api/edit/reached", JsonObject("id" to JsonText(id), "at" to JsonNumber(4_000_000L))).status)
+        assertEquals(4_000_000L, film.reached)
+        assertEquals(400, watch(-1).status)
+        assertEquals(410, watch(0, inside()).status)
+        val bad = FakeFilm(FileProblem(UiText(R.string.studio_export_failed))).also { seat.film = it }
+        assertEquals("prima dei primi byte si può ancora dire", 409, watch(0).status)
+        assertTrue(film.closed && !bad.closed)
+        site.forget(listOf(seat.file))
+        assertEquals(410, watch(0).status)
     }
 
     /** Un originale che entra in Cassaforte: da lì in poi la sessione non dà più niente. */
@@ -311,7 +399,7 @@ class EditSiteTest {
     }
 
     private companion object {
-        val READS = listOf("commands", "unfinished", "state", "picture", "stream")
-        val CHANGES = listOf("open", "claim", "answer", "do", "step", "view", "save", "close")
+        val READS = listOf("commands", "texts", "unfinished", "state", "picture", "selection", "point", "bars", "sample", "stream")
+        val CHANGES = listOf("open", "claim", "answer", "do", "step", "view", "watch", "reached", "save", "close")
     }
 }

@@ -28,6 +28,7 @@ import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.view.Readers
 import net.maxeo.casadoc.view.UnreadableException
 import net.maxeo.casadoc.view.text.TextFile
+import net.maxeo.casadoc.webedit.EDIT_ASSETS
 import net.maxeo.casadoc.webedit.Routes
 import java.io.File
 import java.io.FilterInputStream
@@ -142,6 +143,7 @@ class WebSite(
     private fun route(r: HttpRequest): HttpResponse = when (r.path) {
         "/" -> read(r) { page() }
         in ASSETS -> read(r) { asset(r.path.drop(1), ASSETS.getValue(r.path)) }
+        in EDIT_ASSETS -> read(r) { asset(r.path.drop(1), EDIT_ASSETS.getValue(r.path)) }
         "/api/state" -> read(r) { state(guest(r)) }
         "/api/page" -> knock(r) { waiting(r) }
         "/api/claim" -> knock(r) { claim(r) }
@@ -851,7 +853,7 @@ class WebSite(
         private val PICTURED = setOf(Category.PHOTOS, Category.VIDEOS, Category.AUDIO)
 
         private val RULES = listOf(
-            "Content-Security-Policy" to "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            "Content-Security-Policy" to "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self' blob:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
             "X-Frame-Options" to "DENY", "X-Content-Type-Options" to "nosniff", "Referrer-Policy" to "no-referrer", "Cache-Control" to "no-store",
             "Cross-Origin-Resource-Policy" to "same-origin", "Cross-Origin-Opener-Policy" to "same-origin",
         )

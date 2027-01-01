@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.photoedit
 
+import android.graphics.Bitmap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -358,9 +359,12 @@ class PhotoWork(host: PhotoHost, val id: String, val store: PixelStore, start: P
     suspend fun colorAt(at: Spot): Int? {
         val p = project
         if (at.x < 0 || at.y < 0 || at.x >= p.width || at.y >= p.height) return null
-        val c = withContext(painter) { Painter(store).use { it.small(Edits.canvas(p, 1, 1, Affine.move(-floor(at.x), -floor(at.y))), 1) }.getPixel(0, 0) }
+        val c = small(Edits.canvas(p, 1, 1, Affine.move(-floor(at.x), -floor(at.y))), 1).getPixel(0, 0)
         return (c and 0xffffff).takeIf { c ushr 24 > 0 }
     }
+
+    /** [p], fatta coi punti di questa immagine, col lato lungo di [side]. */
+    suspend fun small(p: PhotoProject, side: Int, ground: Int? = null): Bitmap = withContext(painter) { Painter(store).use { it.small(p, side, ground) } }
 
     // ---------------------------------------------------------------- selezioni
 

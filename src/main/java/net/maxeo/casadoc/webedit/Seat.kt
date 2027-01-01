@@ -18,8 +18,12 @@ import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
+import net.maxeo.casadoc.photoedit.Spot
+import net.maxeo.casadoc.retouch.Box
 import net.maxeo.casadoc.web.Guest
 import java.io.File
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ExecutionException
 
 /** Una sessione che non c'è più: [text] dice perché. */
 class SeatGone(override val text: UiText) : Exception(), ShownProblem
@@ -114,11 +118,63 @@ abstract class Seat(val id: String, val guest: Guest, protected val scope: Corou
     /** Che cosa si guarda; falso se non si capisce. */
     abstract fun view(what: JsonObject): Boolean
 
-    /** Un'immagine piccola di [layer]; null se non c'è. Da un altro thread. */
+    /** Un'immagine piccola di [layer]; null se non c'è. Da un altro thread, come quelle che seguono. */
     open fun picture(layer: String): ByteArray? = null
 
-    /** Salva come dice [how], e dà il nome del file. Da un altro thread; se non si salva da qui è null. */
-    open fun save(how: JsonObject, progress: Progress): String? = null
+    /** La selezione nella zona [box], in grigio; null se non c'è. */
+    open fun selection(box: Box?, side: Int): ByteArray? = null
+
+    /** Il livello e il colore nel punto [at]. */
+    open fun point(at: Spot): JsonObject? = null
+
+    /** Quanti punti ci sono per ogni valore sotto il livello [layer]; null se non c'è. */
+    open fun bars(layer: String): JsonObject? = null
+
+    /** La prova del filtro, o con [effects] dell'effetto, [name]; senza nome com'è senza. */
+    open fun sample(effects: Boolean, name: String?): ByteArray? = null
+
+    /** Un file scritto: il nome, e come lo chiama il browser se lo può raggiungere. */
+    class Saved(val name: String, val at: String?)
+
+    /** Salva come dice [how]; se non si salva da qui è null. */
+    open fun save(how: JsonObject, progress: Progress): Saved? = null
+
+    /** Quello che si vede mentre va, dall'istante [at], al posto di quello di prima; null se non è un montaggio. */
+    open fun film(at: Long): Film? = null
+
+    /** Chi guarda è arrivato a [at]. */
+    open fun reached(at: Long) {}
+
+    // le ultime richieste fatte, per nome
+    private val made = LinkedHashMap<String, CompletableFuture<Unit>>()
+
+    /**
+     * Fa [block], ma una volta sola per [code]: se la risposta si è persa il browser rimanda la stessa richiesta, e qui si aspetta la prima e si risponde com'era
+     * andata. Da un altro thread.
+     */
+    fun once(code: String?, block: () -> Unit) {
+        if (code == null) return block()
+        val mine = CompletableFuture<Unit>()
+        val first = synchronized(made) {
+            made[code] ?: null.also {
+                made[code] = mine
+                if (made.size > KEPT) made.keys.remove(made.keys.first())
+            }
+        }
+        if (first != null) try {
+            first.get()
+            return
+        } catch (e: ExecutionException) {
+            throw e.cause!!
+        }
+        try {
+            block()
+            mine.complete(Unit)
+        } catch (e: Throwable) {
+            mine.completeExceptionally(e)
+            throw e
+        }
+    }
 
     // ---------------------------------------------------------------- chi vuole continuare
 
@@ -166,5 +222,9 @@ abstract class Seat(val id: String, val guest: Guest, protected val scope: Corou
     fun forget() {
         gone = UiText(R.string.common_file_gone)
         channel.end(JsonObject("closed" to JsonBool(true)))
+    }
+
+    private companion object {
+        const val KEPT = 32
     }
 }

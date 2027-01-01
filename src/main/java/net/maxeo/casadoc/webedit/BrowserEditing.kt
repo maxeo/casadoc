@@ -34,9 +34,12 @@ import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.video.ProjectPlace
 import net.maxeo.casadoc.video.Spot as ProjectSpot
 import net.maxeo.casadoc.video.VideoProjects
+import net.maxeo.casadoc.web.DocumentShelf
 import net.maxeo.casadoc.web.Guest
 import net.maxeo.casadoc.web.HttpProblem
+import net.maxeo.casadoc.web.Memory
 import net.maxeo.casadoc.web.Missing
+import net.maxeo.casadoc.web.PhoneShelf
 import net.maxeo.casadoc.web.Shelf
 import java.io.File
 import java.util.UUID
@@ -100,7 +103,9 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         val kind = FileTypes.of(file.name)?.kind
         val title = served.name.substringBeforeLast('.')
         val own = app.library.idOf(file)
-        val place = if (own != null) PhotoPlace(null, item = own) else PhotoPlace(file.path, AppOutside(app).volumeOf(file).path)
+        // un allegato di un documento CasaDoc: quello che se ne fa torna lì
+        val inner = at.removePrefix("${DocumentShelf.TOP}:a/").takeIf { it != at }
+        val place = if (own != null) PhotoPlace(null, item = own) else if (inner != null) PhotoPlace(null, document = inner.substringBefore('/'), item = inner.substringAfter('/')) else PhotoPlace(file.path, AppOutside(app).volumeOf(file).path)
         return when {
             kind == FileKind.PHOTO || SaveFormat.ofLayers(file) != null -> Wanted(file = file, place = place, title = title, origins = served.origins)
             kind == FileKind.VIDEO -> Wanted(file = file, title = title, origins = served.origins, video = true)
@@ -118,6 +123,17 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         val base = checkNotNull(app.library.projects).base
         if (s.make != null || ProjectPlace.spot(s.source, base).let { it !is ProjectSpot.Phone && it !is ProjectSpot.Document }) throw FileProblem(UiText(R.string.studio_cannot_use, s.name))
         s.source
+    }
+
+    /** Come si chiama dal browser un posto, al contrario di [wanted]; null se da lì non si vede. Bloccante. */
+    private fun atOf(shelf: (String) -> Shelf): (PhotoPlace) -> String? = { p ->
+        val at = when {
+            p.path != null -> p.volume?.let { root -> "${PhoneShelf.TOP}:${Memory(File(root), "").id}/${File(p.path).relativeTo(File(root)).invariantSeparatorsPath}" }
+            p.document != null -> "${DocumentShelf.TOP}:a/${p.document}/${p.item}"
+            else -> p.item?.let { "${DocumentShelf.TOP}:i/$it" }
+        }
+        // passa dagli stessi controlli di quando lo si chiede
+        at?.takeIf { runCatching { shelf(it).serve(it).source == app.photoDesk.fileOf(p) }.getOrDefault(false) }
     }
 
     override suspend fun open(guest: Guest, what: JsonObject, shelf: (String) -> Shelf): Opening {
@@ -160,7 +176,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
             };
             { host -> PhotoWork(host, born.id, born.store, born.project, born.info) }
         }
-        return PhotoSeat(app, newId(), guest, SystemClock::elapsedRealtime, lens, fileAt(shelf), make)
+        return PhotoSeat(app, newId(), guest, SystemClock::elapsedRealtime, lens, fileAt(shelf), atOf(shelf), make)
     }
 
     private suspend fun video(guest: Guest, w: Wanted, shelf: (String) -> Shelf): Seat {
@@ -197,7 +213,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
             Editors.Claim.Refused -> false
             is Editors.Claim.Given -> {
                 val seat = when (val work = c.work) {
-                    is PhotoWork -> PhotoSeat(app, newId(), guest, SystemClock::elapsedRealtime, lens, fileAt(shelf)) { work }
+                    is PhotoWork -> PhotoSeat(app, newId(), guest, SystemClock::elapsedRealtime, lens, fileAt(shelf), atOf(shelf)) { work }
                     is MontageWork -> VideoSeat(app, newId(), guest, SystemClock::elapsedRealtime, fileAt(shelf)) { work }
                     else -> return false
                 }

@@ -68,6 +68,7 @@ import net.maxeo.casadoc.photoedit.Adjustment
 import net.maxeo.casadoc.photoedit.Balance
 import net.maxeo.casadoc.photoedit.BlackWhite
 import net.maxeo.casadoc.photoedit.Blur
+import net.maxeo.casadoc.photoedit.COUNTED
 import net.maxeo.casadoc.photoedit.Curves
 import net.maxeo.casadoc.photoedit.Edits
 import net.maxeo.casadoc.photoedit.Exposure
@@ -80,13 +81,14 @@ import net.maxeo.casadoc.photoedit.Layer
 import net.maxeo.casadoc.photoedit.Levels
 import net.maxeo.casadoc.photoedit.Light
 import net.maxeo.casadoc.photoedit.Mixer
-import net.maxeo.casadoc.photoedit.PhotoProject
 import net.maxeo.casadoc.photoedit.Range
 import net.maxeo.casadoc.photoedit.Sharpen
 import net.maxeo.casadoc.photoedit.Shift
 import net.maxeo.casadoc.photoedit.Spline
 import net.maxeo.casadoc.photoedit.Style
 import net.maxeo.casadoc.photoedit.Vignette
+import net.maxeo.casadoc.photoedit.below
+import net.maxeo.casadoc.photoedit.counts
 import net.maxeo.casadoc.photoedit.gl.Painter
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
@@ -210,30 +212,16 @@ private val TINTS = listOf(Color.White, Color(0xffff6b6b), Color(0xff6bd66b), Co
 /** Quanti punti ci sono per ogni valore, in quello che sta sotto la regolazione [layer]: rosso, verde e blu, e prima la loro somma. */
 @Composable
 private fun histogram(session: PhotoSession, layer: Layer): List<IntArray>? {
-    val under = below(session.base, layer.id)
+    val under = session.base.below(layer.id)
     return produceState<List<IntArray>?>(null, under) {
         value = withContext(Dispatchers.Default) {
             runCatching {
-                val b: Bitmap = Painter(session.store).use { it.small(under, 400) }
+                val b: Bitmap = Painter(session.store).use { it.small(under, COUNTED) }
                 val pixels = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
                 counts(pixels)
             }.getOrNull()
         }
     }.value
-}
-
-/** Quanti punti di [pixels] ci sono per ogni valore, contando solo quelli che si vedono. */
-internal fun counts(pixels: IntArray): List<IntArray> = List(4) { IntArray(256) }.also { all ->
-    for (p in pixels) if (p ushr 24 > 127) for (c in 0..2) (p ushr 16 - c * 8 and 255).let { v ->
-        all[c + 1][v]++
-        all[0][v]++
-    }
-}
-
-/** [p] fino a quello che sta sotto il livello [id]. */
-private fun below(p: PhotoProject, id: String): PhotoProject {
-    val at = p.layers.indexOfFirst { l -> l.all.any { it.id == id } }
-    return if (at <= 0) p else p.copy(layers = p.layers.take(at))
 }
 
 @Composable
