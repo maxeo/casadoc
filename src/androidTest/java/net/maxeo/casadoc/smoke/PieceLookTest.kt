@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.smoke
 
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.Rect
 import android.os.SystemClock
 import android.util.Log
@@ -17,6 +18,7 @@ import net.maxeo.casadoc.video.Overlay
 import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.PairMove
 import net.maxeo.casadoc.video.PairShape
+import net.maxeo.casadoc.video.SecondView
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.lookAt
 import org.junit.After
@@ -43,21 +45,23 @@ class PieceLookTest : SmokeBase() {
         f.outputStream().use { Bitmap.createBitmap(1280, 720, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    /** Sei secondi di verde, come video. */
-    private val take = File(out, "aspetto-sotto.mp4").also { file ->
-        if (!file.isFile) MontageExport(app, Sources(app), VideoProject("x", "aspetto-sotto", listOf(Clip("a", picture("aspetto-sotto", Samples.GREEN), 0, 6_000_000, still = true))), false, out).run(Progress())
+    /** Sei secondi di [color], come video. */
+    private fun film(name: String, color: Int) = File(out, "$name.mp4").also { file ->
+        if (!file.isFile) MontageExport(app, Sources(app), VideoProject("x", name, listOf(Clip("a", picture(name, color), 0, 6_000_000, still = true))), false, out).run(Progress())
     }
+    private val take = film("aspetto-sotto", Samples.GREEN)
 
-    /** Sotto sei secondi di verde, sopra da 0,8 a 5 secondi un riquadro rosa. */
-    private fun open(moves: List<PairMove> = emptyList(), film: Boolean = true): EditorSession {
+    /** Sotto sei secondi di verde, sopra da 0,8 a 5 secondi un riquadro rosa; con [paired] il rosa è la seconda camera della ripresa. */
+    private fun open(moves: List<PairMove> = emptyList(), film: Boolean = true, paired: Boolean = false): EditorSession {
         val activity = screen.launch()
         model = main { ViewModelProvider(activity)[AppViewModel::class.java] }
         val over = Overlay("sopra", picture("aspetto-sopra", Samples.PINK), 800_000, 0, 4_200_000, still = true, look = PairLook(shape = PairShape.TALL), moves = moves)
         val made = model.studio.projects.create(tag, listOf(Clip("uno", if (film) take else picture("aspetto-sotto", Samples.GREEN), 0, 6_000_000, still = !film))).also { projects += it.id }
-        model.studio.projects.save(made.copy(overlays = listOf(over)))
+        model.studio.projects.save(if (!paired) made.copy(overlays = listOf(over))
+            else made.copy(clips = made.clips.map { it.copy(second = SecondView(film("aspetto-seconda", Samples.PINK), 0, PairLook(shape = PairShape.TALL))) }))
         main { model.videoEditor.listOpen = true; model.studio.open = made.id }
         val s = screen.wait("l'editor video") { model.videoEditor.session?.takeIf { it.project.id == made.id } }
-        main { s.clear(); s.selectedOver = "sopra"; s.position = 1_700_000 }
+        main { s.clear(); if (paired) s.selected = 0 else s.selectedOver = "sopra"; s.position = 1_700_000 }
         return s
     }
 
@@ -107,13 +111,56 @@ class PieceLookTest : SmokeBase() {
         val before = s.project
         screen.press(R.string.studio_two_views)
         screen.press(R.string.pair_onward)
+        val frame = still(screen.text(R.string.webedit_video_preview))
         screen.press(R.string.pair_circle)
         screen.wait("i due pezzi") { true.takeIf { s.project.overlays.size == 2 } }
         assertEquals(listOf(PairShape.TALL, PairShape.CIRCLE), listOf(1_600_000L, 1_700_000).map { shapeAt(s, it) })
-        SystemClock.sleep(600)
+        // finché l'immagine è ancora il rettangolo lo è anche il contorno: la maniglia sta sul suo angolo
+        var early = 0L
+        var late = 0L
+        var last = SystemClock.uptimeMillis()
+        val seen = ArrayList<Pair<Boolean, Boolean>>()
+        // finché non cambia, e poi ancora un po'
+        while (seen.size < 120 && seen.takeLast(8).let { it.size < 8 || it.any { (image, _) -> image } }) {
+            val now = screen.picture()
+            fun at(x: Float, y: Float) = now.getPixel((frame.left + x * frame.width()).toInt(), (frame.top + y * frame.height()).toInt())
+            val image = at(.64f, .28f).let { Color.red(it) > 150 && Color.green(it) < 80 }
+            val mark = at(.62f, .12f).let { Color.red(it) > 200 && Color.green(it) in 130..210 && Color.blue(it) < 130 }
+            val time = SystemClock.uptimeMillis()
+            if (image != mark) {
+                if (image) early += time - last else late += time - last
+                File(out, "schermata-contorno-${seen.size}.png").outputStream().use { now.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+            last = time
+            seen += image to mark
+        }
+        Log.i("ZonesTest", "contorno in anticipo di $early ms, in ritardo di $late: $seen")
+        assertEquals(false to false, seen.last())
+        // prima dell'immagine mai, a parte qualche fotogramma; dopo sì, se il lettore si sta ancora chiudendo e tiene occupata la schermata
+        assertTrue("$early e $late ms, $seen", early < 250 && late < 1_500)
         shot("aspetto-da-qui")
         screen.press(R.string.document_undo)
         screen.wait("com'era") { true.takeIf { s.project.overlays == before.overlays } }
+    }
+
+    /** Il contorno cambia con l'immagine anche in una ripresa a due camere, che non ha pezzi sopra. */
+    @Test fun ancheConDueCamere() {
+        val s = open(paired = true)
+        val frame = still(screen.text(R.string.webedit_video_preview))
+        screen.press(R.string.studio_two_views)
+        screen.press(R.string.pair_circle)
+        screen.wait("il cerchio") { true.takeIf { s.project.clips.single().second?.look?.shape == PairShape.CIRCLE } }
+        val from = SystemClock.uptimeMillis()
+        // tolto il contorno del rettangolo, sul suo angolo torna il verde
+        screen.wait("il contorno tondo") {
+            val now = Rect().also(screen.find(R.string.webedit_video_preview)::getBoundsInScreen)
+            val p = screen.picture().getPixel((now.left + .62f * now.width()).toInt(), (now.top + .12f * now.height()).toInt())
+            true.takeIf { Color.red(p) < 120 && Color.green(p) > 120 }
+        }
+        val took = SystemClock.uptimeMillis() - from
+        Log.i("ZonesTest", "due camere: contorno dopo $took ms, $frame")
+        assertTrue("$took", took < 1_200)
+        shot("due-camere-cerchio")
     }
 
     @Test fun unMontaggioDiPrimaLoDiceESiDivide() {

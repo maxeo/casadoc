@@ -179,6 +179,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 // non sempre viene tenuto (visto su Media3 1.9.5 dopo un cambio di configurazione): si salta al punto giusto
                 if (state == Player.STATE_READY && frameDue) {
                     frameDue = false
+                    followSoon()
                     replaced.forEach(Montage::leave)
                     replaced.clear()
                     if (!player.playWhenReady || kotlin.math.abs(player.currentPosition - frameAt) > 300) player.seekTo(frameAt)
@@ -211,7 +212,10 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                         building?.join()
                         if (play) play()
                     }
-                } else broken = true
+                } else {
+                    broken = true
+                    before = null
+                }
             }
         })
     }
@@ -233,6 +237,42 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             // se il punto nuovo è nello stesso fotogramma non si ridisegna niente
             delay(REPAINT * 2)
             behind = null
+        }
+    }
+
+    /** Dopo una modifica, il montaggio com'è nell'immagine che si vede ancora; null quando è arrivata quella nuova. */
+    private var before by mutableStateOf<VideoProject?>(null)
+    private var following: Job? = null
+
+    /** La composizione che si aspetta di vedere. */
+    @Volatile private var turn = 0
+
+    /** Il montaggio com'è nell'immagine che si vede, se non è ancora [project]: anche appena cambiato, prima che qui lo si sappia. */
+    fun pictured(project: VideoProject) = before ?: built?.takeIf { trial == null && !playing && it != project.copy(changed = 0, name = "") }
+
+    private fun leaveBefore(shown: VideoProject?) {
+        // quello che si stava provando è già sull'immagine
+        if (trial != null) before = null else if (before == null) before = shown
+        following?.cancel()
+    }
+
+    /** Se sopra non c'è niente da disegnare nessuno avvisa: dopo un po' si va avanti lo stesso. */
+    private fun followSoon() {
+        if (before == null) return
+        following?.cancel()
+        following = scope.launch {
+            delay(REPAINT * 2)
+            before = null
+        }
+    }
+
+    /** Il fotogramma della composizione [of] è disegnato; da un altro thread. */
+    private fun finished(of: Int) {
+        if (before != null && of == turn) scope.launch {
+            following?.cancel()
+            // da disegnato a visibile passa ancora un fotogramma
+            delay(BETWEEN)
+            if (of == turn) before = null
         }
     }
 
@@ -349,6 +389,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
         if (key == built && missing == without && zoning == builtZoning && keeping == builtKeeping) return
         val now = montage
         if (now != null && !spent && building?.isActive != true && missing == without && zoning == builtZoning && keeping == builtKeeping && key.unlooked() == built?.unlooked()) {
+            leaveBefore(built)
             built = key
             now.relook(key)
             trial = null
@@ -356,6 +397,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             zonesTrial = null
             keepTrial = null
             repaint()
+            followSoon()
             edges?.cancel()
             // il fermo di dissolvenze e tendine si legge dai file: arriva subito dopo
             edges = scope.launch { if (withContext(reader) { now.renewEdges() }) repaint() }
@@ -375,6 +417,8 @@ class MontagePreview(private val context: Context, private val sources: Sources,
         val triedKeep = keepTrial
         val keeping = keeping
         builtKeeping = keeping
+        leaveBefore(built)
+        val mine = ++turn
         built = key
         without = missing
         building?.cancel()
@@ -394,10 +438,13 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 val w = (plan.width * scale / 2).toInt() * 2
                 val h = (plan.height * scale / 2).toInt() * 2
                 size = plan.width to plan.height
+                val clips = shown.clips.mapTo(HashSet()) { it.id }
                 Montage(shown, w, h, { f, t, pose -> StillKey(f, t, w, h, pose).let { k -> stills.get(k) ?: Sources.frame(f, t, w, h, pose)?.also { stills.put(k, it) } } }, { listOf(ClipSoundProcessor(it.sound)) },
                     curves::processors, true, sources::length, sources::aspect, sources::audio, sources::frameAt, live = true, edgesLater = true,
                     trial = { id ->
                         drew()
+                        // una ripresa a due camere non passa dai pezzi sopra, che avvisano da sé
+                        if (clips.contains(id)) finished(mine)
                         trial?.takeIf { it.first == id }?.second
                     }, effectsTrial = { id ->
                         drew()
@@ -408,7 +455,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                     }, zoning = zoning, keepTrial = { key ->
                         drew()
                         keepTrial?.takeIf { it.first == key }?.second
-                    }, keeping = keeping, watching = LayersEffect.Watching(pace, { going }, { on -> if (on != slowed) scope.launch { slowed = on && going } }, { scope.launch { repaint() } }), hardware = hardware).let { it to it.build() }.also { (made, _) ->
+                    }, keeping = keeping, watching = LayersEffect.Watching(pace, { going }, { on -> if (on != slowed) scope.launch { slowed = on && going } }, { scope.launch { repaint() } }, { finished(mine) }), hardware = hardware).let { it to it.build() }.also { (made, _) ->
                     // quello che si vede subito c'è già; il resto arriva dopo il primo fotogramma
                     while (made.tend(begin * 1000, only = true) != Montage.Tended.NOTHING) ensureActive()
                 }

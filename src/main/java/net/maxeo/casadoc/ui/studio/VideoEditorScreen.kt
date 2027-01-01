@@ -581,7 +581,7 @@ private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources,
             if (zones.piece != null && !watching && !preview.playing) ZoneTouches(zones, ratio)
             // coi file che mancano c'è la loro scheda
             if (!effects.open && !zones.open && !voice.open && !watching && !hidden && !preview.playing && s.project.clips.isNotEmpty() && place?.first !in missing && place?.other !in missing)
-                PictureTouches(s, pair, sources, ratio, preview.behind)
+                PictureTouches(s, pair, sources, ratio, preview.behind, preview.pictured(s.project))
             // i testi, da spostare col dito; negli altri spazi stanno fermi
             for (t in s.project.titles) if (!pair.open && !effects.open && !zones.open && !voice.open && !watching && s.position >= t.start && s.position < t.end && !preview.playing) key(t.id) {
                 var drag by remember(t.id) { mutableStateOf<Pair<Float, Float>?>(null) }

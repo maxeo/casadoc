@@ -39,6 +39,7 @@ import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.PairDivider
 import net.maxeo.casadoc.ui.pairTouches
 import net.maxeo.casadoc.video.Edits
+import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.ui.percent
 import net.maxeo.casadoc.video.PairGeometry
 import net.maxeo.casadoc.video.PairLayout
@@ -48,8 +49,10 @@ import net.maxeo.casadoc.video.PairRect
 import net.maxeo.casadoc.video.PairSnap
 import net.maxeo.casadoc.video.PairTarget
 import net.maxeo.casadoc.video.Tracks
+import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.corner
 import net.maxeo.casadoc.video.drag
+import net.maxeo.casadoc.video.lookAt
 import net.maxeo.casadoc.video.seenAt
 import net.maxeo.casadoc.video.target
 import kotlin.math.hypot
@@ -80,10 +83,10 @@ internal fun shotLetter(index: Int) = Tracks.letter(index)
 /**
  * I pezzi sotto le dita, coi gesti della fotocamera. Un tocco sceglie quello più in alto, un altro lì stesso quello sotto; riquadri e linee si spostano senza
  * sceglierli prima. Nello spazio delle due camere si sistemano anche le riprese, e il tocco sul riquadro porta ad «Aspetto». [behind]: dopo un salto, l'istante
- * dell'immagine che si vede ancora; il contorno la aspetta.
+ * dell'immagine che si vede ancora; [before]: dopo una modifica, il montaggio com'è lì. Il contorno la aspetta.
  */
 @Composable
-internal fun PictureTouches(s: EditorSession, editing: PairEditing, sources: Sources, aspect: Float, behind: Long?) {
+internal fun PictureTouches(s: EditorSession, editing: PairEditing, sources: Sources, aspect: Float, behind: Long?, before: VideoProject?) {
     val place = editing.place
     val look = editing.look
     var active by remember { mutableStateOf<PairTarget?>(null) }
@@ -167,7 +170,12 @@ internal fun PictureTouches(s: EditorSession, editing: PairEditing, sources: Sou
         }
         // mentre si trascina, al posto del nome c'è la misura o dov'è il centro
         val measure = if (free == null) null else if (active == PairTarget.Corner) percent(look.size) else if (active == PairTarget.Inset) "${percent(look.x)} · ${percent(look.y)}" else null
-        val seen = if (behind == null || editing.draft != null) look else place.lookAt(behind) ?: return@BoxWithConstraints
+        val seen = when {
+            editing.draft != null -> look
+            before != null -> before.lookOn(place.upper, behind ?: s.position)
+            behind != null -> place.lookAt(behind)
+            else -> look
+        } ?: return@BoxWithConstraints
         ChosenMarks(place.upper, measure ?: s.nameOf(place.other), seen, geometry, lines)
         val target = active
         if (seen.layout == PairLayout.HALVES) PairDivider(geometry, seen, target == PairTarget.Line)
@@ -179,6 +187,14 @@ internal fun PictureTouches(s: EditorSession, editing: PairEditing, sources: Sou
         ShotBadge(place.shot(index), Modifier.absoluteOffset((maxWidth * rect.left + 6.dp).coerceIn(6.dp, maxOf(6.dp, maxWidth - 28.dp)),
             (maxHeight * rect.top + 6.dp).coerceIn(6.dp, maxOf(6.dp, maxHeight - 28.dp))))
     }
+}
+
+/** L'aspetto di quello che c'è sulla traccia [track] all'istante [at]. */
+private fun VideoProject.lookOn(track: Int, at: Long): PairLook? {
+    val time = minOf(at, length - 1)
+    OverlayEdits.at(this, time, track)?.let { return it.lookAt(it.fileAt(time - it.at).coerceIn(it.start, it.end - 1)) }
+    val index = Edits.clipAt(this, time)
+    return clips.getOrNull(index)?.second?.takeIf { track == Tracks.SECOND }?.lookAt(Edits.fileTime(this, index, time))
 }
 
 /** La forma delle due riprese di [place] in un video di forma [aspect], senza le bande nere. */

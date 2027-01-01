@@ -26,9 +26,9 @@ internal class LayersEffect(val layers: List<Layer>, val watching: Watching?) : 
 
     /**
      * Mentre si guarda l'anteprima: [playing] se sta andando, e allora qualche pezzo può restare fermo; [slowed] lo dice. [late] quando, da fermo, un
-     * pezzo non è ancora arrivato al suo fotogramma: bisogna ridisegnare.
+     * pezzo non è ancora arrivato al suo fotogramma: bisogna ridisegnare. [done] finito ogni disegno.
      */
-    class Watching(val pace: Pace, val playing: () -> Boolean, val slowed: (Boolean) -> Unit, val late: () -> Unit = {})
+    class Watching(val pace: Pace, val playing: () -> Boolean, val slowed: (Boolean) -> Unit, val late: () -> Unit = {}, val done: () -> Unit = {})
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = LayersProgram(this, context)
 }
@@ -113,7 +113,7 @@ private class LayersProgram(private val effect: LayersEffect, private val contex
                 val moving = seen.count { !it.shot.still } - still.size
                 if (w.playing()) w.pace.drawn(SystemClock.elapsedRealtime(), presentationTimeUs, moving) else w.pace.rest()
                 w.slowed(still.isNotEmpty())
-                if (missing && !w.playing()) w.late()
+                if (missing && !w.playing()) w.late() else w.done()
             }
         } catch (e: GlUtil.GlException) {
             throw VideoFrameProcessingException(e, presentationTimeUs)
