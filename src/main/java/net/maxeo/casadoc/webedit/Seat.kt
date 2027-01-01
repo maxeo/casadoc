@@ -40,6 +40,9 @@ abstract class Seat(val id: String, val guest: Guest, protected val scope: Corou
     /** L'ultima volta che il browser ha chiesto qualcosa. */
     @Volatile var touched = 0L
 
+    /** La pagina ha detto che se ne va: se è solo ricaricata, torna subito. */
+    @Volatile var leaving = false
+
     /** Perché non c'è più; null finché c'è. Da qualunque thread. */
     @Volatile var gone: UiText? = null
         protected set

@@ -460,6 +460,47 @@ const tests = {
     await p.end();
   },
 
+  async "ricaricando si ritrova lo stesso lavoro, coi passi da annullare"() {
+    const p = await open();
+    await p.ready();
+    await p.page.keyboard.press("t");
+    await p.does("add-empty", () => p.click("add-empty"));
+    await p.does("add-empty", () => p.click("add-empty"));
+    const id = p.phone.id;
+    const again = async () => {
+      await p.page.reload();
+      await p.ready();
+      await p.settled();
+      await p.page.waitForTimeout(300);
+      for (const where of ["#ask", "#banner"]) assert.equal(await p.page.locator(where).isVisible(), false, where);
+      assert.equal(await p.page.locator("[role=alert]").count(), 0);
+    };
+    await again();
+    assert.equal(p.phone.id, id);
+    assert.equal(p.phone.project.layers.length, 3);
+    await p.click("undo");
+    await p.page.locator('[data-k="redo"]:not([disabled])').waitFor();
+    assert.equal(p.phone.project.layers.length, 2);
+    await again();
+    await p.click("redo");
+    await p.page.locator('[data-k="redo"][disabled]').waitFor();
+    assert.equal(p.phone.project.layers.length, 3);
+    // tornando tardi la sessione è finita: si riprende la modifica, senza chiedere niente
+    await p.page.goto("about:blank");
+    p.phone.shut();
+    await p.page.goBack();
+    await p.ready();
+    await p.settled();
+    assert.notEqual(p.phone.id, id);
+    assert.equal(p.phone.project.layers.length, 3);
+    // se non c'è più, lo si dice
+    p.phone.gone = "Il file non c'è più.";
+    p.phone.shut();
+    await p.page.reload();
+    await p.page.locator("[role=alert]").getByText(p.phone.gone).waitFor();
+    await p.end();
+  },
+
   async "tasti, «Prima» e strumenti rapidi"() {
     const p = await open({ change: layered });
     await p.ready();

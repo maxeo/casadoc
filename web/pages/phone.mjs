@@ -110,6 +110,10 @@ export class Phone {
   lose = false;
   saves = [];
   closed = [];
+  /** La pagina se n'è andata, e non si sa se torna. */
+  left = false;
+  /** Resta cambiata anche senza passi da annullare: è stata ripresa. */
+  kept = false;
   looks = [];
 
   constructor() {
@@ -125,6 +129,7 @@ export class Phone {
     this.selected = "base";
     this.past = [];
     this.future = [];
+    this.kept = false;
     this.revision = 1;
     this.done = new Map();
     this.live = null;
@@ -142,6 +147,13 @@ export class Phone {
     this.port = this.server.address().port;
     return this;
   }
+  /** La sessione finisce: resta la modifica, e non i passi da annullare. */
+  shut() {
+    this.kept ||= this.past.length > 0;
+    this.past = [];
+    this.future = [];
+    this.id = null;
+  }
   /** La rete cade, o torna. */
   cut(on) {
     this.off = on;
@@ -153,7 +165,7 @@ export class Phone {
   }
 
   state() {
-    return { id: this.id, kind: "photo", draft: "bozza", title: "Faro al tramonto", revision: this.revision, undo: this.past.length > 0, redo: this.future.length > 0, busy: 0, changed: this.past.length > 0, over: false, selected: this.selected, at: "phone:prova/faro.jpg", cutout: this.cutout, project: this.project, ...this.more };
+    return { id: this.id, kind: "photo", draft: "bozza", title: "Faro al tramonto", revision: this.revision, undo: this.past.length > 0, redo: this.future.length > 0, busy: 0, changed: this.kept || this.past.length > 0, over: false, selected: this.selected, at: "phone:prova/faro.jpg", cutout: this.cutout, project: this.project, ...this.more };
   }
 
   /** Un messaggio sul canale. */
@@ -192,7 +204,13 @@ export class Phone {
       case "texts": return json(this.edit);
       case "commands": return json(this.commands);
       case "open":
+        if (this.gone) return json({ error: this.gone }, 404);
         if (this.held) return json({ held: this.held });
+        // ricaricando si ritrova la stessa; la pagina aperta altrove di nuovo no
+        if (this.id && this.left) {
+          this.left = false;
+          return json(this.state());
+        }
         if (this.unfinished && !b.fresh && !b.draft) return json({ unfinished: this.unfinished });
         if (b.fresh) this.fresh();
         this.unfinished = null;
@@ -242,7 +260,11 @@ export class Phone {
         }
         return r.end(`${JSON.stringify({ name: "Faro al tramonto.jpg", at: "phone:prova/Faro al tramonto.jpg" })}\n`);
       }
-      case "close": this.closed.push(b); this.id = null; return json({});
+      case "close":
+        this.closed.push(b);
+        if (b.leaving) this.left = true;
+        else this.shut();
+        return json({});
     }
     this.wrong.push(`strada: ${q.method} ${path}`);
     json({}, 404);

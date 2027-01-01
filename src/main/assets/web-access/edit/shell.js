@@ -49,7 +49,7 @@ export function begin(what) {
   page.help = help
   when('in', () => edit.session ? back() : enter())
   addEventListener('pagehide', e => {
-    // la modifica resta sul telefono, e il comando si libera subito
+    // ricaricando si ritrova la stessa sessione; se non si torna, il telefono la chiude e tiene la modifica
     if (edit.session?.id) edit.session.close(false, true).catch(() => {})
     if (e.persisted) keep = true
   })

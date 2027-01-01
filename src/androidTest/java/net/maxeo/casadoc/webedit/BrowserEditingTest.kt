@@ -151,6 +151,31 @@ class BrowserEditingTest : BrowserTest() {
         assertTrue("0.25" in Json.compact(again["project"]!!))
     }
 
+    /** Ricaricando la pagina si ritrova la stessa sessione, anche mentre si apre; chi non torna la lascia presto. */
+    @Test fun aReloadedPageFindsItsWork() {
+        photo("prova ricaricata.jpg", 900, 600)
+        val p = page()
+        val at = p.at("prova ricaricata.jpg").let { """{"at":${Json.compact(JsonText(it))}}""" }
+        val both = java.util.Collections.synchronizedList(ArrayList<JsonObject>())
+        List(2) { thread { both += p.post("open", at) } }.forEach { it.join() }
+        val id = both.map { it["id"].text }.distinct().single()!!
+        val s = Stream(p, id)
+        s.still()
+        p.act(id, """{"do":"opacity","layer":"${both[0].layer()}","value":0.5}""")
+        p.post("close", """{"id":"$id","leaving":true}""")
+        until("il canale lasciato", 5) { s.over }
+        val again = p.post("open", at)
+        assertEquals(id, again["id"].text)
+        assertTrue(again.yes("undo"))
+        val t = Stream(p, id)
+        t.still()
+        Thread.sleep(BrowserEditing.SOON + 2_000)
+        assertNotNull("chi è tornato resta", app.browserEditing.seat(id))
+        p.post("close", """{"id":"$id","leaving":true}""")
+        until("la sessione lasciata", 20) { app.browserEditing.seat(id) == null }
+        assertEquals(1, app.photoDesk.drafts.all().count { it.value.first.title == "prova ricaricata" })
+    }
+
     /** Un posto solo per volta; passando di mano restano anche i passi da annullare. */
     @Test fun theHandPassesBothWays() {
         val f = photo("prova contesa.jpg", 900, 600)
