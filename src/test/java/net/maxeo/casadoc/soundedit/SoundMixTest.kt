@@ -10,8 +10,11 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.log10
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 class SoundMixTest {
     private class Memory(override val rate: Int, override val channels: Int, val all: ShortArray, private val block: Int = 1000, mapped: Boolean = false) : SoundSource {
@@ -262,8 +265,8 @@ class SoundMixTest {
         /** Quanto c'è della nota del sottofondo in un decimo di secondo, da [at]. */
         fun music(b: ShortArray, at: Double): Double {
             val from = (at * rate).toInt()
-            val (sin, cos) = listOf<(Double) -> Double>(::sin, kotlin.math::cos).map { f -> (from until from + rate / 10).sumOf { b[it * 2] * f(2 * PI * 5000 * it / rate) } }
-            return 20 * kotlin.math.log10(kotlin.math.sqrt(sin * sin + cos * cos) * 2 / (rate / 10) / 32768 + 1e-9)
+            val (x1, y1) = listOf<(Double) -> Double>(::sin, ::cos).map { f -> (from until from + rate / 10).sumOf { b[it * 2] * f(2 * PI * 5000 * it / rate) } }
+            return 20 * log10(sqrt(x1 * x1 + y1 * y1) * 2 / (rate / 10) / 32768 + 1e-9)
         }
         println("sottofondo: ${listOf(1.0, 3.0, 7.0, 15.0, 22.0, 28.0).map { it to music(all, it) }}")
         assertTrue(music(all, 1.0) < -80)
