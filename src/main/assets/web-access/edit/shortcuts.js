@@ -15,7 +15,7 @@ const named = e => {
 export function shortcuts(all, { open, locked }) {
   const by = new Map(all.flatMap(x => [x.key].flat().map(k => [k, x])))
   let held = null
-  const plain = k => !/Ctrl|Alt|Delete|Escape|Enter/.test(k)
+  const plain = k => !/Ctrl|Alt/.test(k) && k.split('+').at(-1).length === 1
   addEventListener('keydown', e => {
     if (e.defaultPrevented || e.isComposing || !open() || writing(e)) return
     const key = named(e)
