@@ -99,6 +99,26 @@ class ScreenSourcesTest {
             using("""\.remotes\b(?!\()"""))
     }
 
+    /** Quello che il telefono ha avviato non si comanda da un browser: le operazioni e l'ascolto si chiedono alla propria finestra, non all'app. */
+    @Test fun whatRunsBelongsToItsWindow() {
+        // gli avvisi e i comandi delle operazioni: pezzi che ci sono solo sul telefono, o il sito
+        assertEquals(listOf("backup/Backups.kt", "backup/auto/AutoBackups.kt", "ui/cloud/RemoteForm.kt", "webedit/SoundSeat.kt", "webedit/VideoSeat.kt"),
+            using("""\bapp\.files(\.|::)(say|start|alongside|cancel|ask|question|messages|away)\b"""))
+        // chi le prende tutte insieme: le facciate, il telefono e la sua notifica
+        assertEquals(listOf("AppViewModel.kt", "ui/apps/AppsViewModel.kt", "ui/cloud/RemoteFiles.kt", "ui/files/FilesViewModel.kt"), using("""\bapp\.files\b(?!\.|::)"""))
+        for (file in listOf("AppViewModel.kt", "ui/apps/AppsViewModel.kt", "ui/files/FilesViewModel.kt")) assertTrue(file, "WindowJobs(app.files, viewer, viewModelScope)" in sources.getValue(file))
+        assertEquals(listOf("ui/files/FileService.kt"), using("""as CasadocApp\)\.files\b"""))
+        // l'ascolto: il telefono, i suoi widget, il blocco e la Cassaforte
+        assertEquals(listOf("MainActivity.kt", "VaultItems.kt", "VaultTransfers.kt", "audio/Recordings.kt", "audio/WindowSound.kt", "backup/BackupSettings.kt", "lock/AppLock.kt", "widget/WidgetActivity.kt", "widget/Widgets.kt"),
+            using("""\bapp\.(player|fileAudio|speech|books)\b"""))
+        assertEquals(listOf("audio/FilePlaybackService.kt", "audio/PlaybackService.kt", "audio/SpeechSession.kt"), using("""as (net\.maxeo\.casadoc\.)?CasadocApp\)\.(player|fileAudio|speech|books)\b"""))
+        assertEquals(listOf("CasadocApp.kt", "audio/WindowSound.kt"), using("""(?<!class )\b(AudioPlayer|FileAudioPlayer|SpeechReader)\("""))
+        // l'audio che si sta salvando: dove si vede, da un browser non c'è
+        assertTrue(Regex("""fun AudioExportProgress\([^{]*\{\s*(//.*\s*)?if \(LocalContext\.current\.viewer\(\) != null\) return""").containsMatchIn(sources.getValue("ui/SaveAsAudio.kt")))
+        // gli aggiornamenti li chiede e li mostra solo il telefono
+        for ((file, text) in sources) if ("model.app.updates" in text) assertTrue(file, "reserved" in text || "Reserved" in text)
+    }
+
     /** Quello che è a metà sul telefono da un browser non si riprende e non si butta: ogni finestra chiede il suo posto a WindowDrafts. */
     @Test fun draftsBelongToTheirWindow() {
         assertEquals(emptyList<String>(), using("""File\(app\.filesDir, "(draft|collage|shots/pages)"""))

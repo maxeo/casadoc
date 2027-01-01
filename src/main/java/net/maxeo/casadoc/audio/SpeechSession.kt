@@ -9,7 +9,7 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.tr
 
 /** I comandi di sistema della lettura ad alta voce: notifica, cuffie, schermata di blocco. */
-class SpeechSession(private val context: Context, private val reader: SpeechReader) {
+class SpeechSession(private val context: Context, private val reader: SpeechReader, private val shown: Boolean) {
     private var used = false
 
     val session: MediaSession by lazy {
@@ -30,7 +30,7 @@ class SpeechSession(private val context: Context, private val reader: SpeechRead
     /** Dice lo stato a chi mostra i comandi; prima del primo ascolto non c'è niente da dire. */
     fun publish() {
         val s = reader.state.value
-        if (!used && !s.playing) return
+        if (!shown || !used && !s.playing) return
         used = true
         val quiet = (context.applicationContext as CasadocApp).lock.on
         session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, if (quiet) tr(R.string.app_name) else s.title)

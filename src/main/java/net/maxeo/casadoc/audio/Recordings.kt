@@ -74,6 +74,8 @@ class Recordings(private val app: CasadocApp) {
     fun start(@Suppress("UNUSED_PARAMETER") reserved: Reserved, document: String?, title: String, folder: String? = null) {
         if (_state.value != null) return
         app.player.pause()
+        // l'altoparlante finirebbe nella registrazione
+        app.webOrNull?.screens?.shown?.sound?.pause()
         try {
             ContextCompat.startForegroundService(app, Intent(app, RecordingService::class.java)
                 .putExtra(RecordingService.DOCUMENT, document).putExtra(RecordingService.TITLE, title).putExtra(RecordingService.FOLDER, folder))

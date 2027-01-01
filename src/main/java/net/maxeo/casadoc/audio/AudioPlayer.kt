@@ -60,7 +60,7 @@ data class PlayerState(
  * acceso [PlaybackService], così l'ascolto continua a schermo spento, e mostra i comandi di sistema. Si usa dal thread
  * principale.
  */
-class AudioPlayer(private val context: Context, private val scope: CoroutineScope) : Listening {
+class AudioPlayer(private val context: Context, private val scope: CoroutineScope, private val away: Away? = null) : Listening {
     private val _state = MutableStateFlow(PlayerState())
     override val state: StateFlow<PlayerState> = _state.asStateFlow()
 
@@ -212,7 +212,7 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
 
     private fun start() {
         val p = player ?: return
-        if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+        if (away?.mayPlay?.invoke() == false || audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
             wantsPlay = false
             return
         }
@@ -234,7 +234,7 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
         }
         _state.value = _state.value.copy(playing = true)
         publish()
-        PlaybackService.start(context)
+        if (away == null) PlaybackService.start(context)
     }
 
     override fun pause() {
@@ -341,7 +341,7 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
     // lo stato per i comandi di sistema (notifica, cuffie, schermata di blocco)
     private fun publish() {
         val s = _state.value
-        if (!sessionUsed && !s.playing) return
+        if (away != null || !sessionUsed && !s.playing) return
         sessionUsed = true
         val quiet = s.hidden(app.lock.on)
         session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, if (quiet) tr(R.string.app_name) else s.title)

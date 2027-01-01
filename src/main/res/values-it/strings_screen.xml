@@ -27,4 +27,5 @@
     <string name="screen_wish_allow">Chiudi la Cassaforte</string>
     <string name="screen_private_wait">Aspetto il telefono: lì è aperto qualcosa di riservato, e deve dire di sì chi lo sta usando.</string>
     <string name="screen_private_no">Il telefono ha detto di no: lì è aperto qualcosa di riservato. Riprova più tardi. La pagina funziona come sempre.</string>
+    <string name="screen_sound_taken">Il telefono sta ascoltando o registrando qualcosa. Riprova quando ha finito.</string>
 </resources>

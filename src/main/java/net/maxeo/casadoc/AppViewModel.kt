@@ -137,6 +137,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
 
     val lock = WindowLock(app.lock, viewer)
     internal val drafts = WindowDrafts(app, viewer)
+    val sound = viewer?.sound ?: app.sound
     val jobs = WindowJobs(app.files, viewer, viewModelScope)
 
     // tutti, anche quelli bloccati, e quali lo sono: chi mostra qualcosa passa da [documents] e [folders]
@@ -207,7 +208,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     }) + inner.flatMap { x -> (listOf(x.file) + x.siblings).mapNotNull(library::idOf) } + converting.files.orEmpty().mapNotNull(library::idOf) +
         (pdfTools.merge?.pieces.orEmpty().map { it.file } + listOfNotNull(pdfTools.use?.file)).mapNotNull(library::idOf) +
         // il libro aperto nel lettore, se sta in Documenti
-        listOfNotNull(app.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id, photoEditor.session?.info?.origin?.let { it.document ?: it.item }, soundEditor.document) +
+        listOfNotNull(sound.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id, photoEditor.session?.info?.origin?.let { it.document ?: it.item }, soundEditor.document) +
         collage.session?.photos.orEmpty().mapNotNull { library.idOf(it.file) } + ready.session?.files.orEmpty().mapNotNull(library::idOf)
 
     /** Quello che si sta modificando da un altro posto ([browser] null è il telefono), e come continuarlo qui. Col [job] il comando è stato chiesto, e si aspetta la risposta. */
@@ -392,15 +393,15 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     fun closeViewer(x: InnerFile) {
         if (!inner.remove(x) || !x.fromOutside) return
         // un libro si chiude subito per aprirsi nel lettore: sarà quello, chiudendosi, a far tornare indietro
-        val book = app.books.session?.takeIf { it.path == x.file.path }
+        val book = sound.books.session?.takeIf { it.path == x.file.path }
         if (book != null) outsideBook = book else stepAside = true
     }
 
     /** L'indietro del lettore di libri. */
     fun closeBook() {
-        val back = outsideBook != null && app.books.session === outsideBook
+        val back = outsideBook != null && sound.books.session === outsideBook
         outsideBook = null
-        app.books.close()
+        sound.books.close()
         if (back) stepAside = true
     }
 
@@ -444,7 +445,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         saved[OPEN] = id
         saved[EDITING] = editing
         remember { recents.opened(id) }
-        return DocumentSession(id, app, ::say, newborn?.takeIf { it.id == id }) { saved[EDITING] = it }.also { session = it }
+        return DocumentSession(id, app, sound, ::say, newborn?.takeIf { it.id == id }) { saved[EDITING] = it }.also { session = it }
     }
 
     fun closeDocument() {
@@ -1212,6 +1213,9 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     }
 
     /** Chi guarda da un browser apre solo quello che si vede anche dalla pagina, e mai una copia di sicurezza, neanche tirata fuori da un archivio. */
+    /** Un file del telefono che da questa finestra si vede. */
+    internal fun sees(file: File) = viewer == null || app.visible.shown(file)
+
     private fun reachable(file: File) {
         if (namedBackup(file.name) || Visible.isBackup(file)) throw FileProblem(UiText(R.string.web_backup_inside, file.name))
         if (library.idOf(file) == null && !file.startsWith(app.cacheDir)) app.visible.reach(file)

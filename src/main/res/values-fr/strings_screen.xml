@@ -27,4 +27,5 @@
     <string name="screen_wish_allow">Fermer le Coffre-fort</string>
     <string name="screen_private_wait">En attente du téléphone\u00A0: quelque chose de privé y est ouvert, et la personne qui l\'utilise doit accepter.</string>
     <string name="screen_private_no">Le téléphone a refusé\u00A0: quelque chose de privé y est ouvert. Réessayez plus tard. La page fonctionne comme d\'habitude.</string>
+    <string name="screen_sound_taken">Le téléphone est en train de lire ou d\'enregistrer quelque chose. Réessayez quand il aura fini.</string>
 </resources>

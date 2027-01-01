@@ -117,7 +117,7 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
                 used(tool)
             }
             BOOKS -> {
-                app.books.openShelf()
+                model.sound.books.openShelf()
                 used(tool)
             }
             CLEAN, SIMILAR, TRASH -> {
@@ -164,7 +164,7 @@ internal fun ToolViewer(model: AppViewModel) {
         // un libro ha già il suo lettore, che si ascolta
         else if (Books.isText(file.name)) LaunchedEffect(file) {
             close()
-            model.app.books.read(file.absolutePath, item.title, listen = true)
+            model.sound.books.read(file.absolutePath, item.title, listen = true)
         } else PageViewer(model, item, file.content(), emptyList(), { model.shareFiles(listOf(file)) }, close, listen = true, howTo = howTo(model, "read"))
     }
 }

@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
 import android.os.PersistableBundle
+import net.maxeo.casadoc.audio.WindowSound
+import net.maxeo.casadoc.l10n.UiText
 
 /** Chi guarda l'app dal browser di un altro dispositivo. Le schermate e i modelli mandati a lui ce l'hanno; quelli della finestra del telefono no. */
 interface Viewer {
@@ -21,6 +23,12 @@ interface Viewer {
 
     /** Ha toccato una cosa che si fa solo dal telefono. Dal thread principale. */
     fun refused()
+
+    /** Glielo dice in basso, come gli altri avvisi. */
+    fun told(text: UiText)
+
+    /** Quello che ascolta lui. */
+    val sound: WindowSound
 }
 
 /** Un contesto fatto per [viewer]. */

@@ -96,7 +96,10 @@ class CasadocApp : Application() {
         private set
 
     /** Lo scaffale, il libro aperto nel lettore e il suo ascolto. */
-    val books by lazy { net.maxeo.casadoc.books.Books(this) }
+    val books get() = sound.books
+
+    /** Quello che si ascolta dal telefono; chi guarda da un browser ha il suo. */
+    val sound = net.maxeo.casadoc.audio.WindowSound(this, null)
 
     /** Le operazioni lunghe sui file del telefono. */
     val files by lazy { FileJobs(this).also { widgets.follow(it.revision) } }

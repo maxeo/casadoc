@@ -27,4 +27,5 @@
     <string name="screen_wish_allow">Cerrar la Caja fuerte</string>
     <string name="screen_private_wait">Esperando al teléfono: allí hay algo reservado abierto y quien lo está usando tiene que aceptar.</string>
     <string name="screen_private_no">El teléfono ha dicho que no: allí hay algo reservado abierto. Vuelve a intentarlo más tarde. La página funciona como siempre.</string>
+    <string name="screen_sound_taken">El teléfono está reproduciendo o grabando algo. Vuelve a intentarlo cuando termine.</string>
 </resources>

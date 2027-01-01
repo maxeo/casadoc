@@ -206,7 +206,7 @@ private fun SoundEditorScreen(model: AppViewModel, s: SoundSession) = CasadocThe
         }
         null -> Unit
     }
-    if (editor.saving) SavingDialog(stringResource(R.string.saveas_saving), stringResource(R.string.retouch_saving_hint))
+    if (editor.saving) SavingDialog(model.jobs, stringResource(R.string.saveas_saving), stringResource(R.string.retouch_saving_hint))
 }
 
 /** I comandi in basso: quelli di sempre, del tratto segnato, o del pezzo scelto. */

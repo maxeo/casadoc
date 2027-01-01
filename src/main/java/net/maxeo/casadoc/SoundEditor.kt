@@ -115,8 +115,8 @@ class SoundEditor(private val model: AppViewModel) : SoundHost, Holder {
         val own = app.library.idOf(target.file)
         val origin = if (target.document != null) PhotoPlace(null, document = target.document.id, item = target.item.id) else if (own != null) PhotoPlace(null, item = own) else PhotoPlace(target.file.path, target.volume.path)
         // non si sentono insieme l'audio di prima e quello che si taglia
-        app.fileAudio.pause()
-        app.player.pause()
+        model.sound.fileAudio.pause()
+        model.sound.player.pause()
         model.fromBrowser(origin.key()) { work ->
             if (work is SoundWork) return@fromBrowser adopt(work)
             coming = setOfNotNull(origin.key())

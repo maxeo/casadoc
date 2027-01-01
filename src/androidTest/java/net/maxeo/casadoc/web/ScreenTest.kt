@@ -4,31 +4,19 @@ import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
-import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import android.os.Debug
-import android.os.ParcelFileDescriptor
 import android.provider.Settings
 import android.util.Log
-import android.view.View
-import android.view.ViewGroup
-import android.view.accessibility.AccessibilityNodeInfo
 import android.webkit.WebView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.node.RootForTest
-import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getAllSemanticsNodes
-import androidx.compose.ui.semantics.getOrNull
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.launch
 import net.maxeo.casadoc.CameraTarget
-import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.Section
@@ -36,135 +24,28 @@ import net.maxeo.casadoc.Tool
 import net.maxeo.casadoc.VaultFlow
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
-import net.maxeo.casadoc.format.Json
-import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonBool
 import net.maxeo.casadoc.format.JsonNumber
-import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
-import net.maxeo.casadoc.format.JsonValue
 import net.maxeo.casadoc.lock.LockScope
 import net.maxeo.casadoc.smoke.Samples
 import net.maxeo.casadoc.vault.VaultLevel
 import net.maxeo.casadoc.vault.clearPhoneKeys
 import net.maxeo.casadoc.web.screen.ScreenBar
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
-import java.io.OutputStream
 import java.lang.ref.WeakReference
-import java.nio.ByteBuffer
-import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.atomic.AtomicInteger
-import kotlin.concurrent.thread
 
 /** L'app intera mandata al browser di un altro dispositivo: come ci si lavora, e che cosa da lì non si raggiunge. Solo sull'emulatore, perché mette un PIN. */
 @RunWith(AndroidJUnit4::class)
-class ScreenTest {
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
-    private val app = instrumentation.targetContext.applicationContext as CasadocApp
-    private val guest = Guest(1, "Tablet di prova", "10.0.2.2", "t", "s", 0)
-    private val other = Guest(2, "Altro telefono", "10.0.2.3", "u", "r", 0)
-    private val screens get() = app.web.screens
-    private val documents = ArrayList<String>()
-    private val folders = ArrayList<String>()
-    private val frames = AtomicInteger()
-    private val news = CopyOnWriteArrayList<JsonObject>()
-
-    private fun shell(command: String): String = ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { String(it.readBytes()) }
-    private fun <T> ask(block: () -> T): T {
-        var out: Result<T>? = null
-        instrumentation.runOnMainSync { out = runCatching(block) }
-        return out!!.getOrThrow()
-    }
-    private fun until(what: String, seconds: Int = 20, done: () -> Boolean) {
-        val end = System.currentTimeMillis() + seconds * 1000
-        while (!ask { done() }) {
-            if (System.currentTimeMillis() > end) throw AssertionError("non arriva: $what. Si vede: ${ask { if (screens.shown == null) null else "${said()} in ${windows().map { "${it.width}×${it.height}" }}" }}")
-            Thread.sleep(50)
-        }
-    }
-
-    @Before fun prepare() {
-        assumeTrue(Build.HARDWARE in listOf("ranchu", "goldfish"))
-        shell("input keyevent KEYCODE_WAKEUP")
-        shell("wm dismiss-keyguard")
-        if (Build.VERSION.SDK_INT >= 30) shell("appops set ${app.packageName} MANAGE_EXTERNAL_STORAGE allow")
-        ask { app.settings.introSeen() }
-        shell("input keyevent KEYCODE_HOME")
-    }
-
-    @After fun tidy() {
-        ask {
-            screens.silence = 60_000
-            screens.clear()
-            app.lock.choose(LockScope.OFF, emptySet())
-        }
-        documents.forEach { app.library.delete(it); app.library.deleteTrashed(it) }
-        folders.forEach(app.library::deleteFolder)
-    }
-
-    // ---------------------------------------------------------------- come dal browser
-
-    private fun start(width: Int = 1080, height: Int = 2200, who: Guest = guest, take: Boolean = false) = screens.start(who, width, height, 420, take)
-
-    /** Chi guarda: legge tutto, e dice di averlo visto. */
-    private fun watch(who: Guest = guest, answers: Boolean = true) = thread(isDaemon = true) {
-        runCatching { screens.frames(who, object : OutputStream() {
-            override fun write(b: Int) = Unit
-            override fun write(b: ByteArray) {
-                val head = ByteBuffer.wrap(b).getInt(0)
-                val f = Json.parse(String(b, 8, head)) as JsonObject
-                if (f["n"] != null) frames.incrementAndGet() else if (f["beat"] == null) news += f
-                if (answers) thread { runCatching { screens.input(who, JsonObject("seen" to (f["n"] as? JsonNumber ?: JsonNumber(0L)))) } }
-            }
-        }) }.onFailure { Log.i(TAG, "immagini finite", it) }
-    }
-
-    private fun open(ready: Int = 3) {
-        start()
-        watch()
-        until("la schermata") { said().size > ready }
-    }
-
-    private fun send(vararg events: JsonObject) = screens.input(guest, JsonObject("events" to JsonArray(events.toList())))
-    private fun event(kind: String, vararg more: Pair<String, JsonValue>) = JsonObject("t" to JsonText(kind), *more)
-    private fun type(text: String) = send(event("text", "text" to JsonText(text)))
-    private fun key(name: String, ctrl: Boolean = false, shift: Boolean = false) = send(event("key", "key" to JsonText(name), "ctrl" to JsonBool(ctrl), "shift" to JsonBool(shift)))
-    private fun touch(kind: String, p: List<Offset>, i: Int = 0) = send(event("touch", "k" to JsonText(kind), "i" to JsonNumber(i.toLong()), "at" to JsonNumber(System.currentTimeMillis() % 1_000_000_000),
-        "p" to JsonArray(p.mapIndexed { n, o -> JsonArray(listOf(JsonNumber(n.toLong()), JsonNumber("${o.x}"), JsonNumber("${o.y}"))) })))
-    private fun touch(kind: String, p: Offset) = touch(kind, listOf(p))
-    private fun tap(at: Offset, hold: Long = 40) { touch("down", at); Thread.sleep(hold); touch("up", at) }
-    private fun back() = send(event("back"))
-
-    // ---------------------------------------------------------------- quello che si vede là
-
-    private fun views(v: View): List<View> = listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { views(v.getChildAt(it)) } else emptyList()
-    private fun windows() = screens.shown!!.input.windows()
-    private fun nodes(): List<Pair<SemanticsNode, Offset>> = windows().flatMap { w ->
-        val at = IntArray(2).also(w::getLocationOnScreen)
-        views(w).filterIsInstance<RootForTest>().flatMap { r -> r.semanticsOwner.getAllSemanticsNodes(false).map { n -> n to n.boundsInWindow.center + Offset(at[0].toFloat(), at[1].toFloat()) } }
-    }
-    private fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + listOfNotNull(config.getOrNull(SemanticsProperties.EditableText)?.text)
-    private fun said() = nodes().flatMap { it.first.words() }.filter { it.isNotBlank() }.distinct()
-    private fun where(text: String): Offset? = nodes().lastOrNull { text in it.first.words() && it.first.boundsInWindow.run { width > 0 && height > 0 } }?.second
-    private fun text(id: Int, vararg args: Any) = app.getString(id, *args)
-    private fun press(text: String) {
-        until("«$text»") { where(text) != null }
-        Thread.sleep(400)
-        tap(ask { where(text)!! })
-    }
-    private val model get() = screens.shown!!.model
-    private fun note(title: String, folder: String? = null) = app.library.create(title, folder).also { documents += it }
-
+class ScreenTest : ScreenKit() {
     // ---------------------------------------------------------------- lavorarci
 
     @Test fun thePhoneKeepsItsFocus() {
@@ -387,39 +268,10 @@ class ScreenTest {
         repeat(20, ::once)
         Thread.sleep(1500)
         val more = (used() - before) / 1_000_000
-        Log.i(TAG, "memoria dopo 20 aperture: $more MB in più su ${before / 1_000_000}; fili $threads, poi ${Thread.activeCount()}; schermi ancora in memoria ${closed.count { it.get() != null }}")
+        Log.i("ScreenTest", "memoria dopo 20 aperture: $more MB in più su ${before / 1_000_000}; fili $threads, poi ${Thread.activeCount()}; schermi ancora in memoria ${closed.count { it.get() != null }}")
         assertTrue("schermi chiusi ancora in memoria", closed.count { it.get() != null } <= 2)
         assertTrue("$more MB in più", more < 25)
         assertEquals(0, ask { android.view.inspector.WindowInspector.getGlobalWindowViews().count { it.display?.displayId != 0 } })
-    }
-
-    /** Un pezzo che non nasce (qui, uno stato salvato che non si legge) non lascia niente di acceso, e dopo si riapre. */
-    @Test fun aHalfMadeScreenLeavesNothing() {
-        fun displays() = app.getSystemService(DisplayManager::class.java).displays.count { it.name == "CasaDoc" }
-        open()
-        assertEquals(1, displays())
-        screens.stop(guest)
-        until("spento") { displays() == 0 }
-        val threads = Thread.getAllStackTraces().keys.size
-        repeat(5) {
-            val left = screens.javaClass.getDeclaredField("left").also { f -> f.isAccessible = true }
-            start()
-            screens.stop(guest)
-            ask { spoil((left.get(screens) as Pair<*, *>).second as Bundle) }
-            assertEquals(503, (runCatching { start() }.exceptionOrNull() as HttpProblem).status)
-            assertFalse(ScreenBar.on)
-            assertNull(ScreenBar.display)
-        }
-        Thread.sleep(1000)
-        assertEquals("schermi rimasti accesi", 0, displays())
-        val now = Thread.getAllStackTraces().keys.size
-        assertTrue("fili $threads, poi $now", now < threads + 5)
-        open()
-    }
-
-    private fun spoil(b: Bundle) {
-        for (k in b.keySet()) @Suppress("DEPRECATION") (b.get(k) as? Bundle)?.let(::spoil)
-        b.putInt("collage", 1)
     }
 
     // ---------------------------------------------------------------- le porte
@@ -531,7 +383,7 @@ class ScreenTest {
                 var done: Result<Boolean>? = null
                 scenario.onActivity { a -> app.scope.launch { done = runCatching { work(a) } } }
                 for (i in 0 until 15) { Thread.sleep(2000); if (done != null) break; shell("input text 1234"); shell("input keyevent 66") }
-                Log.i(TAG, "$what: $done")
+                Log.i("ScreenTest", "$what: $done")
                 return done
             }
             assertTrue("creata", pin("creata") { app.vault.create(it, "Prova", VaultLevel.RECOMMENDED, null, null) }?.getOrThrow() == true)
@@ -584,20 +436,4 @@ class ScreenTest {
             scenario.close()
         }
     }
-
-    /** Un pulsante sullo schermo vero. */
-    private fun pressOnPhone(label: String) {
-        val end = System.currentTimeMillis() + 15_000
-        fun find(n: AccessibilityNodeInfo?): AccessibilityNodeInfo? = n?.let { x -> if (x.text?.toString() == label) x else (0 until x.childCount).firstNotNullOfOrNull { find(x.getChild(it)) } }
-        while (true) {
-            var at = find(instrumentation.uiAutomation.rootInActiveWindow)
-            while (at != null && !at.isClickable) at = at.parent
-            if (at?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) break
-            if (System.currentTimeMillis() > end) throw AssertionError("sul telefono non c'è «$label»")
-            Thread.sleep(200)
-        }
-        Thread.sleep(500)
-    }
-
-    private companion object { const val TAG = "ScreenTest" }
 }

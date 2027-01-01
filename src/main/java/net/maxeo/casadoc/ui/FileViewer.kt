@@ -47,7 +47,7 @@ fun FileViewer(model: AppViewModel, item: ManifestItem, content: Content, kind: 
         FileKind.AUDIO -> AudioFileScreen(model, item, content, queue, all, onClose)
         // i libri si leggono e si ascoltano nel loro lettore, che sta sopra a tutto
         FileKind.PAGE, FileKind.OTHER -> if (file != null && Books.isText(file.name)) LaunchedEffect(file) {
-            model.app.books.read(file.path, item.title)
+            model.sound.books.read(file.path, item.title)
             onClose()
         } else PageViewer(model, item, content, actions, onShare, onClose, search)
     }

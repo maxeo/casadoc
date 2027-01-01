@@ -27,4 +27,5 @@
     <string name="screen_wish_allow">关闭保险箱</string>
     <string name="screen_private_wait">正在等待手机：那里打开着私密内容，需要正在使用手机的人同意。</string>
     <string name="screen_private_no">手机拒绝了：那里打开着私密内容。请稍后再试。网页仍可照常使用。</string>
+    <string name="screen_sound_taken">手机正在播放或录音。请等它结束后再试。</string>
 </resources>

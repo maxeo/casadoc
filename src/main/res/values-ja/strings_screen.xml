@@ -27,4 +27,5 @@
     <string name="screen_wish_allow">金庫を閉じる</string>
     <string name="screen_private_wait">スマートフォンの応答を待っています。非公開のものが開いているため、使っている人の許可が必要です。</string>
     <string name="screen_private_no">スマートフォンで拒否されました。非公開のものが開いています。あとでもう一度お試しください。ページはいつもどおり使えます。</string>
+    <string name="screen_sound_taken">スマートフォンで再生中または録音中です。終わってからもう一度お試しください。</string>
 </resources>

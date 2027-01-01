@@ -20,6 +20,7 @@ import kotlinx.coroutines.runBlocking
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.audio.WindowSound
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonBool
@@ -69,6 +70,9 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
         // privato (nessun segnale di quelli pubblici): ci mette finestre solo chi l'ha creato, e non copia lo schermo vero
         private fun display(width: Int, height: Int, dpi: Int): VirtualDisplay = app.getSystemService(DisplayManager::class.java)
             .createVirtualDisplay("CasaDoc", width, height, dpi, frames.surface, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY)
+        // prima dei modelli, che se lo prendono nascendo
+        override val sound = WindowSound(app, this).also { undo += it::close }
+
         private var display = display(width, height, dpi).also { undo += it::release }
         val id get() = display.display.displayId
 
@@ -139,8 +143,10 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
         override fun copied(text: String) = tell("copied", JsonText(text))
 
         // dopo quello che direbbe la schermata: «non si può stampare» farebbe pensare a un guasto
-        override fun refused() {
-            main.post { model.say(UiText(R.string.screen_only_phone)) }
+        override fun refused() = told(UiText(R.string.screen_only_phone))
+
+        override fun told(text: UiText) {
+            main.post { model.say(text) }
         }
 
         fun tell(name: String, value: JsonValue) {
@@ -170,7 +176,7 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
         fun close(): Bundle? {
             val saved = runCatching { owner.save() }.getOrNull()
             ended = true
-            free(listOf(window::end, owner::end, store::clear, { display.release() }, { frames.close() }))
+            free(listOf(window::end, owner::end, store::clear, sound::close, { display.release() }, { frames.close() }))
             return saved
         }
     }

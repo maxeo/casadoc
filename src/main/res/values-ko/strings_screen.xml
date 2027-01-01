@@ -27,4 +27,5 @@
     <string name="screen_wish_allow">금고 닫기</string>
     <string name="screen_private_wait">휴대전화의 응답을 기다리는 중입니다. 비공개 항목이 열려 있어 사용 중인 사람이 허락해야 합니다.</string>
     <string name="screen_private_no">휴대전화에서 거부했습니다. 비공개 항목이 열려 있습니다. 나중에 다시 시도하세요. 페이지는 평소처럼 작동합니다.</string>
+    <string name="screen_sound_taken">휴대전화에서 재생 또는 녹음 중입니다. 끝난 뒤에 다시 시도하세요.</string>
 </resources>

@@ -27,4 +27,5 @@
     <string name="screen_wish_allow">Fechar o Cofre</string>
     <string name="screen_private_wait">Aguardando o telefone: há algo reservado aberto lá, e quem está usando precisa aceitar.</string>
     <string name="screen_private_no">O telefone recusou: há algo reservado aberto lá. Tente de novo mais tarde. A página funciona como sempre.</string>
+    <string name="screen_sound_taken">O telefone está tocando ou gravando algo. Tente de novo quando terminar.</string>
 </resources>

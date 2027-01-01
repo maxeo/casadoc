@@ -27,4 +27,5 @@
     <string name="screen_wish_allow">Close the Vault</string>
     <string name="screen_private_wait">I\'m waiting for the phone: something private is open there, and whoever is using it has to agree.</string>
     <string name="screen_private_no">The phone said no: something private is open there. Try again later. The page works as usual.</string>
+    <string name="screen_sound_taken">The phone is playing or recording something. Try again when it has finished.</string>
 </resources>
