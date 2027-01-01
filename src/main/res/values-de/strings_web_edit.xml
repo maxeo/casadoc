@@ -100,4 +100,6 @@
     <string name="webedit_montage_begun">Von diesem Video gibt es schon einen Schnitt, geändert am %1$s.</string>
     <string name="webedit_montage_resume">Fortsetzen</string>
     <string name="webedit_montage_new">Neu anfangen</string>
+    <string name="webedit_video_alt">Halte Alt gedrückt, um das Bild im Rahmen zu verschieben.</string>
+    <string name="webedit_video_alt_key">Beim Ziehen das Bild im Rahmen verschieben</string>
 </resources>

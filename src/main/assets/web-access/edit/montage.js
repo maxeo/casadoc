@@ -183,22 +183,24 @@ export function lookAt(x, time) {
   return { ...p, ...Object.fromEntries(['x', 'y', 'size', 'corner', 'split', 'tilt', 'feather', 'opacity'].map(k => [k, mix(p[k], q[k], f)])), first: shot('first'), other: shot('other') }
 }
 
-// dove cambia quello che si vede: forma, bordo e movimenti non contano
-const seen = l => l.layout + (l.swapped && (l.layout === 'INSET' || l.layout === 'HALVES'))
-/** Il tratto del file su cui vale una modifica a [time]: fino al prossimo cambio, o con [whole] tutto il pezzo. */
-export function spanAt(x, time, whole) {
-  if (whole) return { from: x.start, to: x.end, last: true }
-  const cuts = [x.start]
-  let now = seen(lookAt(x, x.start))
-  for (const m of (x.second ?? x).moves ?? []) if (m.at > x.start && m.at < x.end && seen(lookOf(m.look)) !== now) {
-    cuts.push(m.at)
-    now = seen(lookOf(m.look))
-  }
-  cuts.push(x.end)
-  const i = Math.max(0, cuts.findLastIndex((c, n) => c <= time && n < cuts.length - 1))
-  // in fondo al pezzo non resta niente da cambiare
-  if (x.end - time < 50_000) return { from: cuts.at(-2), to: x.end, last: true }
-  return { from: Math.max(time, cuts[i]), to: cuts[i + 1], last: i === cuts.length - 2 }
+/** Perché [x] non si può dividere a [at]: `outside`, `start` o `short`; null se si può. */
+export const undivided = (x, at) => at < x.at || at >= x.until ? 'outside' : at - x.at < 1000 ? 'start' : at - x.at < SHORTEST || x.until - at < SHORTEST ? 'short' : null
+const sudden = (moves, i, look) => {
+  const before = i ? lookOf(moves[i - 1].look) : look
+  const now = lookOf(moves[i].look)
+  return JSON.stringify(before) !== JSON.stringify(now) && (!i || moves[i].at - moves[i - 1].at <= 1 || ['layout', 'swapped', 'shape', 'border'].some(k => before[k] !== now[k]))
+}
+/** Gli istanti del file dove dentro [x] l'aspetto cambia di colpo: nei montaggi di prima una modifica valeva da un punto in poi. */
+export function changes(x) {
+  const t = x.second ?? x
+  const moves = t.moves ?? []
+  const room = covers(x, SHORTEST)
+  let last = x.start
+  return moves.flatMap((m, i) => {
+    if (m.at < last + room || m.at > x.end - room || !sudden(moves, i, lookOf(t))) return []
+    last = m.at
+    return [m.at]
+  })
 }
 /** L'altra ripresa c'è, a [time]. */
 export const paired = x => x.kind === 'over' || !!x.second
@@ -209,12 +211,36 @@ export function inset(l, aspect) {
   const h = l.shape === 'TALL' ? l.size : l.size * Math.min(1, aspect)
   return { x: l.x - w / 2, y: l.y - h / 2, w, h }
 }
+/** Il punto [p] è dentro il riquadro, con la sua forma. */
+export function within(l, [x, y], aspect) {
+  const r = inset(l, aspect)
+  if (x < r.x || x > r.x + r.w || y < r.y || y > r.y + r.h) return false
+  const [a, b] = [r.w * aspect / 2, r.h / 2]
+  const round = Math.min(a, b) * (l.shape === 'CIRCLE' ? 1 : l.corner)
+  return Math.hypot(Math.max(0, Math.abs(x - l.x) * aspect - a + round), Math.max(0, Math.abs(y - l.y) - b + round)) <= round + 1e-6
+}
+/** Quello che si vede nel punto [p] all'istante [at], dal più alto: `{ x, part }`, dove [part] è `inset` se è un riquadro, se no `whole`. */
+export function stack(p, at, point, aspect) {
+  const m = laid(p)
+  const out = []
+  const piece = (x, track) => {
+    const l = lookAt(x, clamp(fileAt(x, at - x.at), x.start, x.end - 1))
+    if (l.layout === 'INSET') {
+      if (within(l, point, aspect)) out.push({ x, part: 'inset' })
+    } else if (l.layout !== 'FIRST') out.push({ x, part: 'whole' })
+  }
+  for (const x of m.overs.filter(x => at >= x.at && at < x.until && !hidden(p, x.track)).sort((a, b) => b.track - a.track)) piece(x)
+  const c = clipAt(p, at)
+  if (c?.second && !hidden(p, B)) piece(c)
+  if (c && !out.some(o => o.x === c)) out.push({ x: c, part: 'whole' })
+  return out
+}
 // la linea fra le due metà: la sua perpendicolare, e quanto è lontana dal centro
-const across = (tilt, aspect) => {
+export const across = (tilt, aspect) => {
   const a = tilt * Math.PI / 180
   return aspect >= 1 ? [Math.cos(a), Math.sin(a)] : [-Math.sin(a), Math.cos(a)]
 }
-const extent = ([x, y], aspect) => Math.abs(x) * aspect + Math.abs(y)
+export const extent = ([x, y], aspect) => Math.abs(x) * aspect + Math.abs(y)
 /** I due capi della linea, sui bordi del fotogramma. */
 export function ends(l, aspect) {
   const n = across(l.tilt, aspect)
@@ -237,6 +263,13 @@ export function sideOf(l, [x, y], aspect) {
   const n = across(l.tilt, aspect)
   const first = n[0] * (x - 0.5) * aspect + n[1] * (y - 0.5) - (l.split - 0.5) * extent(n, aspect) < 0
   return first !== l.swapped ? 0 : 1
+}
+/** Trascinando il riquadro: vicino al centro o a un bordo del fotogramma ci va preciso. Dà la disposizione e le righe da mostrare, `{ look, x, y }`, null dove non si aggancia. */
+export function snapped(l, aspect) {
+  const r = inset(l, aspect)
+  const near = (at, size) => [[0.5, 0.5], [size / 2, 0], [1 - size / 2, 1]].map(([to, line]) => ({ to, line, far: Math.abs(at - to) })).filter(s => s.far < 0.012).sort((a, b) => a.far - b.far)[0]
+  const [x, y] = [near(l.x, r.w), near(l.y, r.h)]
+  return { look: { ...l, x: x?.to ?? l.x, y: y?.to ?? l.y }, x: x?.line ?? null, y: y?.line ?? null }
 }
 /** Dove si ferma lasciandolo: il riquadro uscito appena si appoggia al bordo, la linea quasi dritta si raddrizza. */
 export function settled(l, aspect) {
@@ -284,6 +317,12 @@ export function outline(shape, now, aspect) {
 export function corrected(z, at, now) {
   const key = { at: Math.round(at), x: clamp(now.x, -1, 2), y: clamp(now.y, -1, 2), scale: clamp(now.scale, 0.02, 50), turn: now.turn, ...(now.points.some((v, i) => v !== z.points[i]) && { points: now.points.map(tidy) }) }
   return { ...z, keys: [...z.keys.filter(k => k.at !== key.at), key].sort((a, b) => a.at - b.at) }
+}
+/** La zona intera, spostata di quanto [now] è lontana da com'era all'istante [at]: le correzioni si muovono tutte insieme. Con [now].drawn la forma è nuova per tutte. */
+export function shifted(z, at, now) {
+  const was = zoneAt(z, at)
+  const turn = v => ((v % 360) + 360) % 360
+  return { ...z, ...(now.drawn && { points: now.points }), keys: z.keys.map(({ points, ...k }) => ({ ...k, x: clamp(k.x + now.x - was.x, -1, 2), y: clamp(k.y + now.y - was.y, -1, 2), scale: clamp(k.scale * now.scale / was.scale, 0.02, 50), turn: turn(k.turn + now.turn - was.turn), ...(points && !now.drawn && { points }) })) }
 }
 /** Una zona si vede a [time]: nel dubbio sì. */
 export const covering = (z, time) => time >= z.start - EDGE && time <= z.end + EDGE

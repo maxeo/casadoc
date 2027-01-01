@@ -15,11 +15,7 @@
     <string name="pair_center">将取景移回中心</string>
     <string name="pair_done">完成</string>
     <string name="pair_style">外观</string>
-    <string name="pair_until">从此处到 %1$s</string>
     <string name="pair_whole">整个片段</string>
-    <string name="pair_to_change">从此处到下一次切换</string>
-    <string name="pair_to_end">从此处到片段结尾</string>
-    <string name="pair_applies">更改适用于 %1$s 至 %2$s</string>
     <string name="pair_only_first">此处只有 A</string>
     <string name="pair_single">此片段只有一个摄像头</string>
     <string name="pair_pause">暂停后可编辑</string>
@@ -30,4 +26,12 @@
     <string name="pair_down">下移</string>
     <string name="pair_opacity">不透明度</string>
     <string name="pair_feather">羽化</string>
+    <string name="pair_onward">从这里开始</string>
+    <string name="pair_onward_detail">片段会在此处 %1$s 分开，只有后半部分改变</string>
+    <string name="pair_onward_start">你在片段开头：从这里开始就是整个片段</string>
+    <string name="pair_onward_short">离片段边缘太近，无法在这里分开</string>
+    <string name="pair_changes">此片段中外观会变化：你的修改适用于整个片段</string>
+    <string name="pair_changes_split">在变化处分开</string>
+    <string name="pair_inside_no_room">这里没有移动空间：请先放大画面</string>
+    <string name="move_drag_hint">拖动即可移动</string>
 </resources>

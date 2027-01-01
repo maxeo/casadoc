@@ -89,6 +89,21 @@ export function make(phone, p, o) {
     const time = c.start + Math.round((at - start(c)) * (c.speed ?? 1));
     if (time <= c.start || time >= c.end) return;
     p.clips.splice(i, 1, { ...copy(c), end: time }, { ...copy(c), id: randomUUID(), start: time, transition: undefined });
+    return p.clips[i + 1];
+  };
+  /** Divide il pezzo [y] all'istante [at], e dà la seconda parte. */
+  const halve = (y, at) => {
+    if (y.at == null) return cut(y, at);
+    const time = y.start + Math.round((at - y.at) * (y.speed ?? 1));
+    p.overlays.push({ ...copy(y), id: randomUUID(), at, start: time });
+    y.end = time;
+    return p.overlays.at(-1);
+  };
+  /** Cambia l'aspetto di tutto il pezzo, o della parte da `at` in poi. */
+  const looks = (change) => {
+    const y = o.at == null ? x : halve(x, o.at);
+    const to = y.second ?? y;
+    for (const l of [to, ...(to.moves ?? []).map((m) => m.look)]) change(l);
   };
   const between = () => p.clips.filter((c) => start(c) < o.to && start(c) + lengthOf(c) > o.from);
   const file = (at) => {
@@ -97,7 +112,6 @@ export function make(phone, p, o) {
     phone.files[id] = /\.(jpg|png)$/.test(name) ? { ...FILES.f4, name } : FILE(name, 30 * S);
     return id;
   };
-  const view = () => x.second ?? x;
   const own = () => (o.second ? x.second : x);
   const other = (k) => { p[k] = o.on ? (p[k] ?? []).filter((n) => n !== o.track) : [...new Set([...(p[k] ?? []), o.track])]; };
   switch (o.do) {
@@ -110,9 +124,7 @@ export function make(phone, p, o) {
     case "hear-sounds": return other("mutedSounds");
     case "split": {
       if (x?.at == null) return cut(x ?? under(), o.at);
-      const time = x.start + o.at - x.at;
-      p.overlays.push({ ...copy(x), id: randomUUID(), at: o.at, start: time });
-      x.end = time;
+      halve(x, o.at);
       return;
     }
     case "delete": for (const at of [o.to, o.from]) { const c = p.clips.find((y) => at > start(y) && at < start(y) + lengthOf(y)); if (c) cut(c, at); } p.clips = p.clips.filter((c) => !between().includes(c)); return;
@@ -173,12 +185,16 @@ export function make(phone, p, o) {
     case "move-sound": Object.assign(s, { track: o.track, at: o.at ?? s.at }); return;
     case "split-sound": { const time = s.start + o.at - s.at; p.sounds.push({ ...copy(s), id: randomUUID(), at: o.at, start: time }); s.end = time; return; }
     case "remove-sound": p.sounds = p.sounds.filter((y) => y !== s); return;
-    case "look": return void Object.assign(view(), o.look);
-    case "layout": view().layout = o.layout; return;
-    case "frame": view().shape = o.frame; return;
-    case "border": view().border = o.border; return;
-    case "swap": view().swapped = !view().swapped; return;
-    case "reset-look": return void Object.assign(view(), LOOK(), { layout: o.layout });
+    case "look": {
+      const plain = (v) => JSON.stringify(v);
+      return looks((l) => { for (const k of Object.keys(o.look)) if (plain(o.look[k]) !== plain(o.was[k])) l[k] = copy(o.look[k]); });
+    }
+    case "layout": return looks((l) => { l.layout = o.layout; });
+    case "frame": return looks((l) => { l.shape = o.frame; });
+    case "border": return looks((l) => { l.border = o.border; });
+    case "swap": return looks((l) => { l.swapped = !l.swapped; });
+    case "reset-look": return looks((l) => Object.assign(l, LOOK(), { layout: o.layout }));
+    case "split-looks": for (const [i, m] of [...(x.second ?? x).moves].entries().toArray().reverse()) if (m.at > x.start && m.at < x.end && (x.second ?? x).moves[i - 1]?.at >= m.at - 1) halve(x, (x.at ?? start(x)) + m.at - x.start); return;
     case "separate": { const two = x.second; delete x.second; p.clips.splice(p.clips.indexOf(x) + 1, 0, clip(randomUUID(), two.file, x.start, x.end)); return; }
     case "zones": o.zones.length ? (own().zones = o.zones) : delete own().zones; return;
     case "keep": o.keep ? (own().keep = o.keep) : delete own().keep; return;

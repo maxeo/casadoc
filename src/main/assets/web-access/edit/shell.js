@@ -22,7 +22,9 @@ let busy = false
 export const run = (name, values) => edit.session.run(name, values)
 /** Lo stesso a metà di un gesto: si chiude con [run], o con `cancel` si lascia perdere. */
 export const live = (name, values) => edit.session.live(name, values)
-export const cancel = () => edit.session.gesture && edit.session.step('cancel')
+export const cancel = () => edit.session.drop()
+/** Come [live], quando quello che si fa lo fa vedere la pagina. */
+export const hold = () => edit.session.hold()
 /** Fin dove va un valore di un comando: `{ from, to }`, per i cursori. */
 export const limits = (name, field) => edit.session.limits.get(name).fields[field]
 

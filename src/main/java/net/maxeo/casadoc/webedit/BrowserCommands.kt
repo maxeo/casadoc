@@ -22,8 +22,8 @@ object BrowserCommands {
         "rename", "shape", "fill", "ends", "show-track", "hear-track", "hear-sounds", "split", "delete", "remove", "copy", "copy-piece", "paste", "trim",
         "move", "lift", "turn", "mirror", "speed", "transition", "freeze", "effect", "add-effect", "remove-effect", "improve", "sound", "piece-sound",
         "add-sound", "music", "place-sound", "move-sound", "trim-sound", "split-sound", "remove-sound", "look", "layout", "frame", "border", "swap",
-        "reset-look", "separate", "zones", "keep", "patch-edge", "patch-nudge", "remove-patch", "photo-original", "add-text", "text", "remove-text",
-        "add-captions", "remove-captions", "add", "relink", "remove-missing",
+        "reset-look", "split-looks", "separate", "zones", "keep", "patch-edge", "patch-nudge", "remove-patch", "photo-original", "add-text", "text",
+        "remove-text", "add-captions", "remove-captions", "add", "relink", "remove-missing",
     )
 
     val audio = setOf("split", "keep", "cut", "copy", "paste", "remove", "move", "trim", "volume", "fades", "filters", "speed", "tone", "silence", "pauses", "add", "bed", "bed-set", "bed-remove")

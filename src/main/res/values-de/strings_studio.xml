@@ -149,7 +149,6 @@
     <string name="studio_broken">Die Vorschau kann nicht angezeigt werden</string>
     <string name="studio_selected">ausgewählt</string>
     <string name="studio_inset_drag">Bild im Bild: Zieh es, wohin du willst</string>
-    <string name="studio_trim_edges">Zieh an den Rändern, um zu kürzen oder zu verlängern</string>
     <plurals name="studio_clips">
         <item quantity="one">%1$d Clip</item>
         <item quantity="other">%1$d Clips</item>
@@ -166,8 +165,6 @@
     <string name="over_last">In Spur A muss mindestens ein Clip bleiben.</string>
     <string name="over_no_room">Hier ist in Spur %1$s kein Platz.</string>
     <string name="over_no_room_sound">Hier ist in Tonspur %1$d kein Platz.</string>
-    <string name="over_status">Clip in Spur %1$s · tippe noch einmal, um das Aussehen zu ändern</string>
-    <string name="over_status_sound">Tonspur %1$d · tippe noch einmal, um sie anzupassen</string>
     <string name="over_choose">Clip in Spur %1$s auswählen</string>
     <string name="over_choose_sound">Ton in Tonspur %1$d auswählen</string>
     <string name="over_show">Spur %1$s anzeigen</string>
@@ -199,5 +196,4 @@
     <string name="voice_name">Aufgenommene Stimme</string>
     <string name="voice_remove">Stimme entfernen</string>
     <string name="voice_choose">Aufgenommene Stimme in Tonspur %1$d auswählen</string>
-    <string name="voice_status">Aufgenommene Stimme · tippe noch einmal, um sie anzupassen</string>
 </resources>

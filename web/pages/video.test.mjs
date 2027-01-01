@@ -287,6 +287,13 @@ const tests = {
     // le miniature le copre il telefono: gli si dice di che pezzo, e cambiate le zone si richiedono
     for (let n = 0; n < 50 && !phone.framed.piece; n++) await page.waitForTimeout(100);
     assert.ok(phone.framed.piece, JSON.stringify(phone.framed));
+    // di partenza si sposta tutta la zona; per seguire qualcosa lo si dice
+    const all = (await does("zones", () => pull([0.4, 0.45], [0.5, 0.45]))).zones[0];
+    assert.equal(all.keys.length, 1);
+    assert.ok(all.keys[0].at === zone.keys[0].at && Math.abs(all.keys[0].x - 0.5) < 0.02, JSON.stringify(all));
+    await page.keyboard.press("Control+z");
+    await page.waitForTimeout(600);
+    await click("zone-span:true");
     const two = (await does("zones", () => pull([0.4, 0.45], [0.6, 0.45]))).zones[0];
     assert.equal(two.keys.length, 2);
     assert.ok(Math.abs(two.keys[1].x - 0.6) < 0.02);
@@ -392,6 +399,161 @@ const tests = {
     await p.end();
   },
 
+  async "un cambio d’aspetto vale per tutto il pezzo; «Da qui in poi» lo divide, e si annulla in un passo"() {
+    const p = await open();
+    const { page, phone, click, does, k, go, choose, pull } = p;
+    await p.ready();
+    const over = () => phone.project.overlays;
+    await choose("sopra");
+    await click("tab:pair");
+    // a 1,7 secondi diventa un cerchio: lo è anche prima
+    await go(2.7);
+    assert.equal(await k("pair-span:false").getAttribute("aria-checked"), "true");
+    const whole = await does("frame", () => click("frame:CIRCLE"));
+    assert.ok(!("at" in whole), JSON.stringify(whole));
+    assert.deepEqual(over().map((o) => [o.shape, o.moves.length]), [["CIRCLE", 0]]);
+    await go(1.2);
+    assert.equal(await k("frame:CIRCLE").getAttribute("aria-checked"), "true");
+
+    // all'inizio non c'è niente da dividere, e troppo vicino al bordo non si può
+    await go(1);
+    assert.ok(await k("pair-span:true").isDisabled());
+    await page.locator(".side").getByText(phone.edit.pair_onward_start).waitFor();
+    await go(1.05);
+    await page.locator(".side").getByText(phone.edit.pair_onward_short).waitFor();
+    // fuori dal pezzo si modifica tutto, e la scelta è spenta
+    await go(6);
+    assert.ok(await k("pair-span:true").isDisabled());
+    await page.locator(".side").getByText(phone.edit.pair_outside).waitFor();
+    await does("border", () => click("border:ACCENT"));
+
+    await go(2.5);
+    await click("pair-span:true");
+    const steps = phone.past.length;
+    const part = await does("frame", () => click("frame:SQUARE"));
+    assert.equal(part.at, 2.5 * S);
+    assert.deepEqual(over().map((o) => [o.at, o.start, o.end, o.shape]), [[S, 0, 1.5 * S, "CIRCLE"], [2.5 * S, 1.5 * S, 3 * S, "SQUARE"]]);
+    assert.equal(phone.past.length, steps + 1);
+    // adesso è scelta la parte nuova, tutta
+    assert.equal(await p.bench((b) => b.chosen), over()[1].id);
+    assert.equal(await k("pair-span:false").getAttribute("aria-checked"), "true");
+    await page.keyboard.press("Control+z");
+    await p.quiet();
+    assert.deepEqual(over().map((o) => o.shape), ["CIRCLE"]);
+
+    // anche trascinando, e col pezzo di sotto
+    await choose("sopra");
+    await go(2.5);
+    await click("pair-span:true");
+    const before = phone.past.length;
+    const drag = await does("look", () => pull([0.78, 0.28], [0.5, 0.5], [0.3, 0.6]));
+    assert.equal(drag.at, 2.5 * S);
+    assert.deepEqual(over().map((o) => +o.x.toFixed(2)), [0.78, 0.3]);
+    assert.equal(phone.past.length, before + 1);
+
+    // cambiando pezzo si torna a tutto il pezzo
+    await go(3);
+    await click("pair-span:true");
+    await choose("due");
+    await choose(over()[1].id);
+    assert.equal(await k("pair-span:false").getAttribute("aria-checked"), "true");
+    await p.end();
+  },
+
+  async "il contorno cambia forma insieme all'immagine, non prima"() {
+    const p = await open();
+    const { page, phone, click, go, does, choose } = p;
+    await p.ready();
+    // le riprese separate non arrivano mai, e l'immagine arriva tardi
+    await page.route("**/pieces**", () => {});
+    await go(2);
+    await choose("sopra");
+    await click("tab:pair");
+    const round = () => page.locator("svg.over rect.sel").first().evaluate((x) => x.getAttribute("rx") * 2 >= Math.min(x.getAttribute("width"), x.getAttribute("height")) - 1);
+    await page.waitForTimeout(600);
+    phone.late = 900;
+    for (const [shape, before] of [["CIRCLE", false], ["TALL", true]]) {
+      assert.equal(await round(), before);
+      await does("frame", () => click(`frame:${shape}`));
+      await p.settled();
+      await page.waitForTimeout(100);
+      assert.equal(await round(), before, "il contorno è già cambiato e l'immagine no");
+      await page.waitForTimeout(1000);
+      assert.equal(await round(), !before);
+    }
+    await p.end();
+  },
+  async "un montaggio di prima coi cambi dentro un pezzo lo dice, e li divide"() {
+    const p = await open({ change: (x) => {
+      const o = x.project.overlays[0];
+      const look = { ...Object.fromEntries(Object.entries(o).filter(([n]) => ["layout", "x", "y", "swapped", "shape", "size", "corner", "border", "first", "other", "split", "tilt"].includes(n))) };
+      o.moves = [{ at: 1.7 * S - 1, look }, { at: 1.7 * S, look: { ...look, shape: "CIRCLE" } }];
+    } });
+    const { page, phone, click, does, k, go, choose } = p;
+    await p.ready();
+    await choose("sopra");
+    await click("tab:pair");
+    await go(1.5);
+    assert.equal(await k("frame:TALL").getAttribute("aria-checked"), "true");
+    await go(3);
+    assert.equal(await k("frame:CIRCLE").getAttribute("aria-checked"), "true");
+    await page.locator(".side").getByText(phone.edit.pair_changes).waitFor();
+    // cambia solo quello che si tocca
+    await does("border", () => click("border:NONE"));
+    assert.deepEqual(phone.project.overlays[0].moves.map((m) => [m.look.shape, m.look.border]), [["TALL", "NONE"], ["CIRCLE", "NONE"]]);
+    await does("split-looks", () => click("split-looks"));
+    assert.deepEqual(phone.project.overlays.map((o) => o.start), [0, 1.7 * S]);
+    await p.end();
+  },
+
+  async "quello che è scelto si vede nella striscia, sull’immagine e nel pannello, con lo stesso colore"() {
+    const p = await open({ change: (x) => x.project.overlays.push({ ...structuredClone(x.project.overlays[0]), id: "corto", track: 2, at: 2 * S, start: 0, end: 0.3 * S, x: 0.7, y: 0.35, size: 0.4 }) });
+    const { page, phone, go, choose, k, pull } = p;
+    await p.ready();
+    await go(2.1);
+    const at = async (x, y) => { const r = await page.locator(".shown").boundingBox(); return [r.x + x * r.width, r.y + y * r.height]; };
+    const tint = (e) => e.evaluate((x) => getComputedStyle(x).getPropertyValue("--t").trim());
+    // sotto il mouse si accende, qui e nella striscia, prima di sceglierlo
+    await page.mouse.move(...(await at(0.72, 0.3)));
+    await page.waitForTimeout(60);
+    assert.equal(await p.bench((b) => b.hover), "corto");
+    assert.ok(await k("bit:corto").evaluate((e) => e.classList.contains("hover")));
+    assert.equal(await page.locator(".tag").count(), 1);
+    assert.equal(await p.bench((b) => b.chosen), null);
+    // un clic sceglie il più alto, un altro lì stesso quello sotto, e poi quello sotto ancora
+    const press = async () => { await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(500); return p.bench((b) => b.chosen); };
+    assert.equal(await press(), "corto");
+    const C = await tint(page.locator(".tag"));
+    assert.equal(await tint(k("bit:corto")), C);
+    assert.equal(await tint(page.locator(".about")), C);
+    assert.match(await page.locator(".about strong").textContent(), /^Traccia C · frontale/);
+    assert.match(await page.locator(".about small").textContent(), /^Da 0:02,0 a 0:02,3/);
+    assert.ok(await page.locator('[data-k="bit:corto"] .flag').isVisible());
+    assert.ok(await page.locator(".row-of.on").getAttribute("aria-label") === "Traccia C");
+    // le maniglie di un pezzo corto stanno fuori
+    const [bit, edge] = [await k("bit:corto").boundingBox(), await page.locator('[data-k="bit:corto"] .edge.end').boundingBox()];
+    assert.ok(edge.x >= bit.x + bit.width, JSON.stringify([bit, edge]));
+    assert.equal(await press(), "sopra");
+    assert.notEqual(await tint(page.locator(".about")), C);
+    assert.equal(await press(), "uno");
+    assert.equal(await press(), "corto");
+    // dalla striscia all'immagine
+    await k("bit:sopra").hover();
+    await page.waitForTimeout(60);
+    assert.equal(await page.locator(".tag").count(), 2);
+    // si trascina senza sceglierlo prima, da qualunque scheda
+    await page.keyboard.press("Escape");
+    const o = await p.does("look", () => pull([0.72, 0.3], [0.5, 0.4], [0.4, 0.5]));
+    assert.equal(o.piece, "corto");
+    // fuori dall'immagine non c'è niente
+    const r = await page.locator(".show").boundingBox();
+    await page.mouse.click(r.x + 4, r.y + 4);
+    assert.equal(await p.bench((b) => b.chosen), null);
+    // la linea dell'indicatore sta davanti ai pezzi
+    assert.ok(await page.evaluate(() => +getComputedStyle(document.querySelector(".needle")).zIndex > 3));
+    await p.end();
+  },
+
   async "la voce e le riprese non si chiedono mai dal browser, e la pagina lo dice"() {
     const p = await open();
     await p.ready();
@@ -417,7 +579,7 @@ const tests = {
     const t = await does("trim", () => drag('[data-k="bit:uno"] .edge.end', -1.5 * scale));
     assert.ok(Math.abs(t.time - 3.5 * S) < 0.15 * S, `${t.time}`);
     assert.equal(phone.past.length, steps + 1);
-    assert.ok(phone.orders.some((o) => o.do === "trim" && o.live));
+    assert.ok(!phone.orders.some((o) => o.live), "mentre si trascina il telefono non ne sa niente");
     const now = JSON.stringify(phone.project);
     await drag('[data-k="bit:uno"] .edge.end', -scale, 0, { end: false });
     await page.waitForTimeout(150);
@@ -439,6 +601,242 @@ const tests = {
     await page.keyboard.press("Control+z");
     await page.waitForTimeout(150);
     assert.equal(phone.project.sounds[0].at, 0);
+    await p.end();
+  },
+
+  async "trascinando si vede dove si finisce: righe, tempo, posto che manca, e fuori non succede niente"() {
+    const p = await open({ change: (q) => q.project.overlays.push({ ...structuredClone(q.project.overlays[0]), id: "lungo", at: 0, start: 0, end: 40 * S, track: 2 }) });
+    const { page, phone, go, drag, does } = p;
+    await p.ready();
+    await go(2);
+    const hints = page.locator("#said, .said, [role=status]", { hasText: phone.edit.edit_drag_hint });
+    const scale = await page.evaluate(async () => (await import("/edit/bench.js")).bench.strip.scale);
+    const same = async (go) => {
+      const before = JSON.stringify(phone.project);
+      const n = phone.orders.length;
+      await go();
+      await page.mouse.up();
+      await page.waitForTimeout(250);
+      assert.equal(JSON.stringify(phone.project), before);
+      assert.equal(phone.orders.length, n);
+    };
+    // il suggerimento la prima volta, e poi mai più
+    await page.locator('[data-k="bit:sopra"]').click();
+    await hints.first().waitFor();
+    await page.locator('[data-k="bit:uno"]').click();
+    await hints.first().waitFor({ state: "hidden", timeout: 12000 });
+    await page.locator('[data-k="bit:sopra"]').click();
+    await page.waitForTimeout(300);
+    assert.equal(await hints.count() && await hints.first().isVisible(), false);
+    // dove finirà, col tempo
+    await same(async () => {
+      await drag('[data-k="bit:sopra"]', 2 * scale, 0, { end: false });
+      assert.match(await page.locator(".land").first().innerText(), /0:0[23]/);
+      const [land, row] = [await page.locator(".land").first().boundingBox(), await page.locator('[data-k="bit:sopra"]').locator("xpath=..").boundingBox()];
+      assert.ok(land.y >= row.y && land.y + land.height <= row.y + row.height + 1, JSON.stringify([land, row]));
+      await page.keyboard.press("Escape");
+    });
+    // la traccia sotto è piena: lo si vede, si dice perché, e non succede niente
+    await same(async () => {
+      await drag('[data-k="bit:sopra"]', 0, 54, { end: false });
+      assert.equal(await page.locator(".land.no").innerText(), phone.edit.edit_no_room.replace(/%1\$s|\{0\}/, "C"));
+    });
+    // lontano dalla striscia il gesto si lascia perdere
+    await same(async () => {
+      await drag('[data-k="bit:sopra"]', scale, -400, { end: false });
+      assert.equal(await page.locator(".land").count(), 0);
+    });
+    // sull'immagine: vicino al centro ci si ferma proprio lì, con le righe
+    const box = await page.locator(".shown").boundingBox();
+    const at = (x, y) => [box.x + x * box.width, box.y + y * box.height];
+    await page.locator('[data-k="bit:sopra"]').click();
+    const look = await does("look", async () => {
+      await page.mouse.move(...at(0.78, 0.28));
+      await page.mouse.down();
+      await page.mouse.move(...at(0.508, 0.492), { steps: 12 });
+      assert.equal(await page.locator(".guide").count(), 2);
+      await page.mouse.up();
+    });
+    assert.deepEqual([look.look.x, look.look.y], [0.5, 0.5]);
+    assert.equal(await page.locator(".guide").count(), 0);
+    await p.end();
+  },
+
+  async "trascinare e muovere i cursori non chiede niente al telefono: un comando solo, lasciando"() {
+    const p = await open();
+    const { page, phone, go, choose, k, settled } = p;
+    await p.ready();
+    await go(2);
+    await choose("sopra");
+    await page.keyboard.press("d");
+    const ready = () => p.until(async () => (await import("/edit/bench.js")).bench.view.scene.ready);
+    const glass = () => page.evaluate(() => !document.querySelector(".glass").hidden);
+    const box = await page.locator(".shown").boundingBox();
+    const at = (x, y) => [box.x + x * box.width, box.y + y * box.height];
+    const still = async () => {
+      for (let n = -1; n !== phone.asked.length; await page.waitForTimeout(350)) n = phone.asked.length;
+      return phone.asked.length;
+    };
+    const gestures = [
+      ["il riquadro", at(0.78, 0.28), at(0.4, 0.5), (l) => assert.ok(Math.abs(l.x - 0.4) < 0.01 && Math.abs(l.y - 0.5) < 0.01, JSON.stringify(l))],
+      ["la maniglia", at(0.4 + 0.16, 0.5 + 0.16), at(0.4 + 0.24, 0.5 + 0.24), (l) => assert.ok(Math.abs(l.size - 0.48) < 0.01, JSON.stringify(l))],
+    ];
+    for (const [name, from, to, right] of gestures) {
+      await ready();
+      const before = await still();
+      const orders = phone.orders.length;
+      await page.mouse.move(...from);
+      await page.mouse.down();
+      await page.mouse.move(...to, { steps: 30 });
+      await page.waitForTimeout(150);
+      assert.deepEqual(phone.asked.slice(before), [], name);
+      assert.ok(await glass(), `${name}: si vede quello che compone la pagina`);
+      await page.mouse.up();
+      await settled();
+      await p.until(async () => document.querySelector(".glass").hidden);
+      assert.deepEqual(phone.orders.slice(orders).map((o) => [o.do, o.live]), [["look", false]], name);
+      right(phone.project.overlays[0]);
+    }
+    for (const name of ["pair-opacity", "pair-feather", "pair-corner", "pair-size", "pair-other-zoom"]) {
+      await ready();
+      const before = await still();
+      const orders = phone.orders.length;
+      await k(name).scrollIntoViewIfNeeded();
+      const r = await k(name).boundingBox();
+      await page.mouse.move(r.x + r.width * 0.5, r.y + r.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(r.x + r.width * 0.6, r.y + r.height / 2, { steps: 15 });
+      await page.waitForTimeout(100);
+      assert.deepEqual(phone.asked.slice(before), [], name);
+      assert.ok(await glass(), name);
+      await page.mouse.up();
+      await settled();
+      assert.deepEqual(phone.orders.slice(orders).map((o) => [o.do, o.live]), [["look", false]], name);
+    }
+    // una scritta
+    await choose("scritta");
+    await ready();
+    let before = await still();
+    const r = await page.locator(".shown").boundingBox();
+    await page.mouse.move(r.x + r.width * 0.5, r.y + r.height * 0.8);
+    await page.mouse.down();
+    await page.mouse.move(r.x + r.width * 0.3, r.y + r.height * 0.3, { steps: 20 });
+    assert.deepEqual(phone.asked.slice(before), []);
+    assert.ok(await glass());
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    await page.waitForTimeout(200);
+    assert.equal(phone.project.titles[0].x, 0.5);
+    assert.equal(await glass(), false);
+    // se il telefono non dà le riprese si fa come si può: la modifica arriva lo stesso
+    phone.closedPieces = true;
+    await go(2.5);
+    await page.waitForTimeout(500);
+    await p.pull([0.5, 0.8], [0.4, 0.4]);
+    await settled();
+    assert.ok(Math.abs(phone.project.titles[0].x - 0.4) < 0.02);
+    await p.end();
+  },
+
+  async "con Alt il riquadro resta fermo e si sposta la ripresa dentro, fino al bordo"() {
+    const p = await open();
+    const { page, phone, go, choose, settled } = p;
+    await p.ready();
+    await go(2);
+    await choose("sopra");
+    await page.keyboard.press("d");
+    const box = await page.locator(".shown").boundingBox();
+    const over = () => phone.project.overlays[0];
+    const pull = async (...steps) => {
+      await p.until(async () => (await import("/edit/bench.js")).bench.view.scene.ready);
+      await p.quiet();
+      const orders = phone.orders.length;
+      let on = false;
+      for (const [x, y, alt, release] of steps) {
+        if (!!alt !== on) await page.keyboard[alt ? "down" : "up"]("Alt");
+        on = !!alt;
+        await page.mouse.move(box.x + x * box.width, box.y + y * box.height, { steps: 6 });
+        if (release === undefined && steps[0][0] === x && steps[0][1] === y) await page.mouse.down();
+      }
+      const last = await page.evaluate(async () => { const { bench } = await import("/edit/bench.js"); return !document.querySelector(".glass").hidden && bench.view.mode; });
+      assert.equal(last, "still");
+      await page.mouse.up();
+      if (on) await page.keyboard.up("Alt");
+      await settled();
+      await page.waitForTimeout(60);
+      assert.equal(phone.orders.length - orders, 1);
+      return over();
+    };
+    const near = (a, b) => assert.ok(Math.abs(a - b) < 0.004, `${a} ≠ ${b}`);
+    // la ripresa è alta e il riquadro largo: c'è spazio solo in verticale, anche senza ingrandire
+    const high = (1080 / 1920) / (16 / 9);
+    let l = await pull([0.78, 0.28, true], [0.78 + 0.05, 0.28 + 0.032, true]);
+    assert.deepEqual([l.x, l.y], [0.78, 0.28]);
+    near(l.other.y, 0.5 - (0.032 / 0.32) * high);
+    near(l.other.x, 0.5);
+    // oltre il bordo si ferma proprio lì
+    l = await pull([0.78, 0.28, true], [0.78, 0.9, true]);
+    near(l.other.y, high / 2);
+    l = await pull([0.78, 0.28, true], [0.78, 0.01, true]);
+    near(l.other.y, high / 2 + (0.27 / 0.32) * high);
+    await pull([0.78, 0.28, true], [0.78, 0.01, true]);
+    await pull([0.78, 0.28, true], [0.78, 0.01, true]);
+    l = await pull([0.78, 0.28, true], [0.78, 0.01, true]);
+    near(l.other.y, 1 - high / 2);
+    // Alt lasciato e ripreso a metà: niente salti, e un passo solo
+    l = await pull([0.78, 0.28, true], [0.78, 0.28 + 0.064, true], [0.68, 0.344, false], [0.68, 0.344 + 0.032, true]);
+    near(l.other.y, 1 - high / 2 - (0.096 / 0.32) * high);
+    near(l.x, 0.68);
+    near(l.y, 0.28);
+    await p.quiet();
+    await page.keyboard.press("Control+z");
+    await p.quiet();
+    near(over().x, 0.78);
+    near(over().other.y, 1 - high / 2);
+    // scambiate: nel riquadro c'è quella sotto, larga come lui. Non c'è spazio, e si dice
+    await page.evaluate(async () => (await import("/edit/shell.js")).run("swap", { piece: "sopra" }));
+    await p.quiet();
+    l = await pull([0.78, 0.28, true], [0.7, 0.35, true]);
+    for (const [a, b] of [[l.x, 0.78], [l.y, 0.28], [l.first.x, 0.5], [l.first.y, 0.5]]) near(a, b);
+    await page.locator("#said, .said, [role=status]", { hasText: phone.edit.pair_inside_no_room }).first().waitFor();
+    await p.end();
+  },
+
+  async "le frecce sui bordi non perdono un passo, anche se il telefono è lento"() {
+    const p = await open();
+    const { page, phone, choose } = p;
+    await p.ready();
+    await choose("uno");
+    phone.slow = 200;
+    const { start, end } = phone.project.clips[0];
+    const press = async (edge, keys) => {
+      await page.locator(`[data-k="bit:uno"] .edge${edge}`).focus();
+      for (const k of keys) await page.keyboard.press(k);
+      // mentre il telefono risponde la striscia non torna indietro
+      const now = await page.evaluate(async () => { const { project } = await import("/edit/bench.js"); return project().clips[0]; });
+      await page.waitForTimeout(250);
+      assert.deepEqual(await page.evaluate(async () => { const { project } = await import("/edit/bench.js"); const { start, end } = project().clips[0]; return { start, end }; }), { start: now.start, end: now.end });
+      await p.quiet();
+      while (phone.slow && (await page.evaluate(async () => (await import("/edit/shell.js")).edit.session.behind))) await page.waitForTimeout(30);
+      await page.waitForTimeout(500);
+      await p.quiet();
+    };
+    await press(".end", ["Shift+ArrowLeft", "Shift+ArrowLeft", "ArrowLeft", "ArrowLeft", "ArrowLeft"]);
+    assert.equal(phone.project.clips[0].end, end - 2 * S - 3 * 33_334);
+    await press(":not(.end)", ["Shift+ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft"]);
+    assert.equal(phone.project.clips[0].start, start + S + 33_334);
+    await p.end();
+  },
+
+  async "mosso un cursore da tastiera, lo Spazio fa partire il video"() {
+    const p = await open({ film: true });
+    await p.ready();
+    await p.choose("uno");
+    const range = p.page.locator("#editor input[type=range]:visible").first();
+    await range.focus();
+    await p.page.keyboard.press("ArrowRight");
+    await p.page.keyboard.press("Space");
+    await p.until(async () => (await import("/edit/bench.js")).bench.view.mode === "playing");
     await p.end();
   },
 

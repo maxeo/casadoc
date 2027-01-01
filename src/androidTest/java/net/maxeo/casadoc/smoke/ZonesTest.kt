@@ -142,6 +142,12 @@ class ZonesTest : SmokeBase() {
         screen.wait("il disco coperto") { true.takeIf { screen.share(Samples.PINK) == 0f } }
         shot("zona")
         repeat(2) { screen.press(R.string.zones_after); SystemClock.sleep(400) }
+        // di partenza si sposta tutta la zona, anche dove non si sta guardando; per seguire qualcosa lo si dice
+        screen.press(R.string.pair_right)
+        screen.wait("spostata tutta") { true.takeIf { s.zones().single().keys.single().let { it.at == z.keys[0].at && abs(it.x - z.keys[0].x - .01f) < 1e-4f } } }
+        screen.press(R.string.document_undo)
+        screen.wait("rimessa") { true.takeIf { s.zones().single() == z } }
+        screen.press(R.string.zones_apply_here)
         screen.press(R.string.pair_right)
         val moved = screen.wait("la correzione") { s.zones().single().takeIf { it.keys.size == 2 } }
         assertEquals(frames[frames.indexOf(z.keys[0].at) + 2], moved.keys[1].at)

@@ -12,6 +12,9 @@
     <string name="zones_draw_free">在视频上，用手指沿着要隐藏的内容画一圈。</string>
     <string name="zones_center">放在中间</string>
     <string name="zones_follow">一点一点往后看：区域不在原位时就移动它。两次修正之间它会自动移动。</string>
+    <string name="zones_apply_all">整个区域</string>
+    <string name="zones_apply_here">此处</string>
+    <string name="zones_apply_hint">更改会应用到整个区域。要跟随移动的物体，请往后看并选择“此处”。</string>
     <string name="zones_outside">这一帧里没有该区域。</string>
     <string name="zones_turn_left">向左旋转</string>
     <string name="zones_turn_right">向右旋转</string>

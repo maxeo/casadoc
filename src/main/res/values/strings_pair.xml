@@ -15,11 +15,7 @@
     <string name="pair_center">Recenter framing</string>
     <string name="pair_done">Done</string>
     <string name="pair_style">Look</string>
-    <string name="pair_until">From here to %1$s</string>
     <string name="pair_whole">Whole clip</string>
-    <string name="pair_to_change">From here to the next change</string>
-    <string name="pair_to_end">From here to the end of the clip</string>
-    <string name="pair_applies">Changes apply from %1$s to %2$s</string>
     <string name="pair_only_first">Only A here</string>
     <string name="pair_single">This clip has one camera</string>
     <string name="pair_pause">Pause to edit</string>
@@ -30,4 +26,12 @@
     <string name="pair_down">Move down</string>
     <string name="pair_opacity">Opacity</string>
     <string name="pair_feather">Soft edge</string>
+    <string name="pair_onward">From here on</string>
+    <string name="pair_onward_detail">The clip splits here, at %1$s: only the second part changes</string>
+    <string name="pair_onward_start">You’re at the start of the clip: from here on is already the whole clip</string>
+    <string name="pair_onward_short">Too close to the edge of the clip to split it here</string>
+    <string name="pair_changes">The look changes inside this clip: what you edit applies all through it</string>
+    <string name="pair_changes_split">Split where it changes</string>
+    <string name="pair_inside_no_room">No room to move here: zoom in on the picture first</string>
+    <string name="move_drag_hint">Drag to move</string>
 </resources>

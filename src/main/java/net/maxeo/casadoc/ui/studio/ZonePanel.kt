@@ -49,6 +49,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -124,7 +126,13 @@ internal fun ZonePanel(editing: ZoneEditing, playing: Boolean, lift: (String) ->
         if (editing.keeping) KeepRows(editing, playing, lift)
         else Segments(KINDS.map { stringResource(it.second) }, KINDS.indexOfFirst { it.first == z.kind }) { editing.change(KINDS[it].first) }
         val here = editing.shown(z) != null
-        Say(stringResource(if (editing.keeping) R.string.keep_follow else if (here) R.string.zones_follow else R.string.zones_outside))
+        val name = stringResource(R.string.webedit_video_span)
+        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp).selectableGroup().semantics { contentDescription = name }, Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            for ((spot, label) in listOf(false to R.string.zones_apply_all, true to R.string.zones_apply_here))
+                FilterChip(editing.here == spot, { editing.here = spot }, { Text(stringResource(label)) }, Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton })
+        }
+        Say(stringResource(if (!here && !editing.keeping) R.string.zones_outside else if (!editing.here) R.string.zones_apply_hint else if (editing.keeping) R.string.keep_follow else R.string.zones_follow))
         FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.Center) {
             for ((icon, name, run) in listOf<Triple<ImageVector, Int, () -> Unit>>(
                 Triple(Icons.Left, R.string.pair_left) { editing.nudge(-STEP, 0f) }, Triple(Icons.Right, R.string.pair_right) { editing.nudge(STEP, 0f) },

@@ -242,12 +242,10 @@ class OverlaysTest {
 
     @Test fun iMovimentiSiModificanoComeQuelliDiUnaRipresa() {
         val o = over("x", 2 * s, 4 * s, start = s)
-        val span = PairSpan(2 * s, 4 * s)
-        val moved: Overlay = PairEdits.show(o, span, PairLayout.SECOND, o.look)
-        assertEquals(PairLayout.INSET, moved.lookAt(s).layout)
-        assertEquals(PairLayout.SECOND, moved.lookAt(3 * s).layout)
-        assertEquals(PairLayout.INSET, moved.lookAt(4 * s).layout)
-        assertEquals(PairEdits.show(SecondView(face, 0), span, PairLayout.SECOND, o.look).moves, moved.moves)
+        val moved: Overlay = PairEdits.show(o, PairLayout.SECOND, o.look)
+        assertEquals(PairLayout.SECOND, moved.lookAt(s).layout)
+        assertEquals(PairLayout.SECOND, moved.lookAt(4 * s).layout)
+        assertEquals(PairEdits.show(SecondView(face, 0), PairLayout.SECOND, o.look).look, moved.look)
     }
 
     @Test fun mascheraSfumata() {

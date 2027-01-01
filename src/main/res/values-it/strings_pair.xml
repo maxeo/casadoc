@@ -15,11 +15,7 @@
     <string name="pair_center">Rimetti al centro</string>
     <string name="pair_done">Fine</string>
     <string name="pair_style">Aspetto</string>
-    <string name="pair_until">Da qui a %1$s</string>
     <string name="pair_whole">Tutto il pezzo</string>
-    <string name="pair_to_change">Da qui al prossimo cambio</string>
-    <string name="pair_to_end">Da qui alla fine del pezzo</string>
-    <string name="pair_applies">Le modifiche valgono da %1$s a %2$s</string>
     <string name="pair_only_first">Qui c’è solo A</string>
     <string name="pair_single">In questo pezzo c’è una camera sola</string>
     <string name="pair_pause">Metti in pausa per modificare</string>
@@ -30,4 +26,12 @@
     <string name="pair_down">Sposta giù</string>
     <string name="pair_opacity">Opacità</string>
     <string name="pair_feather">Sfumatura</string>
+    <string name="pair_onward">Da qui in poi</string>
+    <string name="pair_onward_detail">Il pezzo si divide qui, a %1$s: cambia solo la seconda parte</string>
+    <string name="pair_onward_start">Sei all’inizio del pezzo: da qui in poi è già tutto il pezzo</string>
+    <string name="pair_onward_short">Qui sei troppo vicino al bordo del pezzo per dividerlo</string>
+    <string name="pair_changes">Dentro questo pezzo l’aspetto cambia: quello che modifichi vale dappertutto</string>
+    <string name="pair_changes_split">Dividi dove cambia</string>
+    <string name="pair_inside_no_room">Qui non c’è spazio: prima ingrandisci l’immagine</string>
+    <string name="move_drag_hint">Trascina per spostare</string>
 </resources>

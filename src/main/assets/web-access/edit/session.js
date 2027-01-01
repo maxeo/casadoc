@@ -28,6 +28,8 @@ export class Session {
   held = null
   /** Si sta trascinando qualcosa: gli stati che arrivano intanto non si mostrano. */
   gesture = false
+  /** Del gesto in corso il telefono non sa niente. */
+  alone = false
 
   #heard
   #what = null
@@ -54,6 +56,9 @@ export class Session {
     this.kind = kind
     this.#heard = heard
   }
+
+  /** Dopo il comando a cui si sta rispondendo ce ne sono altri: lo stato che arriva è già vecchio. */
+  get behind() { return this.#queued > 1 }
 
   #tell(name, ...values) { this.#heard[name]?.(...values) }
 
@@ -328,6 +333,7 @@ export class Session {
     if (!this.limits.get(name)?.live) throw new Wrong(name)
     if (!this.gesture) this.#refused = false
     this.gesture = true
+    this.alone = false
     if (this.#refused) return
     this.#next = this.order(name, values)
     if (this.#pumping) return
@@ -348,6 +354,22 @@ export class Session {
         this.#pumping = false
       }
     }).catch(() => {})
+  }
+
+  /** Il gesto in corso lo fa vedere la pagina da sola: al telefono non si dice niente fino a [run]. */
+  hold() {
+    if (this.held || !this.id) return
+    if (!this.gesture) this.alone = true
+    this.gesture = true
+  }
+
+  /** Il gesto in corso si lascia perdere. */
+  drop() {
+    if (!this.gesture) return
+    if (!this.alone) return this.step('cancel')
+    this.gesture = this.alone = false
+    // gli stati arrivati intanto
+    if (this.state) this.#tell('state', this.state)
   }
 
   /** Il gesto finisce dov'è (`settle`) o si lascia perdere (`cancel`); `undo` e `redo`. */

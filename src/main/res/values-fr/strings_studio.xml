@@ -149,7 +149,6 @@
     <string name="studio_broken">Impossible d’afficher l’aperçu</string>
     <string name="studio_selected">sélectionné</string>
     <string name="studio_inset_drag">Incrustation\u00A0: faites-la glisser où vous voulez</string>
-    <string name="studio_trim_edges">Faites glisser les bords pour raccourcir ou allonger</string>
     <plurals name="studio_clips">
         <item quantity="one">%1$d clip</item>
         <item quantity="many">%1$d clips</item>
@@ -167,8 +166,6 @@
     <string name="over_last">La piste A doit garder au moins un clip.</string>
     <string name="over_no_room">Il n’y a pas de place ici sur la piste %1$s.</string>
     <string name="over_no_room_sound">Il n’y a pas de place ici sur la piste audio %1$d.</string>
-    <string name="over_status">Clip de la piste %1$s · touchez-le encore pour changer son apparence</string>
-    <string name="over_status_sound">Piste audio %1$d · touchez-la encore pour la régler</string>
     <string name="over_choose">Choisir le clip de la piste %1$s</string>
     <string name="over_choose_sound">Choisir le son de la piste audio %1$d</string>
     <string name="over_show">Afficher la piste %1$s</string>
@@ -200,5 +197,4 @@
     <string name="voice_name">Voix enregistrée</string>
     <string name="voice_remove">Retirer la voix</string>
     <string name="voice_choose">Choisir la voix enregistrée de la piste audio %1$d</string>
-    <string name="voice_status">Voix enregistrée · touchez-la encore pour la régler</string>
 </resources>

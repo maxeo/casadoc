@@ -47,7 +47,7 @@ async function work() {
         continue
       }
       // mentre si trascina o si guarda il telefono ha altro da fare
-      for (let n = 0; n < 40 && (edit.session.gesture || edit.session.lost || bench.view?.mode === 'starting'); n++) await new Promise(done => setTimeout(done, 100))
+      for (let n = 0; edit.session.gesture || n < 40 && (edit.session.lost || bench.view?.mode === 'starting'); n++) await new Promise(done => setTimeout(done, 100))
       const b = await edit.session.blob('frame', { file: w.code, at: w.at, side: SIDE, ...w.whose }).catch(() => null)
       const image = b && await createImageBitmap(b).catch(() => null)
       if (!image) {
@@ -67,6 +67,20 @@ async function work() {
   }
 }
 
+/** Il fotogramma già arrivato di [x] più vicino all'istante [at] del suo file; null se non ce n'è nessuno. */
+export function nearest(x, at) {
+  const start = `${edit.session.id}:${x.file}:`
+  const whose = coveredFor(x, x.file).piece ? `:${x.id}:${hides(x)}` : ''
+  let best = null
+  for (const [key, image] of kept) {
+    if (!key.startsWith(start) || !key.endsWith(whose)) continue
+    const rest = key.slice(start.length, key.length - whose.length)
+    if (!/^\d+$/.test(rest)) continue
+    const far = Math.abs(rest - at)
+    if (!best || far < best.far) best = { far, image }
+  }
+  return best?.image ?? null
+}
 /** La forma dell'immagine di [x], larghezza su altezza, già dritta. */
 export function aspectOf(x, second) {
   const f = file(second ? x.second.file : x.file)

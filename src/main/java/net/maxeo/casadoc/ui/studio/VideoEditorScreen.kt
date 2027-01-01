@@ -110,6 +110,11 @@ import net.maxeo.casadoc.studio.VideoCommands.SOUND
 import net.maxeo.casadoc.studio.VideoCommands.FROM
 import net.maxeo.casadoc.studio.VideoCommands.TO
 import net.maxeo.casadoc.studio.VideoCommands
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import kotlin.math.abs
+import net.maxeo.casadoc.studio.TitleArt
 
 /** Che cosa si sta scegliendo col selettore di file. */
 private enum class Picking { VIDEO, PHOTO, AUDIO, FIND, CAPTIONS }
@@ -431,7 +436,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             EditorFrame(beside, space, Modifier.weight(1f).fillMaxWidth(), {
                 Column(Modifier.fillMaxSize()) {
                     LocalReserved.current?.PreviewDataLine()
-                    Picture(s, preview, sources, missing, pair, effects, zones, voice, watching, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxWidth().weight(1f))
+                    Picture(s, preview, sources, missing, pair, effects, zones, voice, watching, { f -> findFor = f; pick(Picking.FIND) }, { preview.pause(); sheet = Sheet.Text(it) }, Modifier.fillMaxWidth().weight(1f))
                     if (beside && space) Controls(s, preview, zones, ::seek, ::play) { watching = true }
                 }
             }) {
@@ -440,8 +445,8 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     if (pair.open) {
                         val place = pair.place
-                        PairStripes(s, preview, frames, missing, PairStrip(place?.takeIf { !preview.playing }?.let { it.shown(it.span) }, if (low) 28 else 40, place?.lower ?: 0, place?.upper ?: Tracks.SECOND), ::seek)
-                        PairPanel(s, pair, sources, preview.playing, Edits.missingAt(s.project, s.position, missing) != null, ::say) { tools.toFirst(it) }
+                        PairStripes(s, preview, frames, missing, PairStrip(place?.takeIf { !preview.playing }?.lit, if (low) 28 else 40, place?.lower ?: 0, place?.upper ?: Tracks.SECOND), ::seek)
+                        PairPanel(s, pair, sources, preview.size.let { (w, h) -> w.toFloat() / h.coerceAtLeast(1) }, preview.playing, Edits.missingAt(s.project, s.position, missing) != null, ::say) { tools.toFirst(it) }
                     } else if (effects.open) EffectPanel(s, effects, sources, missing, preview.size.let { (w, h) -> w.toFloat() / h.coerceAtLeast(1) }, preview.playing, ::seek)
                     else if (zones.open) {
                         ZoneStripe(s, zones, preview, frames, missing, if (low) 28 else 40)
@@ -555,7 +560,7 @@ private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePrevie
 
 /** L'anteprima: il video, e sopra i testi e il riquadro da trascinare. */
 @Composable
-private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources, missing: Set<File>, pair: PairEditing, effects: EffectEditing, zones: ZoneEditing, voice: VoiceOver, watching: Boolean, find: (File) -> Unit, modifier: Modifier) =
+private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources, missing: Set<File>, pair: PairEditing, effects: EffectEditing, zones: ZoneEditing, voice: VoiceOver, watching: Boolean, find: (File) -> Unit, write: (String) -> Unit, modifier: Modifier) =
     BoxWithConstraints(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
         val (w, h) = preview.size
         val ratio = w.toFloat() / h.coerceAtLeast(1)
@@ -574,19 +579,24 @@ private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources,
             val keying = effects.current == EffectKind.KEY && effects.at(EffectKind.KEY) != null
             if (keying && !watching && !preview.playing) KeyPicker(s, effects, sources, ratio)
             if (zones.piece != null && !watching && !preview.playing) ZoneTouches(zones, ratio)
-            if (place != null && !effects.open && !zones.open && !watching && !hidden && !preview.playing && place.first !in missing && place.other !in missing) {
-                key(place.id) { PairPreviewTouches(pair, place, sources, ratio) }
-            }
+            // coi file che mancano c'è la loro scheda
+            if (!effects.open && !zones.open && !voice.open && !watching && !hidden && !preview.playing && s.project.clips.isNotEmpty() && place?.first !in missing && place?.other !in missing)
+                PictureTouches(s, pair, sources, ratio, preview.behind, preview.pictured(s.project))
             // i testi, da spostare col dito; negli altri spazi stanno fermi
             for (t in s.project.titles) if (!pair.open && !effects.open && !zones.open && !voice.open && !watching && s.position >= t.start && s.position < t.end && !preview.playing) key(t.id) {
                 var drag by remember(t.id) { mutableStateOf<Pair<Float, Float>?>(null) }
-                val (x, y) = drag ?: (t.x to t.y)
-                val bw = vw * 0.6f
-                val bh = vh * 0.18f
+                // vicino al centro ci va preciso, e si vede la riga
+                fun near(v: Float) = if (s.snap && abs(v - .5f) < .012f) .5f else v
+                val (x, y) = drag?.let { near(it.first) to near(it.second) } ?: (t.x to t.y)
+                // grande quanto la scritta: attorno si prende quello che c'è sotto
+                val (bw, bh) = remember(t.text, t.style, ratio) { TitleArt.draw(t, 640, (640 / ratio).roundToInt().coerceAtLeast(2)).let { maxOf(48.dp, vw * (it.width / 640f)) to maxOf(40.dp, vh * (it.height * ratio / 640f)) } }
+                if (drag != null && x == .5f) Box(Modifier.width(2.dp).height(vh).background(Color(0xFFFFB300)))
+                if (drag != null && y == .5f) Box(Modifier.width(vw).height(2.dp).background(Color(0xFFFFB300)))
                 Box(Modifier.offset { IntOffset((x * pw - bw.toPx() / 2).roundToInt(), (y * ph - bh.toPx() / 2).roundToInt()) }.size(bw, bh)
+                    .pointerInput(t.id) { detectTapGestures(onDoubleTap = { write(t.id) }) }
                     .pointerInput(t.id) {
                         detectDragGestures(onDragEnd = {
-                            drag?.let { (dx, dy) -> s.run(VideoCommands.text(TITLE of t.id, X of dx, Y of dy)) }
+                            drag?.let { (dx, dy) -> s.run(VideoCommands.text(TITLE of t.id, X of near(dx), Y of near(dy))) }
                             drag = null
                         }, onDragCancel = { drag = null }) { change, amount ->
                             change.consume()
@@ -667,7 +677,10 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
                 select = { i -> if (s.markStart == null) {
                     val same = s.selected == i
                     s.clear()
-                    if (!same) s.selected = i
+                    if (!same) {
+                        s.selected = i
+                        editor.hintDrag()
+                    }
                 } },
                 trim = trim@{ i, end, time, done ->
                     if (done) s.settle()
@@ -687,6 +700,7 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
                     else {
                         s.clear()
                         s.selectedOver = id
+                        editor.hintDrag()
                     }
                 },
                 trimOver = trim@{ id, end, time, done ->
@@ -742,25 +756,21 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
     val a = s.markStart
     val b = s.markEnd
     val drag = stringResource(R.string.studio_status_drag)
-    val edges = stringResource(R.string.studio_status_clip, s.selected.coerceAtLeast(0) + 1, p.clips.size) + " · " + stringResource(R.string.studio_trim_edges)
-    val above = stringResource(R.string.over_status, shotLetter(OverlayEdits.find(p, s.selectedOver)?.track ?: Tracks.last(p)))
-    val heard = stringResource(R.string.over_status_sound, SoundEdits.find(p, s.selectedSound)?.track ?: maxOf(1, Tracks.lastSound(p)))
-    val spoken = stringResource(R.string.voice_status)
+    val chosen = chosenText(s)
     val status = when {
         a != null && b == null -> stringResource(R.string.studio_status_mark_end)
         a != null && b != null -> stringResource(R.string.studio_status_range, clock(kotlin.math.abs(b - a)))
-        s.selected >= 0 -> edges
-        s.selectedOver != null -> above
-        s.selectedSound != null -> if (SoundEdits.find(p, s.selectedSound)?.recorded == true) spoken else heard
+        chosen != null -> chosen
         editor.copied != null -> stringResource(R.string.studio_status_copied)
         else -> drag
     }
-    // alta quanto la frase più lunga: se cambiasse scegliendo un pezzo, le strisce si sposterebbero sotto il dito
+    // alta come la frase di un pezzo col nome lungo: se cambiasse scegliendolo, le strisce si sposterebbero sotto il dito
+    val longest = listOf(stringResource(R.string.over_track_sound, 1), "M".repeat(20), stringResource(R.string.webedit_video_from_to, clock(0), clock(p.length))).joinToString(" · ")
     val style = MaterialTheme.typography.bodyMedium
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-        val lines = listOf(drag, edges, above, heard, spoken).maxOf { measurer.measure(it, style, constraints = Constraints(maxWidth = constraints.maxWidth)).lineCount }
-        Text(status, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = lines)
+        val lines = listOf(drag, longest).maxOf { measurer.measure(it, style, constraints = Constraints(maxWidth = constraints.maxWidth)).lineCount }
+        Text(status, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = style, color = if (chosen != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, minLines = lines)
     }
 }
 

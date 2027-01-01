@@ -15,11 +15,7 @@
     <string name="pair_center">画角を中央に戻す</string>
     <string name="pair_done">完了</string>
     <string name="pair_style">見た目</string>
-    <string name="pair_until">ここから%1$sまで</string>
     <string name="pair_whole">クリップ全体</string>
-    <string name="pair_to_change">ここから次の切り替えまで</string>
-    <string name="pair_to_end">ここからクリップの終わりまで</string>
-    <string name="pair_applies">変更は%1$sから%2$sまで有効</string>
     <string name="pair_only_first">ここにはAしかありません</string>
     <string name="pair_single">このクリップのカメラは1つです</string>
     <string name="pair_pause">編集するには一時停止</string>
@@ -30,4 +26,12 @@
     <string name="pair_down">下へ移動</string>
     <string name="pair_opacity">不透明度</string>
     <string name="pair_feather">ぼかし</string>
+    <string name="pair_onward">ここから先</string>
+    <string name="pair_onward_detail">クリップはここ（%1$s）で分かれ、後半だけが変わります</string>
+    <string name="pair_onward_start">クリップの先頭にいます。ここから先はクリップ全体と同じです</string>
+    <string name="pair_onward_short">クリップの端に近すぎて、ここでは分けられません</string>
+    <string name="pair_changes">このクリップの途中で見た目が変わります。編集は全体に適用されます</string>
+    <string name="pair_changes_split">変わるところで分ける</string>
+    <string name="pair_inside_no_room">動かす余地がありません。先に画像を拡大してください</string>
+    <string name="move_drag_hint">ドラッグして移動</string>
 </resources>

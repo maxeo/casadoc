@@ -5,7 +5,7 @@ import { deflateSync, crc32 } from "node:zlib";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
-import { videoCommands, VIDEO_FITS, FILES, montage, make, total, formats } from "./montage.mjs";
+import { LOOK, lengthOf, videoCommands, VIDEO_FITS, FILES, montage, make, total, formats } from "./montage.mjs";
 
 const root = fileURLToPath(new URL("../../src/main/", import.meta.url));
 const code = (path) => readFileSync(`${root}java/net/maxeo/casadoc/${path}`, "utf8");
@@ -103,6 +103,30 @@ const STILL = [1, 0, 0, 0, 1, 0];
 const then = (m, n) => [n[0] * m[0] + n[1] * m[3], n[0] * m[1] + n[1] * m[4], n[0] * m[2] + n[1] * m[5] + n[2], n[3] * m[0] + n[4] * m[3], n[3] * m[1] + n[4] * m[4], n[3] * m[2] + n[4] * m[5] + n[5]];
 const TYPES = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", svg: "image/svg+xml" };
 const RULES = /"Content-Security-Policy" to "([^"]+)"/.exec(code("web/WebSite.kt"))[1];
+
+/** Un messaggio come quelli del canale. */
+function message(kind, about, data = Buffer.alloc(0)) {
+  const text = Buffer.from(JSON.stringify(about));
+  const head = Buffer.alloc(9);
+  head[0] = kind;
+  head.writeUInt32BE(text.length, 1);
+  head.writeUInt32BE(data.length, 5);
+  return Buffer.concat([head, text, data]);
+}
+/** L'istante [at] in pezzi: le riprese sono tutte la stessa immagine, [Phone.shot] se c'è. */
+function pieces(phone, at) {
+  const p = phone.project;
+  let from = 0;
+  const base = p.clips.find((c) => at < (from += lengthOf(c))) ?? p.clips.at(-1);
+  const shape = (f) => phone.files[f].width / phone.files[f].height;
+  const look = (x) => Object.fromEntries(Object.keys(LOOK()).map((k) => [k, x[k]]));
+  const colors = { white: "#ffffff", accent: "#0b6b88", ground: "#000000" };
+  const layers = [{ id: base.id, over: false, look: base.second ? look(base.second.look ?? base.second) : undefined, first: 0, other: base.second ? 1 : undefined, shape: shape(base.file), otherShape: base.second && shape(base.second.file), clear: false, ...colors },
+    ...p.overlays.filter((o) => at >= o.at && at < o.at + lengthOf(o)).map((o) => ({ id: o.id, over: true, look: look(o), other: 1, shape: 16 / 9, otherShape: shape(o.file), clear: false, ...colors }))];
+  const titles = p.titles.filter((x) => at >= x.start && at < x.end).map((x) => ({ id: x.id, shot: 2 }));
+  const shot = { type: "image/jpeg" };
+  return Buffer.concat([message(3, { revision: phone.revision, at, width: 1600, height: 900, fill: false, dark: 0, layers, titles }), message(1, shot, phone.jpeg), message(1, shot, phone.shot ?? phone.jpeg), message(1, shot, phone.word ?? phone.jpeg)]);
+}
 
 /** Il telefono acceso, su una porta sua. */
 export class Phone {
@@ -215,6 +239,7 @@ export class Phone {
     const body = Buffer.concat(bytes);
     const path = url.pathname;
     if (!path.startsWith("/api/")) return this.#file(path, r);
+    (this.asked ??= []).push(path.replace("/api/edit/", ""));
     const b = body.length && q.headers["content-type"] === "application/json" ? JSON.parse(body) : {};
     if (q.method === "POST" && q.headers["x-casadoc"] !== "segno") return json({}, 403);
     const own = path.replace("/api/edit/", "");
@@ -261,7 +286,8 @@ export class Phone {
         if (said) return json(said, 400);
         if (b.once) this.done.set(b.once, true);
         this.revision++;
-        this.#picture();
+        if (this.late) setTimeout(() => this.#picture(), this.late);
+        else this.#picture();
         if (this.lose && !b.live) {
           this.lose = false;
           return r.destroy();
@@ -280,6 +306,11 @@ export class Phone {
         this.frames = (this.frames ?? 0) + 1;
         this.framed = v;
         return this.files[v.file] ? r.writeHead(200, { "Content-Type": "image/jpeg" }).end(this.jpeg) : json({}, 404);
+      case "pieces": {
+        if (this.slow) await new Promise((ok) => setTimeout(ok, this.slow));
+        if (this.closedPieces) return json({}, 404);
+        return r.writeHead(200, { "Content-Type": "application/octet-stream" }).end(pieces(this, +v.at));
+      }
       case "formats": return json(formats(this.project, v.light === "1"));
       case "watch": {
         this.watched = [...(this.watched ?? []), b.at];

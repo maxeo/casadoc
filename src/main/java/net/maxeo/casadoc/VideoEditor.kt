@@ -186,6 +186,13 @@ class EditorSession(private val owner: VideoEditor, val work: MontageWork, posit
 class VideoEditor(private val model: AppViewModel) : MontageHost, Holder {
     private val app = model.app
     private val studio get() = model.studio
+    /** La prima volta che si sceglie un pezzo si dice che si trascina, e poi mai più. */
+    fun hintDrag() {
+        if (prefs.getBoolean(DRAGGED, false)) return
+        prefs.edit().putBoolean(DRAGGED, true).apply()
+        say(UiText(R.string.move_drag_hint))
+    }
+
     private val prefs = app.getSharedPreferences(if (model.viewer == null) "video-editor" else "video-editor-screen", 0)
 
     var session by mutableStateOf<EditorSession?>(null)
@@ -537,6 +544,7 @@ class VideoEditor(private val model: AppViewModel) : MontageHost, Holder {
 
     companion object {
         private const val OPEN = "open"
+        private const val DRAGGED = "dragged"
         private const val POSITION = "position"
         private const val RETOUCHED = "retouched"
         private const val SAVED_AS = "saved_as"

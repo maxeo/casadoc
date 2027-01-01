@@ -149,7 +149,6 @@
     <string name="studio_broken">No puedo mostrar la vista previa</string>
     <string name="studio_selected">seleccionado</string>
     <string name="studio_inset_drag">Recuadro: arrástralo donde quieras</string>
-    <string name="studio_trim_edges">Arrastra los bordes para acortar o alargar</string>
     <plurals name="studio_clips">
         <item quantity="one">%1$d fragmento</item>
         <item quantity="many">%1$d fragmentos</item>
@@ -167,8 +166,6 @@
     <string name="over_last">En la pista A debe quedar al menos un fragmento.</string>
     <string name="over_no_room">Aquí no hay sitio en la pista %1$s.</string>
     <string name="over_no_room_sound">Aquí no hay sitio en la pista de audio %1$d.</string>
-    <string name="over_status">Fragmento de la pista %1$s · tócalo otra vez para cambiar su aspecto</string>
-    <string name="over_status_sound">Pista de audio %1$d · tócala otra vez para ajustarla</string>
     <string name="over_choose">Elegir el fragmento de la pista %1$s</string>
     <string name="over_choose_sound">Elegir el audio de la pista de audio %1$d</string>
     <string name="over_show">Mostrar la pista %1$s</string>
@@ -200,5 +197,4 @@
     <string name="voice_name">Voz grabada</string>
     <string name="voice_remove">Quitar la voz</string>
     <string name="voice_choose">Elegir la voz grabada de la pista de audio %1$d</string>
-    <string name="voice_status">Voz grabada · tócala otra vez para ajustarla</string>
 </resources>

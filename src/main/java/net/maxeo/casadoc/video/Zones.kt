@@ -48,6 +48,16 @@ data class HiddenZone(val id: String, val start: Long, val end: Long, val kind: 
         return copy(keys = (keys.filter { it.at != key.at } + key.copy(points = drawn)).sortedBy { it.at }).untwisted()
     }
 
+    /** La zona intera spostata, ingrandita e girata di quanto [key] è lontana da com'era in quell'istante: le correzioni si muovono tutte insieme. */
+    fun moved(key: ZoneKey): HiddenZone {
+        val now = at(key.at)
+        val grow = key.scale / now.scale
+        return copy(points = key.points ?: points, keys = keys.map { k ->
+            k.copy(x = (k.x + key.x - now.x).coerceIn(PLACE), y = (k.y + key.y - now.y).coerceIn(PLACE), scale = (k.scale * grow).coerceIn(SCALE), turn = ((k.turn + key.turn - now.turn) % 360 + 360) % 360,
+                points = if (key.points == null) k.points else null)
+        }).untwisted()
+    }
+
     /**
      * Ogni forma libera coi punti nell'ordine che segue quella prima: partendo da un altro, in mezzo si attorciglierebbe. La forma si tiene nella correzione solo
      * dove non è quella della zona.

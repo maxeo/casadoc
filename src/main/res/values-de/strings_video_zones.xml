@@ -12,6 +12,9 @@
     <string name="zones_draw_free">Fahr im Video mit dem Finger um das, was du verbergen willst.</string>
     <string name="zones_center">In die Mitte setzen</string>
     <string name="zones_follow">Geh Stück für Stück weiter: Wenn der Bereich nicht mehr stimmt, verschieb ihn. Zwischen zwei Korrekturen bewegt er sich von selbst.</string>
+    <string name="zones_apply_all">Ganzer Bereich</string>
+    <string name="zones_apply_here">Diese Stelle</string>
+    <string name="zones_apply_hint">Änderungen gelten für den ganzen Bereich. Um etwas zu folgen, das sich bewegt, geh weiter und wähle „Diese Stelle“.</string>
     <string name="zones_outside">In diesem Bild gibt es den Bereich nicht.</string>
     <string name="zones_turn_left">Nach links drehen</string>
     <string name="zones_turn_right">Nach rechts drehen</string>

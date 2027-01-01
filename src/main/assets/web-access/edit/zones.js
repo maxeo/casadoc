@@ -4,9 +4,9 @@ import { edit, run } from './shell.js'
 import { chips, seg, slider, line, hint, part, small, act, percent } from './controls.js'
 import { draw } from './sight.js'
 import { bench, chosen, clock, timeIn, inside, seek, file } from './bench.js'
-import { zoneAt, outline, corrected, covering, shaped, MOST_ZONES, elapsedAt, clamp, letter, FRAME } from './montage.js'
+import { zoneAt, outline, corrected, shifted, covering, shaped, MOST_ZONES, elapsedAt, clamp, letter, FRAME } from './montage.js'
 import { aspectOf, straight, coveredFor, hides } from './thumbs.js'
-import { handle } from './pair.js'
+import { handle } from './marks.js'
 
 // che cosa si sta facendo: `kind` è `zones` o `keep`, `second` se è dell'altra ripresa, `zone` quella scelta, `drawing` la forma che si sta per disegnare
 let now = null
@@ -23,6 +23,10 @@ const zones = x => own(x).zones ?? []
 const keep = x => own(x).keep ?? null
 /** La forma scelta, come zona: quella da tenere vale per tutto il pezzo. */
 const current = x => now.kind === 'keep' ? keep(x) && { id: 'keep', start: x.start, end: x.end, ...keep(x) } : zones(x).find(z => z.id === now.zone) ?? null
+
+/** «Vale per»: solo questo punto, o tutta la zona. Una che segue già qualcosa si corregge punto per punto: spostarla tutta scoprirebbe il resto. */
+const spot = z => now.spot ?? z.keys.length > 1
+const placed = (x, z, to) => put(x, (spot(z) ? corrected : shifted)(z, timeIn(x), to))
 
 const send = (x, name, more) => run(name, { piece: x.id, second: !!now.second, ...more })
 function put(x, z) {
@@ -77,6 +81,7 @@ export function shapesPanel() {
   const time = timeIn(x)
   const at = f => clock(x.at + elapsedAt(x, clamp(f, x.start, x.end)), 1)
   const pick = change => {
+    if ('zone' in change) now.spot = null
     Object.assign(now, change)
     trying = null
     look()
@@ -96,12 +101,13 @@ export function shapesPanel() {
   } else {
     const n = zoneAt(z, time)
     // spostare e girare anche senza mouse
-    const nudge = (k, sign, label, change, more) => act(k, sign, t(label), () => put(x, corrected(z, time, change(n))), more)
+    const nudge = (k, sign, label, change, more) => act(k, sign, t(label), () => placed(x, z, change(n)), more)
     const one = z.keys.find(k => k.at === time)
     if (!keeping) out.push(chips('zone-kind', t('hide_as'), [['BLUR', t('hide_blur')], ['PIXELS', t('hide_pixels')], ['COVER', t('hide_solid')]], z.kind, kind => put(x, { ...z, kind })))
+    out.push(part(t('pair_span')), seg('zone-span', t('pair_span'), [[false, t('zones_apply_all')], [true, t('zones_apply_here')]], spot(z), v => pick({ spot: v })), hint(t(!spot(z) ? 'zones_apply_hint' : keeping ? 'keep_follow' : 'zones_follow')))
     out.push(part(t('edit_place')), el('div', { class: 'row wrap' }, nudge('z-left', 'Left', 'pair_left', v => ({ ...v, x: v.x - 0.01 })), nudge('z-right', 'Right', 'pair_right', v => ({ ...v, x: v.x + 0.01 })), nudge('z-up', 'Up', 'pair_up', v => ({ ...v, y: v.y - 0.01 })),
       nudge('z-down', 'Down', 'pair_down', v => ({ ...v, y: v.y + 0.01 })), nudge('z-small', 'Minus', 'smaller', v => ({ ...v, scale: v.scale / 1.05 })), nudge('z-big', 'Add', 'bigger', v => ({ ...v, scale: v.scale * 1.05 })), nudge('z-turn', 'Rotate', 'zones_turn_right', v => ({ ...v, turn: v.turn + 5 }))),
-    hint(t(keeping ? 'keep_follow' : 'zones_follow')), part(t('edit_fixes')), el('div', { class: 'row wrap' }, small('key-before', t('zones_key_before'), () => toKey(x, z, -1), { sign: 'Left', off: !z.keys.some(k => k.at < time - 1) }), small('key-after', t('zones_key_after'), () => toKey(x, z, 1), { sign: 'Right', off: !z.keys.some(k => k.at > time + 1) }),
+    part(t('edit_fixes')), el('div', { class: 'row wrap' }, small('key-before', t('zones_key_before'), () => toKey(x, z, -1), { sign: 'Left', off: !z.keys.some(k => k.at < time - 1) }), small('key-after', t('zones_key_after'), () => toKey(x, z, 1), { sign: 'Right', off: !z.keys.some(k => k.at > time + 1) }),
       small('key-drop', t('zones_key_remove'), () => put(x, { ...z, keys: z.keys.filter(k => k !== one) }), { sign: 'Trash', off: !one || z.keys.length < 2 }), small('key-redraw', t('zones_redraw'), () => pick({ drawing: true }), { sign: 'Pencil' })))
     if (keeping) out.push(slider('soft', t('keep_soft'), { value: z.soft ?? 0.1, zero: 0.1, step: 0.05, shown: percent, done: soft => put(x, { ...z, soft }) }), line('keep-off', 'Trash', t('keep_remove'), null, async () => {
       await send(x, 'keep', {})
@@ -135,10 +141,10 @@ function made(x, s) {
   // una forma da un altro disegno non si mescola con quella di prima: si ricomincia da lei
   if (old && old.shape === shape) {
     now.drawing = false
-    return put(x, corrected(old, time, { ...s, scale: 1, turn: 0 }))
+    return placed(x, old, { ...s, scale: 1, turn: 0, drawn: true })
   }
   const z = { id: old?.id ?? crypto.getRandomValues(new Uint32Array(2)).join('-'), start: old?.start ?? x.start, end: old?.end ?? x.end, kind: old?.kind ?? 'BLUR', shape, points: s.points, keys: [{ at: Math.round(time), x: s.x, y: s.y, scale: 1, turn: 0 }], ...(now.kind === 'keep' && { soft: old?.soft ?? 0.1 }) }
-  Object.assign(now, { zone: z.id, drawing: false })
+  Object.assign(now, { zone: z.id, drawing: false, spot: null })
   return put(x, z)
 }
 
@@ -173,7 +179,7 @@ export const shapesTouch = {
     const h = held
     held = null
     if (!moved) return
-    if (h.z) return void put(h.x, corrected(h.z, timeIn(h.x), h.now))
+    if (h.z) return void placed(h.x, h.z, h.now)
     const s = shaped(shape, h.line, aspectOf(h.x, now.second))
     if (s) made(h.x, s)
     else say(t('zones_small'), { bad: true })
@@ -197,7 +203,7 @@ export const shapesTouch = {
       out.push(draw('path', { d, class: 'ring-back' }), draw('path', { d, class: on ? 'ring' : 'ring faint' }))
       if (on && !now.drawing) {
         const g = grips(z, n, aspect)
-        out.push(draw('line', { x1: n.x * w, y1: n.y * h, x2: g.turn[0] * w, y2: g.turn[1] * h, class: 'ring faint' }), handle(g.size[0] * w, g.size[1] * h), handle(g.turn[0] * w, g.turn[1] * h, 5))
+        out.push(draw('line', { x1: n.x * w, y1: n.y * h, x2: g.turn[0] * w, y2: g.turn[1] * h, class: 'ring faint' }), handle(g.size[0] * w, g.size[1] * h), handle(g.turn[0] * w, g.turn[1] * h))
       }
     }
     if (held?.line?.length > 1) {

@@ -1,19 +1,20 @@
 // La pagina che modifica i video: l'anteprima e la colonna di quello che è scelto, gli strumenti, e sotto la striscia delle tracce.
-import { t, el, question, say } from '/base.js'
+import { t, el, question, say, liked } from '/base.js'
 import { edit, begin, run, locked, foot } from './shell.js'
 import { icon, button } from './icons.js'
 import { swap, act, arrows, number } from './controls.js'
+import { edged, wholeBox, insetBox, tag } from './marks.js'
 import { desk } from './hand.js'
-import { bench, project, plan, chosen, passing, isPiece, running, file, clock, seconds, trackName, nameOf, choose, seek, inside, tidyUp } from './bench.js'
-import { topAt, FRAME, SECOND, SHORTEST } from './montage.js'
+import { bench, project, plan, chosen, passing, isPiece, running, file, clock, seconds, placeOf, colorOf, tinted, nameOf, choose, hovered, seek, inside, timeIn, tidyUp } from './bench.js'
+import { topAt, stack, lookAt, letter, B, FRAME, SECOND, SHORTEST } from './montage.js'
 import { Screen } from './screen.js'
 import { Strip } from './strip.js'
 import { thumb, aspectOf } from './thumbs.js'
 import { effectsPanel, near } from './effects.js'
-import { pairPanel, pairTouch, pairSeen } from './pair.js'
+import { pairPanel, pairTouch, pairThere, pairSeen } from './pair.js'
 import { shapes, shaping, look, shapesTouch, shapesSeen } from './zones.js'
 import { editPanel, soundPanel, musicPanel, passagePanel, wholePanel, moveMenu } from './piece.js'
-import { addText, wordsPanel, wordsTouch, wordsSeen, wordsAt } from './words.js'
+import { addText, wordsPanel, wordsTouch, wordsSeen, wordsAt, around } from './words.js'
 import { addMenu, bring } from './more.js'
 import { lift } from './adding.js'
 import { saveAs } from './exporting.js'
@@ -59,6 +60,7 @@ bench.draw = desk.draw = () => {
   bench.strip.paint()
   bench.view.tell()
   bench.view.paint()
+  bench.view.prepare()
   buttons()
   foot()
   late = holding || side.contains(document.activeElement) && document.activeElement.matches('textarea') && side.key === keyNow()
@@ -80,16 +82,25 @@ bench.moved = () => {
   }, 120)
 }
 bench.shut = locked
+/** C'è qualcosa da trascinare sull'immagine, o coi cursori. */
+bench.movable = () => !locked() && !!(mover() || plan().titles.some(x => inside(x)) || plan().overs.some(x => inside(x)))
 
 function inspector() {
   const x = chosen()
   const p = passing()
   const head = (picture, name, more) => el('div', { class: 'about' }, picture, el('div', { class: 'grow' }, el('strong', { class: 'cut', title: name }, name), el('small', {}, more)), act('leave', 'Close', t('edit_let_go'), () => choose(null), { key: 'Esc' }))
   const sign = name => el('span', { class: 'th adj' }, icon(name))
+  // di che cosa si tratta: la traccia, il nome e da quando a quando, col colore che ha nella striscia
+  const chosenHead = picture => {
+    const place = x.second ? t('track', `${letter(0)} + ${letter(B)}`) : placeOf(x)
+    const e = head(picture, `${place} · ${nameOf(x)}`, `${t('from_to', clock(x.at, 1), clock(x.until, 1))} · ${seconds(x.length)}`)
+    e.classList.add('of')
+    return tinted(e, colorOf(x))
+  }
   const pane = (k, inside) => el('div', { class: 'pan scroll', 'data-k': `panel:${k}` }, ...inside.flat(3).filter(Boolean))
   if (p) return [head(sign('Passage'), t('transition'), clock(p.at, 1)), pane(bench.chosen, passagePanel())]
-  if (x?.kind === 'title') return [head(sign('Words'), nameOf(x), t('from_to', clock(x.at, 1), clock(x.until, 1))), pane(x.id, wordsPanel())]
-  if (x?.kind === 'sound') return [head(sign(x.recorded ? 'Wave' : 'Music'), nameOf(x), `${t('track_sound', x.track)} · ${seconds(x.length)}`), pane(x.id, musicPanel())]
+  if (x?.kind === 'title') return [chosenHead(sign('Words')), pane(x.id, wordsPanel())]
+  if (x?.kind === 'sound') return [chosenHead(sign(x.recorded ? 'Wave' : 'Music')), pane(x.id, musicPanel())]
   const span = bench.span
   if (!x && !span) return [el('div', { class: 'about' }, sign('Film'), el('div', { class: 'grow' }, el('strong', { class: 'cut' }, t('edit_whole')), el('small', {}, `${clock(plan().length)} · ${t('edit_pieces', plan().clips.length + plan().overs.length)}`))), pane('whole', wholePanel())]
   let about
@@ -98,7 +109,7 @@ function inspector() {
     const c = el('canvas', { 'aria-hidden': 'true' })
     const shown = el('span', { class: 'th' }, c)
     c.style.aspectRatio = `${aspectOf(x)}`
-    about = head(shown, nameOf(x), `${x.kind === 'clip' ? t('edit_piece_of', x.index + 1, plan().clips.length) : trackName(x.track)} · ${seconds(x.length)}`)
+    about = chosenHead(shown)
     queueMicrotask(() => thumb(c, x, near(x)))
   }
   const tabs = Object.entries(TABS).filter(([k]) => !span || k === 'effects' || k === 'sound')
@@ -121,6 +132,7 @@ function open(tab) {
     return
   }
   bench.tab = tab
+  bench.onward = false
   bench.draw()
 }
 
@@ -199,25 +211,107 @@ async function rename() {
 
 // ---------------------------------------------------------------- il mouse sull'anteprima
 
-// un clic sceglie la scritta o il pezzo che si vede lì
-const pick = {
-  down() {},
-  up(p, moved) {
-    if (moved || shaping()) return
-    const title = wordsAt(plan().titles.filter(x => inside(x)), p)
-    const x = title ?? topAt(project(), bench.at)
-    if (x && x.id !== bench.chosen) choose(x.id, { at: bench.at })
+/** Quello che c'è nel punto [p] dell'immagine, dal più alto. */
+const under = p => [...wordsAt(plan().titles.filter(x => inside(x)), p).map(x => ({ x, part: 'words' })), ...p.every(v => v >= 0 && v <= 1) ? stack(project(), bench.at, p, bench.view.aspect) : []]
+/** Chi muove quello che è scelto, se adesso si vede. */
+const mover = () => {
+  const x = chosen()
+  return x?.kind === 'title' ? inside(x) && wordsTouch : pairThere() && pairTouch
+}
+// dove e quando si è fatto l'ultimo clic: un altro lì stesso passa a quello che sta sotto
+let clicked = null
+/** La prima volta che si sceglie qualcosa che si può trascinare lo si dice, e poi mai più. */
+function hinted() {
+  if (liked.get('dragged', false)) return
+  liked.set('dragged', true)
+  say(t('edit_drag_hint'))
+}
+bench.hinted = hinted
+const TWICE = 450
+
+/** Il mouse sull'immagine: si trascina quello che c'è sotto, un clic lo sceglie. */
+const grab = {
+  cursor: '',
+  /** Che cosa si muoverebbe da [p]: `{ by, x }`; [x] se prima va scelto. */
+  find(p) {
+    const by = mover()
+    if (by && by.grabs(p)) return { by }
+    const top = under(p).find(o => o.part !== 'whole')
+    if (top) return { by: top.part === 'words' ? wordsTouch : pairTouch, x: top.x }
+    // le riprese intere si inquadrano solo da «Due camere»
+    return by === pairTouch && bench.tab === 'pair' ? { by } : null
+  },
+  hover(p, e) {
+    const on = p && this.find(p)
+    if (on) bench.view.prepare()
+    hovered(p && (on?.x ?? (on ? chosen() : under(p)[0]?.x))?.id || null)
+    this.cursor = !on ? '' : !on.x && on.by === pairTouch && pairTouch.grabs(p) === 'corner' ? 'nwse-resize' : e?.altKey && on.by === pairTouch ? 'move' : 'grab'
+  },
+  down(p) {
+    this.on = this.find(p)
+    if (this.on) bench.view.prepare(true)
+    this.from = p
+    this.started = false
+  },
+  move(p, e) {
+    if (!this.on) return
+    if (!this.started) {
+      this.started = true
+      if (this.on.x) choose(this.on.x.id, { at: bench.at })
+      this.on.by.down(this.from, e)
+    }
+    this.on.by.move(p, e)
+  },
+  up(p, moved, e) {
+    if (this.started) this.on.by.up(p, moved, e)
+    else if (!moved) this.click(p)
+    this.on = null
+    this.started = false
+  },
+  cancel() {
+    if (this.started) this.on.by.cancel()
+    this.on = null
+    this.started = false
+  },
+  click(p) {
+    const all = under(p)
+    if (!all.length) return choose(null)
+    const { frame } = bench.view
+    const again = clicked && Math.hypot((p[0] - clicked.p[0]) * frame.clientWidth, (p[1] - clicked.p[1]) * frame.clientHeight) < 6
+    const now = performance.now()
+    if (again && now - clicked.at < TWICE) return
+    const i = again ? all.findIndex(o => o.x.id === bench.chosen) : -1
+    clicked = { p, at: now }
+    const { id } = all[(i + 1) % all.length].x
+    if (id !== bench.chosen) choose(id, { at: bench.at })
+    if (all[(i + 1) % all.length].part !== 'whole') hinted()
+  },
+  twice(p) {
+    const top = under(p)[0]
+    if (top?.part !== 'words') return
+    choose(top.x.id)
+    document.querySelector('[data-k=words]')?.focus()
+  },
+  wheel(p, k) {
+    if (mover() === pairTouch && (bench.tab === 'pair' || pairTouch.grabs(p))) pairTouch.wheel(p, k)
+  },
+  over(w, h) {
+    const x = chosen()
+    const out = []
+    const on = bench.hover !== bench.chosen && plan().all.find(y => y.id === bench.hover)
+    if (on && inside(on) && on.kind !== 'sound') {
+      const look = on.kind === 'over' || on.second ? lookAt(on, timeIn(on)) : null
+      const box = on.kind === 'title' ? around(on, w, h) : look?.layout === 'INSET' ? insetBox(look, w, h) : wholeBox(w, h)
+      const second = on.kind === 'clip' && look?.layout === 'INSET'
+      out.push(edged('rect', box, colorOf({ ...on, beside: second }), true), tag(on, box, { faint: true, second }))
+    }
+    const by = mover()
+    if (by) out.push(by.over(w, h))
+    else if (isPiece(x) && inside(x)) out.push(edged('rect', wholeBox(w, h), colorOf(x)), tag(x, wholeBox(w, h)))
+    return out
   },
 }
-let holds = null
-const words = { ...wordsTouch, down: (p, e) => { holds = wordsTouch.down(p, e) === false ? pick : wordsTouch }, move: (p, e) => holds.move?.(p, e), up: (p, m, e) => holds.up(p, m, e), cancel: () => holds?.cancel?.() }
-bench.touch = () => {
-  if (bench.tool) return bench.tool
-  if (shaping()) return shapesTouch
-  const x = chosen()
-  if (x?.kind === 'title') return words
-  return bench.tab === 'pair' && isPiece(x) && pairTouch() || pick
-}
+bench.touch = () => bench.tool ?? (shaping() ? shapesTouch : grab)
 
 // ---------------------------------------------------------------- tasti
 
@@ -232,7 +326,7 @@ let seen = null
 begin({
   kind: 'video', build,
   draw(s) {
-    bench.draft = null
+    if (!edit.session.behind) bench.draft = null
     pairSeen()
     shapesSeen()
     wordsSeen()
@@ -267,7 +361,7 @@ begin({
     named('Space', 'play', () => bench.view.toggle(), { free: true }), named('Shift+Space', 'review', () => bench.view.review(), { free: true }), named('F', 'full', () => bench.view.fill(), { free: true }),
     named('ArrowLeft', 'edit_frame_back', step(-FRAME), { free: true }), named('ArrowRight', 'edit_frame_on', step(FRAME), { free: true }), { key: 'Shift+ArrowLeft', run: step(-SECOND), free: true }, { key: 'Shift+ArrowRight', run: step(SECOND), free: true },
     named('ArrowUp', 'previous_edit', jump(-1), { free: true }), named('ArrowDown', 'next_edit', jump(1), { free: true }), { key: 'Home', run: e => busy(e) ? false : seek(0), free: true }, { key: 'End', run: e => busy(e) ? false : seek(plan().length), free: true },
-    named('S', 'split', split), named('I', 'edit_mark', markIn), named('O', 'edit_mark_end', markOut), named('T', 'title_text', addText), named('M', 'edit', () => open('edit')), named('E', 'effects', () => open('effects')), named('A', 'audio', () => open('sound')), named('D', 'pair_title', () => open('pair')),
+    named('S', 'split', split), named('I', 'edit_mark', markIn), named('O', 'edit_mark_end', markOut), named('T', 'title_text', addText), named('M', 'edit', () => open('edit')), named('E', 'effects', () => open('effects')), named('A', 'audio', () => open('sound')), named('D', 'pair_title', () => open('pair')), named('Alt', 'edit_alt_key', () => false),
     named('Ctrl+C', 'copy', copy), named('Ctrl+V', 'paste', paste), named(['Delete', 'Backspace'], 'delete', remove), named('Ctrl+ArrowLeft', 'edit_earlier', shift(-0.1 * SECOND)), named('Ctrl+ArrowRight', 'edit_later', shift(0.1 * SECOND)), named('Ctrl+ArrowUp', 'edit_track_up', shift(0, -1)), named('Ctrl+ArrowDown', 'edit_track_down', shift(0, 1)),
     named('N', 'snap', snap, { free: true }), named(['+', '='], 'zoom_in', () => bench.strip.zoom(1.4), { free: true }), named('-', 'zoom_out', () => bench.strip.zoom(0.7), { free: true }), named('0', 'edit_all', () => bench.strip.whole(), { free: true }), named('Ctrl+S', 'export', saveAs),
   ],
