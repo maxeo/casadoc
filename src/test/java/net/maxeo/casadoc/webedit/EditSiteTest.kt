@@ -21,6 +21,11 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.photoedit.PhotoCommands
 import net.maxeo.casadoc.retouch.Box
+import net.maxeo.casadoc.soundedit.SoundMix
+import net.maxeo.casadoc.soundedit.SoundPiece
+import net.maxeo.casadoc.soundedit.SoundProject
+import net.maxeo.casadoc.soundedit.SoundSource
+import net.maxeo.casadoc.soundedit.SoundStream
 import net.maxeo.casadoc.web.Access
 import net.maxeo.casadoc.web.Browser
 import net.maxeo.casadoc.web.Entry
@@ -88,6 +93,9 @@ class EditSiteTest {
         override fun selection(box: Box?, side: Int) = box?.let { byteArrayOf(it.left.toInt().toByte(), side.toByte()) }
         override fun step(way: String) = way == "undo"
         override fun view(what: JsonObject) = true.also { redraw() }
+        var heard: SoundStream? = null
+        override fun hear(number: Long) = heard?.takeIf { number == 3L }
+        override fun wave(file: String) = byteArrayOf(1, 2).takeIf { file == "f1" }
         var film: FakeFilm? = null
         override fun film(at: Long): Film? = film?.also { it.from = at }
         override fun reached(at: Long) { film?.reached = at }
@@ -231,6 +239,38 @@ class EditSiteTest {
         assertEquals("uno sbagliato resta sbagliato", listOf(400, 400), List(2) { ask("c", """[{"do":"rm"}]""").status })
         assertEquals(400, ask("x".repeat(65)).status)
         assertEquals(2, seat.done.size)
+    }
+
+    /** Un audio si ascolta come un file qualunque: intero, a pezzi, da un punto qualsiasi; e non da chi ha un'altra sessione. */
+    @Test fun anAudioIsHeardInPieces() {
+        val (a, b) = inside() to inside()
+        val id = id(a)
+        val seat = editing.seats[id] as FakeSeat
+        fun ask(x: Browser, range: String? = null, v: String = "3") = x.send("GET", "/api/edit/hear?id=$id&v=$v", null, *listOfNotNull(range?.let { "Range" to it }).toTypedArray())
+        assertEquals("non c'è ancora niente", 404, ask(a).status)
+        val samples = ShortArray(5_000) { (it * 7 % 2_000).toShort() }
+        val file = File("a")
+        seat.heard = SoundStream(SoundMix(SoundProject(listOf(SoundPiece("a", file, 0, 500_000, 500_000)))) { object : SoundSource {
+            override val rate = 10_000
+            override val channels = 1
+            override fun read(from: Long, take: (ShortArray, Int) -> Boolean) { samples.copyOfRange(from.toInt(), samples.size).let { take(it, it.size) } }
+        } })
+        val whole = ask(a)
+        assertEquals(200 to 44 + 10_000, whole.status to whole.bytes.size)
+        assertEquals("RIFF", String(whole.bytes, 0, 4))
+        val part = ask(a, "bytes=1001-1500")
+        assertEquals(206 to 500, part.status to part.bytes.size)
+        assertTrue(part.bytes.contentEquals(whole.bytes.copyOfRange(1_001, 1_501)))
+        assertEquals("bytes 1001-1500/10044", part.headers["content-range"]?.single())
+        assertEquals(44, ask(a, "bytes=10000-").bytes.size)
+        assertEquals(416, ask(a, "bytes=20000-").status)
+        assertEquals("un audio di prima", 404, ask(a, v = "1").status)
+        assertEquals(400, ask(a, v = "x").status)
+        assertEquals(410, ask(b).status)
+        assertEquals(listOf(200, 404, 400), listOf("f1", "../f1", null).map { f -> a.get("/api/edit/wave", *listOfNotNull("id" to id, f?.let { "file" to it }).toTypedArray()).status })
+        // un originale entrato in Cassaforte: da subito non si sente più
+        editing.forget(listOf(seat.file))
+        assertEquals(410, ask(a).status)
     }
 
     /** Un salvataggio abbandonato non trattiene quello dopo: o il browser se n'è andato, o ne chiede un altro. */
@@ -463,7 +503,7 @@ class EditSiteTest {
     }
 
     private companion object {
-        val READS = listOf("commands", "texts", "unfinished", "state", "picture", "selection", "point", "bars", "sample", "frame", "formats", "stream")
+        val READS = listOf("commands", "texts", "unfinished", "state", "picture", "selection", "point", "bars", "sample", "frame", "formats", "hear", "wave", "stream")
         val CHANGES = listOf("open", "claim", "answer", "do", "step", "view", "watch", "reached", "save", "close")
     }
 }

@@ -7,6 +7,8 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.photoedit.DraftInfo
 import net.maxeo.casadoc.photoedit.Drafts
 import net.maxeo.casadoc.photoedit.PhotoPlace
+import net.maxeo.casadoc.soundedit.SoundDraft
+import net.maxeo.casadoc.soundedit.SoundWork
 import net.maxeo.casadoc.studio.VideoCommands
 import net.maxeo.casadoc.ui.files.AppOutside
 import net.maxeo.casadoc.video.MadePhoto
@@ -55,7 +57,7 @@ class Reach(private val app: CasadocApp, private val shelf: (String) -> Shelf) {
             else -> p.item?.let { "${DocumentShelf.TOP}:i/$it" }
         }
         // passa dagli stessi controlli di quando lo si chiede
-        return at?.takeIf { runCatching { shelf(it).serve(it).source == app.photoDesk.fileOf(p) }.getOrDefault(false) }
+        return at?.takeIf { runCatching { shelf(it).serve(it).source == app.soundDesk.fileOf(p) }.getOrDefault(false) }
     }
 
     fun at(f: File) = at(PhotoPlace(f.path, AppOutside(app).volumeOf(f).path))
@@ -83,6 +85,13 @@ class Reach(private val app: CasadocApp, private val shelf: (String) -> Shelf) {
 
     /** Come [draft], per un'immagine aperta adesso sul telefono: può non avere un posto suo, ma solo il file in cui è stata salvata. */
     internal fun live(i: DraftInfo) = if (i.origin.nowhere) i.target != null && kept(i) else draft(i)
+
+    /** Un audio a metà: si vedono, e sono ancora gli stessi, quello da cui viene e quelli che gli si sono messi accanto. */
+    internal fun draft(d: SoundDraft) = heard(d.origin, d.file, d.project.files) && (d.project.files + d.file).all { same(it, d.marks[it]) }
+
+    /** Come [draft], per un audio aperto adesso sul telefono. */
+    internal fun live(w: SoundWork) = heard(w.origin, w.file, w.files)
+    private fun heard(origin: PhotoPlace, file: File, files: Collection<File>) = at(origin) != null && files.all { it == file || has(it) }
 
     private fun kept(i: DraftInfo) = (i.target == null || at(i.target) != null) && i.added.all { has(it.file) && same(it.file, it.mark) }
 

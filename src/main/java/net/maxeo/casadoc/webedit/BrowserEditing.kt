@@ -32,6 +32,9 @@ import net.maxeo.casadoc.photoedit.PhotoPlace
 import net.maxeo.casadoc.photoedit.PhotoWork
 import net.maxeo.casadoc.photoedit.PixelStore
 import net.maxeo.casadoc.photoedit.SaveFormat
+import net.maxeo.casadoc.soundedit.SoundDraft
+import net.maxeo.casadoc.soundedit.SoundMedia
+import net.maxeo.casadoc.soundedit.SoundWork
 import net.maxeo.casadoc.studio.MontageWork
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.video.VideoProjects
@@ -45,8 +48,8 @@ import java.util.UUID
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 
-/** Quello che si apre: una foto a metà, un montaggio, o un file di quelli che si vedono dal browser. */
-internal class Wanted(val draft: String? = null, val project: String? = null, val file: File? = null, val place: PhotoPlace? = null, val title: String = "", val origins: List<File> = emptyList(), val video: Boolean = false) {
+/** Quello che si apre: una foto o un audio a metà, un montaggio, o un file di quelli che si vedono dal browser. */
+internal class Wanted(val draft: String? = null, val project: String? = null, val file: File? = null, val place: PhotoPlace? = null, val title: String = "", val origins: List<File> = emptyList(), val video: Boolean = false, val sound: Boolean = false) {
     val keys get() = setOfNotNull(draft?.let { "draft:$it" }, project?.let { "project:$it" }, place?.key())
 }
 
@@ -61,7 +64,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         app.inHand += ::documents
     }
 
-    /** Le voci di Documenti aperte in un browser, o usate da un montaggio o da una foto che lo sono. */
+    /** Le voci di Documenti aperte in un browser, o usate da un montaggio, da una foto o da un audio che lo sono. */
     fun documents(): List<String> = seats.values.filter { it.gone == null }.flatMap { s ->
         s.keys.filter { it.startsWith("item:") }.map { it.removePrefix("item:").substringBefore('/') } + s.using.mapNotNull(app.library::ownerOf)
     }.distinct()
@@ -75,6 +78,11 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
      * originale non si vede, nemmeno se adesso c'è un altro file col suo nome: può essere entrato in Cassaforte, e dentro ce n'è l'immagine. Bloccante.
      */
     private fun drafts(reach: Reach, which: (DraftInfo) -> Boolean = { true }) = app.photoDesk.drafts.all().filterValues { (i, _) -> i.changed && i.origin.clip == null && which(i) && reach.draft(i) }
+    /** Gli audio a metà che [reach] può riprendere, con la data: quelli di cui c'è ancora tutto. Bloccante. */
+    private fun sounds(reach: Reach): Map<SoundDraft, Long> = app.soundDesk.unfinished().filterKeys(reach::draft)
+
+    /** Le modifiche a metà di quello che si apre con [w]. Bloccante. */
+    private fun left(reach: Reach, w: Wanted): Set<String> = if (w.sound) sounds(reach).keys.filter { it.origin.key() == w.place!!.key() }.mapTo(HashSet()) { it.id } else drafts(reach) { it.on(w.place!!) }.keys
     private fun DraftInfo.on(place: PhotoPlace) = origin.key() == place.key() || target?.key() == place.key()
 
     /** Quello che chiede [what]; ricontrolla tutto da capo. Bloccante, non dal thread principale. */
@@ -83,7 +91,9 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         if (listOfNotNull(at, draft, project).size != 1) throw HttpProblem(400)
         if (draft != null) {
             // solo una che c'è: il nome non diventa un percorso prima
-            val info = app.photoDesk.drafts.all()[draft]?.first?.takeIf { it.changed && it.origin.clip == null && Reach(app, shelf).draft(it) } ?: throw Missing()
+            val info = app.photoDesk.drafts.all()[draft]?.first?.takeIf { it.changed && it.origin.clip == null && Reach(app, shelf).draft(it) } ?: return sounds(Reach(app, shelf)).keys.find { it.id == draft }?.let {
+                Wanted(draft, place = it.origin, title = it.title, origins = listOfNotNull(it.origin.path?.let(::File), (it.origin.document ?: it.origin.item)?.let(app.library::home)), sound = true)
+            } ?: throw Missing()
             return Wanted(draft, place = info.origin, title = info.title, origins = listOfNotNull(info.origin.path?.let(::File), info.origin.item?.takeIf { info.origin.document == null }?.let(app.library::home)))
         }
         if (project != null) {
@@ -108,6 +118,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         val place = if (own != null) PhotoPlace(null, item = own) else if (inner != null) PhotoPlace(null, document = inner.substringBefore('/'), item = inner.substringAfter('/')) else PhotoPlace(file.path, AppOutside(app).volumeOf(file).path)
         return when {
             kind == FileKind.PHOTO || SaveFormat.ofLayers(file) != null -> Wanted(file = file, place = place, title = title, origins = served.origins)
+            kind == FileKind.AUDIO && SoundMedia.cuts(file) -> Wanted(file = file, place = place, title = title, origins = served.origins, sound = true)
             kind == FileKind.VIDEO -> Wanted(file = file, title = title, origins = served.origins, video = true)
             else -> throw FileProblem(UiText(R.string.edit_not_here))
         }
@@ -155,23 +166,30 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         }
         editors.holder(w.keys)?.let { return Opening.Held(it.browser) }
         if (w.file != null && !w.video) {
-            val left = withContext(Dispatchers.IO) { drafts(reach) { it.on(w.place!!) } }.keys
+            val left = withContext(Dispatchers.IO) { left(reach, w) }
             for (id in left) {
                 editors.holder(setOf("draft:$id"))?.let { return Opening.Held(it.browser) }
                 if (!fresh) return Opening.Unfinished(id)
             }
             // si ricomincia da capo, e quello che c'era si butta: l'ha chiesto chi sta al browser
-            left.forEach(app.photoDesk::delete)
+            left.forEach(if (w.sound) app.soundDesk::delete else app.photoDesk::delete)
             // mentre si leggevano le bozze può averla aperta un altro
             editors.holder(w.keys)?.let { return Opening.Held(it.browser) }
         }
         if (seats.values.count { it.gone == null } >= MOST) throw FileProblem(UiText(R.string.edit_too_many))
         return editors.opening(w.keys, guest.name) {
-            val seat = if (w.video || w.project != null) video(guest, w, reach) else photo(guest, w, reach)
+            val seat = if (w.sound) sound(guest, w, reach) else if (w.video || w.project != null) video(guest, w, reach) else photo(guest, w, reach)
             seat.origins = w.origins
             if (w.video) seat.from = w.file
             Opening.Ready(sure(enter(seat), c, w))
         }
+    }
+
+    private suspend fun sound(guest: Guest, w: Wanted, reach: Reach): Seat {
+        val desk = app.soundDesk
+        if (w.draft != null) desk.flush()
+        val make = withContext(Dispatchers.IO) { if (w.draft != null) desk.resume(w.draft) else desk.fresh(w.file!!, w.title, w.place!!) }
+        return SoundSeat(app, newId(), guest, SystemClock::elapsedRealtime, reach, make)
     }
 
     private suspend fun photo(guest: Guest, w: Wanted, reach: Reach): Seat {
@@ -220,7 +238,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
     override suspend fun claim(guest: Guest, what: JsonObject, shelf: (String) -> Shelf): Boolean = coming { coming ->
         val reach = Reach(app, shelf)
         val w = withContext(Dispatchers.IO) { wanted(what, shelf) }
-        val keys = w.keys + withContext(Dispatchers.IO) { if (w.place == null || w.draft != null) emptySet() else drafts(reach) { it.on(w.place) }.keys.map { "draft:$it" } }
+        val keys = w.keys + withContext(Dispatchers.IO) { if (w.place == null || w.draft != null) emptySet() else left(reach, w).map { "draft:$it" } }
         if (seats.values.any { it.guest === guest && it.holds(keys) }) return@coming true
         when (val c = editors.claim(keys, guest.name)) {
             Editors.Claim.Free -> true
@@ -230,11 +248,12 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
                 val seat = when (work) {
                     is PhotoWork -> PhotoSeat(app, newId(), guest, SystemClock::elapsedRealtime, lens, reach) { work }
                     is MontageWork -> VideoSeat(app, newId(), guest, SystemClock::elapsedRealtime, reach) { work }
+                    is SoundWork -> SoundSeat(app, newId(), guest, SystemClock::elapsedRealtime, reach) { work }
                     else -> return@opening false
                 }
                 seat.origins = w.origins
                 // sul telefono poteva avere file che da qui non si vedono
-                sure(enter(seat), coming, w) { work !is PhotoWork || reach.live(work.info) }
+                sure(enter(seat), coming, w) { (work !is PhotoWork || reach.live(work.info)) && (work !is SoundWork || reach.live(work)) }
                 true
             }
         }
@@ -281,9 +300,11 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
     // ---------------------------------------------------------------- quello che è rimasto a metà
 
     override fun unfinished(shelf: (String) -> Shelf): JsonObject {
-        val photos = drafts(Reach(app, shelf)).entries.sortedByDescending { it.value.second }
+        val reach = Reach(app, shelf)
+        val photos = drafts(reach).entries.sortedByDescending { it.value.second }
         return JsonObject(
             "photos" to JsonArray(photos.map { (id, d) -> JsonObject("draft" to JsonText(id), "title" to JsonText(d.first.title), "changed" to JsonNumber(d.second)) }),
+            "sounds" to JsonArray(sounds(reach).entries.sortedByDescending { it.value }.map { (d, at) -> JsonObject("draft" to JsonText(d.id), "title" to JsonText(d.title), "changed" to JsonNumber(at)) }),
             "projects" to JsonArray(app.montageDesk.projects.list().map { p -> JsonObject("project" to JsonText(p.id), "title" to JsonText(p.name), "changed" to JsonNumber(p.changed), "document" to JsonBool(false)) }),
         )
     }

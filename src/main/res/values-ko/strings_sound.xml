@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_piece_gone">그 조각은 더 이상 없습니다</string>
+    <string name="sound_span_short">구간이 너무 짧습니다</string>
+    <string name="sound_delete_all">오디오 전체를 삭제할 수는 없습니다</string>
+    <string name="sound_nothing_copied">복사한 것이 없습니다</string>
+    <string name="sound_too_many">조각이 이미 너무 많습니다</string>
+    <string name="sound_too_short">이 오디오는 너무 짧아서 자를 수 없습니다</string>
+    <string name="sound_no_wave">‘%1$s’ 파일을 끝까지 읽을 수 없습니다. 일부가 빠질 수 있습니다</string>
+    <string name="sound_suffix">자름</string>
+    <string name="sound_cut">오디오 자르기</string>
+    <string name="sound_wave">오디오 파형</string>
+    <string name="sound_overview">전체 오디오</string>
+    <string name="sound_zoom_in">파형 확대</string>
+    <string name="sound_zoom_out">파형 축소</string>
+    <string name="sound_reading">파형을 읽는 중입니다. 그동안 작업할 수 있습니다</string>
+    <string name="sound_hint">파형을 끌어 이동하고, 두 손가락으로 확대하고, 조각을 탭하여 선택하세요.</string>
+    <string name="sound_hint_piece">조각의 가장자리를 끌어 줄이거나 늘이세요.</string>
+    <string name="sound_keep_span">이 부분만 남기기</string>
+    <string name="sound_piece_of">조각 %1$d/%2$d</string>
+    <string name="sound_piece_source">‘%1$s’의 %2$s – %3$s</string>
+    <string name="sound_move_before">앞으로 이동</string>
+    <string name="sound_move_after">뒤로 이동</string>
+    <string name="sound_unfinished_title">이미 이 오디오를 자르고 있었습니다</string>
+    <string name="sound_unfinished_text">멈춘 곳부터 이어서 하거나, 원래 오디오에서 다시 시작할 수 있습니다.</string>
+    <string name="sound_restart">다시 시작</string>
+    <string name="sound_draft_kept">변경 사항은 남아 있습니다. 오디오를 다시 열면 이어서 할 수 있습니다</string>
+    <string name="sound_save_detail">길이 %1$s · 약 %2$s. 원본 오디오는 변경되지 않습니다.</string>
+    <string name="sound_wav_plain">WAV에는 제목, 커버, 챕터가 남지 않습니다.</string>
+    <string name="sound_chapters_kept">챕터는 새 위치로 옮겨져 유지됩니다.</string>
+    <string name="sound_chapters_elsewhere">챕터는 파일에 남지만, CasaDoc은 M4A에서만 챕터를 표시합니다.</string>
+    <string name="sound_cannot_play">이 오디오를 재생할 수 없습니다</string>
+    <string name="websound_back">15초 뒤로</string>
+    <string name="websound_on">15초 앞으로</string>
+    <string name="websound_second">1초 뒤로 또는 앞으로</string>
+    <string name="websound_timer_off">꺼짐</string>
+    <string name="websound_span_from">구간 시작</string>
+    <string name="websound_span_to">구간 끝</string>
+    <string name="websound_piece">조각 %1$d</string>
+    <string name="websound_pieces">조각</string>
+    <string name="websound_hint">파형을 클릭하면 그곳으로 이동하고 조각이 선택됩니다. 끌면 구간이 표시됩니다. 휠로 스크롤하고 Ctrl과 함께 확대합니다.</string>
+    <string name="websound_nothing_chosen">먼저 조각을 선택하거나 구간을 표시하세요</string>
+    <string name="websound_here">소리는 이 컴퓨터에서 나옵니다</string>
+    <string name="websound_draft">초안이 휴대전화에 저장됨</string>
+    <string name="websound_previous_chapter">이전 챕터</string>
+    <string name="websound_next_chapter">다음 챕터</string>
+</resources>

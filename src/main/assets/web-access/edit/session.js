@@ -33,6 +33,8 @@ export class Session {
   #what = null
   #chain = Promise.resolve()
   #queued = 0
+  /** L'ultimo stato di cui si è avuta notizia. */
+  #news = 0
   #next = null
   #pumping = false
   #refused = false
@@ -70,6 +72,7 @@ export class Session {
     this.id = r.id
     this.#hold(null)
     this.state = null
+    this.#news = 0
     this.#take(r)
     this.#listen(++this.#run)
     return 'ready'
@@ -91,7 +94,8 @@ export class Session {
     const s = this.state
     if (s?.draft) return { draft: s.draft }
     if (s?.project?.id) return { project: s.project.id }
-    return this.#what
+    // un audio che non si è ancora cambiato non ha una bozza
+    return s?.kind === 'audio' && s.at ? { at: s.at } : this.#what
   }
 
   /** «Chiedi il comando»: vero se è arrivato, e allora la sessione è già aperta. */
@@ -196,7 +200,10 @@ export class Session {
         this.#end()
         this.#hold({ by: about.taken, name: about.name })
       } else if (about.closed) this.#gone(t('edit_closed'))
-      else if (about.revision > (this.state?.revision ?? 0) && !this.#queued) this.refresh()
+      else if (about.revision) {
+        this.#news = about.revision
+        this.#behind()
+      }
     }
   }
 
@@ -233,6 +240,11 @@ export class Session {
     for (const text of s.said ?? []) this.#tell('said', text)
     if (!this.gesture) this.#tell('state', s)
     this.#working()
+  }
+
+  /** Rilegge se c'è uno stato più nuovo; coi comandi in coda si aspetta la loro risposta, che però può essere di prima. */
+  #behind() {
+    if (!this.#queued && this.#news > (this.state?.revision ?? 0)) this.refresh()
   }
 
   /** Rilegge lo stato; tante richieste insieme sono una sola. */
@@ -284,6 +296,7 @@ export class Session {
     const p = this.#chain.then(work).finally(() => {
       this.#queued--
       this.#working()
+      this.#behind()
     })
     this.#chain = p.catch(() => {})
     return p
