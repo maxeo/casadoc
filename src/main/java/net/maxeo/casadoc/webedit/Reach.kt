@@ -93,7 +93,7 @@ class Reach(private val app: CasadocApp, private val shelf: (String) -> Shelf) {
     internal fun live(w: SoundWork) = heard(w.origin, w.file, w.files)
     private fun heard(origin: PhotoPlace, file: File, files: Collection<File>) = at(origin) != null && files.all { it == file || has(it) }
 
-    private fun kept(i: DraftInfo) = (i.target == null || at(i.target) != null) && i.added.all { has(it.file) && same(it.file, it.mark) }
+    private fun kept(i: DraftInfo) = !i.unknown && (i.target == null || at(i.target) != null) && i.added.all { has(it.file) && same(it.file, it.mark) }
 
     private fun same(f: File, mark: String?) = mark != null && try {
         Drafts.mark(f) == mark

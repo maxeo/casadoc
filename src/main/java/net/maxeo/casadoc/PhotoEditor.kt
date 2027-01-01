@@ -818,9 +818,11 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost, Holder {
         val title = if (uri == shot) tr(R.string.photoedit_layer_photo) else model.describe(uri).first.substringBeforeLast('.')
         val own = uri.takeIf { it.scheme == "file" || it.authority == "${app.packageName}.files" }?.path?.let(::File)?.takeIf { it.isFile }
         if (own != null) {
-            session?.let { desk.taking(it.work, own) }
+            // quella appena scattata non viene da nessun file
+            if (uri != shot) session?.let { desk.taking(it.work, own) }
             return use(own, title)
         }
+        session?.let { desk.takingUnknown(it.work) }
         val copy = File(Retouching.folder().also { it.mkdirs() }, UUID.randomUUID().toString())
         try {
             (app.contentResolver.openInputStream(uri) ?: throw FileProblem(UiText(R.string.common_file_gone))).use { input -> copy.outputStream().use { input.copyTo(it, 1 shl 16) } }

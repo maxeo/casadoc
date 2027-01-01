@@ -19,8 +19,12 @@ import net.maxeo.casadoc.widget.Widgets
  * `Vault.start`, all'avvio, quando il resto dell'app non c'è ancora. Si può chiamare due volte, prima e dopo aver tolto gli originali.
  */
 class VaultTraces(private val app: CasadocApp) {
-    fun forget(files: List<File>) {
-        if (files.isEmpty()) return
+    fun forget(moving: List<File>) {
+        if (moving.isEmpty()) return
+        // le versioni di prima, nel Cestino, sono in chiaro come lui: se ne vanno anche loro, con quello che se ne ricorda
+        val old = ArrayList<File>()
+        attempt { moving.mapNotNull(::documentOf).distinct().flatMapTo(old, app.library::copiesOf) }
+        val files = moving + old.flatMap { home -> home.walkTopDown().filter { it.isFile } }
         // prima di tutto: quello che sta uscendo dal browser si ferma
         attempt { app.webOrNull?.forget(files) }
         // una traccia che non si riesce a togliere non ferma lo spostamento
@@ -47,6 +51,7 @@ class VaultTraces(private val app: CasadocApp) {
         attempt { Widgets.forget(app, paths) }
         // non si aspetta: qui si tiene ferma la libreria, e il thread principale può volerla
         app.scope.launch { attempt { app.forgetListening(paths) } }
+        for (home in old) attempt { app.library.deleteTrashed(home.name) }
     }
 
     /** Le copie già preparate per un'altra app: si buttano comunque al prossimo avvio. */
