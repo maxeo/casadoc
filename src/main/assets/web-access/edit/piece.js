@@ -2,7 +2,7 @@
 import { t, el, menu, say } from '/base.js'
 import { edit, run, live, limits } from './shell.js'
 import { chips, seg, slider, toggle, line, hint, part, small, act, number } from './controls.js'
-import { bench, project, plan, chosen, target, clock, seconds, timeIn, inside, file, whole, making, choose, trackName, passing } from './bench.js'
+import { bench, project, plan, chosen, target, applies, clock, seconds, timeIn, inside, file, whole, making, choose, trackName, passing } from './bench.js'
 import { fastest, longestPassage, laid, letter, clamp, elapsedAt, lengthOf, covers, hidden, B, FRAME, SECOND, SHORTEST, PASSAGE, LONGEST_STILL } from './montage.js'
 import { shapes, shaping, shapesPanel } from './zones.js'
 import { addSound, replace } from './more.js'
@@ -75,7 +75,7 @@ export function soundPanel() {
   if (x && !x.still && file(x.file).audio !== false) {
     const now = { gain: 0, ...x.sound }
     const go = more => bench.span ? run('sound', { from: w.from, to: w.to, ...more }) : run('piece-sound', { piece: x.id, ...more })
-    out.push(volume(now.gain, go), toggle('muted', t('mute'), t(x.speed < 0.5 || x.speed > 2 ? 'speed_sound' : 'mute_detail'), now.muted, muted => go({ muted })), ...better(now, go))
+    out.push(hint(applies(w ?? { from: x.at, to: x.until })), volume(now.gain, go), toggle('muted', t('mute'), t(x.speed < 0.5 || x.speed > 2 ? 'speed_sound' : 'mute_detail'), now.muted, muted => go({ muted })), ...better(now, go))
   } else out.push(hint(t('edit_no_sound')))
   out.push(el('hr'), line('add-music', 'Music', t('music'), t('music_detail'), e => addSound(e.currentTarget)), hint(t('edit_no_voice')))
   return out

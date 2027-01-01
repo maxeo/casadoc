@@ -4,7 +4,7 @@ import { run, live } from './shell.js'
 import { seg, part, hint, line, slider, colors, act } from './controls.js'
 import { icon } from './icons.js'
 import { KINDS, controls } from './adjust.js'
-import { bench, project, target, chosen, isPiece, timeIn } from './bench.js'
+import { bench, project, applies, target, chosen, isPiece, timeIn } from './bench.js'
 import { effectOver, paired, clamp, SECOND } from './montage.js'
 import { PRESETS, PICTURE, STYLES, MOODS, GRADES, groupOf, moodName, kindName, gradeName } from './names.js'
 import { thumb } from './thumbs.js'
@@ -74,7 +74,7 @@ export function effectsPanel() {
     bench.opened = kind
     return now(kind) ? bench.draw() : add(make())
   }
-  const out = [seg('fx-group', t('effects'), [['colors', t('fx_colors')], ['picture', t('fx_picture')], ['styles', t('fx_styles')]], group, g => {
+  const out = [hint(applies(w)), seg('fx-group', t('effects'), [['colors', t('fx_colors')], ['picture', t('fx_picture')], ['styles', t('fx_styles')]], group, g => {
     bench.group = g
     bench.opened = null
     bench.draw()

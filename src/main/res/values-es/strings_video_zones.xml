@@ -12,6 +12,9 @@
     <string name="zones_draw_free">En el vídeo, pasa el dedo alrededor de lo que quieres ocultar.</string>
     <string name="zones_center">Poner en el centro</string>
     <string name="zones_follow">Avanza poco a poco: cuando la zona ya no esté en su sitio, muévela. Entre una corrección y otra se mueve sola.</string>
+    <string name="zones_apply_all">Toda la zona</string>
+    <string name="zones_apply_here">Este punto</string>
+    <string name="zones_apply_hint">Lo que cambies vale para toda la zona. Para seguir algo que se mueve, avanza y elige «Este punto».</string>
     <string name="zones_outside">En este fotograma no está la zona.</string>
     <string name="zones_turn_left">Girar a la izquierda</string>
     <string name="zones_turn_right">Girar a la derecha</string>

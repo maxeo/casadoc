@@ -116,6 +116,18 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
     var redrawing by mutableStateOf(false)
         private set
 
+    private var spot by mutableStateOf<Boolean?>(null)
+
+    /** Se le modifiche valgono solo da questo punto, e non per tutta la zona. Una zona che ne segue già qualcosa si corregge punto per punto: spostarla tutta scoprirebbe il resto. */
+    var here: Boolean
+        get() = spot ?: ((current?.keys?.size ?: 0) > 1)
+        set(value) {
+            settle(commit = true)
+            spot = value
+        }
+
+    private fun HiddenZone.put(key: ZoneKey) = if (here) with(key) else moved(key)
+
     private var kind = ZoneKind.COVER
     private var moving: Job? = null
     private var warned = false
@@ -151,6 +163,7 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
             frame = first.second
             position = maxOf(0, frame - begin)
             chosen = null
+            spot = null
             redrawing = false
             preview.zoning = alone.id
             preview.keeping = keep
@@ -252,6 +265,7 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
 
     fun select(z: HiddenZone?) {
         settle(commit = true)
+        if (chosen != z?.id) spot = null
         chosen = z?.id
         redrawing = false
         if (!keeping) z?.let { kind = it.kind }
@@ -297,9 +311,12 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
         val again = current.takeIf { redrawing }
         stopDrawing()
         val key = ZoneKey(frame, center.x, center.y, points = points)
-        if (again != null) return change(again.with(key))
+        if (again != null) return change(again.put(key))
         val z = HiddenZone(if (keeping) Keep.ID else VideoProjects.newId(), c.start, c.end, kind, shape, points, listOf(key.copy(points = null)))
-        if (commit(if (keeping) listOf(z) else c.zones + z)) chosen = z.id
+        if (commit(if (keeping) listOf(z) else c.zones + z)) {
+            chosen = z.id
+            spot = null
+        }
     }
 
     /** Un passo del gesto: di quanto si sposta, si ingrandisce e gira, in gradi, intorno a [at]; tutto da 0 a 1 dell'immagine. */
@@ -314,7 +331,7 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
         val (px, py) = (now.x - pivot.x) * aspect to now.y - pivot.y
         val x = pivot.x + (px * cos(r) - py * sin(r)).toFloat() * k / aspect + dx
         val y = pivot.y + (px * sin(r) + py * cos(r)).toFloat() * k + dy
-        val next = z.with(ZoneKey(frame, x.coerceIn(HiddenZone.PLACE), y.coerceIn(HiddenZone.PLACE), scale, ((now.turn + turn) % 360 + 360) % 360))
+        val next = z.put(ZoneKey(frame, x.coerceIn(HiddenZone.PLACE), y.coerceIn(HiddenZone.PLACE), scale, ((now.turn + turn) % 360 + 360) % 360))
         draft = next
         val c = piece ?: return
         if (keeping) preview.attempt(c.id, Keep.of(next, soft)) else preview.attempt(c.id, c.zones.map { if (it.id == next.id) next else it })

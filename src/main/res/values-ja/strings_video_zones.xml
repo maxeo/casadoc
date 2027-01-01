@@ -12,6 +12,9 @@
     <string name="zones_draw_free">動画の上で、隠したいもののまわりを指でなぞってください。</string>
     <string name="zones_center">中央に置く</string>
     <string name="zones_follow">少しずつ進めて、範囲がずれたら動かしてください。修正と修正の間は自動で動きます。</string>
+    <string name="zones_apply_all">範囲全体</string>
+    <string name="zones_apply_here">この時点</string>
+    <string name="zones_apply_hint">変更は範囲全体に適用されます。動くものを追うには、先に進めて「この時点」を選んでください。</string>
     <string name="zones_outside">このフレームに範囲はありません。</string>
     <string name="zones_turn_left">左に回す</string>
     <string name="zones_turn_right">右に回す</string>

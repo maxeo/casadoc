@@ -12,6 +12,9 @@
     <string name="zones_draw_free">On the video, draw around what you want to hide.</string>
     <string name="zones_center">Put it in the middle</string>
     <string name="zones_follow">Move ahead a little at a time: when the area is no longer in the right place, move it. Between one correction and the next it moves by itself.</string>
+    <string name="zones_apply_all">Whole area</string>
+    <string name="zones_apply_here">This point</string>
+    <string name="zones_apply_hint">What you change applies to the whole area. To follow something that moves, move ahead and choose “This point”.</string>
     <string name="zones_outside">The area isn’t in this frame.</string>
     <string name="zones_turn_left">Turn left</string>
     <string name="zones_turn_right">Turn right</string>

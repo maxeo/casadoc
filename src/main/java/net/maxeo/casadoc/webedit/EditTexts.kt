@@ -180,7 +180,7 @@ private val VIDEO = listOf(
     "captions_add" to R.string.studio_captions_add, "captions_all" to R.string.studio_captions_all, "captions_detail" to R.string.studio_captions_detail,
     "captions_remove" to R.string.studio_captions_remove, "clean" to R.string.studio_clean, "clean_detail" to R.string.studio_clean_detail, "db" to R.string.studio_db,
     "duration" to R.string.studio_duration, "edit_add_pieces" to R.string.webedit_video_add_pieces, "edit_add_pieces_detail" to R.string.webedit_video_add_pieces_detail,
-    "edit_all" to R.string.studio_zoom_whole_short, "edit_alt" to R.string.webedit_video_alt, "edit_drag_hint" to R.string.move_drag_hint, "edit_no_room" to R.string.over_no_room, "edit_no_room_sound" to R.string.over_no_room_sound, "edit_alt_key" to R.string.webedit_video_alt_key, "edit_cannot_play" to R.string.webedit_video_cannot_play, "edit_choose_piece" to R.string.webedit_video_choose,
+    "edit_applies" to R.string.studio_applies, "edit_all" to R.string.studio_zoom_whole_short, "edit_alt" to R.string.webedit_video_alt, "edit_drag_hint" to R.string.move_drag_hint, "edit_no_room" to R.string.over_no_room, "edit_no_room_sound" to R.string.over_no_room_sound, "edit_alt_key" to R.string.webedit_video_alt_key, "edit_cannot_play" to R.string.webedit_video_cannot_play, "edit_choose_piece" to R.string.webedit_video_choose,
     "edit_copied" to R.string.webedit_video_copied, "edit_earlier" to R.string.webedit_video_earlier, "edit_edges" to R.string.webedit_video_edges,
     "edit_export_hidden" to R.string.webedit_video_export_hidden, "edit_export_muted" to R.string.webedit_video_export_muted,
     "edit_export_where" to R.string.webedit_video_export_where, "edit_fixes" to R.string.webedit_video_fixes, "edit_frame_back" to R.string.webedit_video_frame_back,
@@ -258,6 +258,6 @@ private val VIDEO = listOf(
     "zones_key_before" to R.string.zones_key_before, "zones_key_remove" to R.string.zones_key_remove, "zones_most" to R.string.zones_most,
     "zones_outside" to R.string.zones_outside, "zones_oval" to R.string.zones_oval, "zones_rectangle" to R.string.zones_rectangle,
     "zones_redraw" to R.string.zones_redraw, "zones_remove" to R.string.zones_remove, "zones_small" to R.string.zones_small, "zones_span" to R.string.zones_span,
-    "zones_span_empty" to R.string.zones_span_empty, "zones_span_whole" to R.string.zones_span_whole, "zones_title" to R.string.zones_title,
+    "zones_apply_all" to R.string.zones_apply_all, "zones_apply_here" to R.string.zones_apply_here, "zones_apply_hint" to R.string.zones_apply_hint, "zones_span_empty" to R.string.zones_span_empty, "zones_span_whole" to R.string.zones_span_whole, "zones_title" to R.string.zones_title,
     "zones_title_detail" to R.string.zones_title_detail, "zones_turn_right" to R.string.zones_turn_right,
 )
