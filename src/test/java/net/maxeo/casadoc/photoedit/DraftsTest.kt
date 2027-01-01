@@ -36,7 +36,7 @@ class DraftsTest {
     @Test fun theOriginalIsKnownByItsContent() {
         val f = temp.newFile("mare.jpg").apply { writeBytes(ByteArray(100) { 1 }); setLastModified(1_000_000) }
         val (stamp, mark) = Drafts.stamp(f) to Drafts.mark(f)
-        val info = DraftInfo("Mare", origin.copy(clip = null), changed = true, mark = mark, added = listOf(Added(f, mark)))
+        val info = DraftInfo("Mare", origin.copy(clip = null), changed = true, mark = mark, added = listOf(Added(f, mark)), unknown = true)
         drafts.save("x", project, info)
         assertEquals(info, drafts.load("x")!!.second)
         f.writeBytes(ByteArray(100) { 2 })
