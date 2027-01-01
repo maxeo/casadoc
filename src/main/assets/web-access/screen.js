@@ -9,6 +9,15 @@ const REST = '\u200b'
 const AWAY = 60000
 
 let now = null
+// un passo indietro fatto da qui, che non è di chi usa la pagina
+let skip = false
+// sulla finestra chi ascolta per primo sente per primo: page.js si mette dopo, e non deve sentire quello che è dell'app
+addEventListener('popstate', e => {
+  if (!now && !skip) return
+  e.stopImmediatePropagation()
+  if (skip) skip = false
+  else now.back()
+})
 
 const style = new Promise((done, failed) => document.head.append(el('link', { rel: 'stylesheet', href: '/screen.css', onload: done, onerror: failed })))
 style.catch(() => {})
@@ -60,7 +69,9 @@ async function open() {
   let asked = { w: 0, h: 0 }
   let covered = 0
 
-  const mine = now = { close }
+  const mine = now = { close, back: backed }
+  // ricaricando la pagina il segno resta, ma «indietro» non troverebbe il passo fatto per l'app
+  if (history.state?.app) history.replaceState({ ...history.state, app: false }, '')
   // la pagina intanto non si vede e non ascolta i tasti
   $('site').hidden = true
   document.body.append(root)
@@ -80,7 +91,6 @@ async function open() {
     shut()
     removeEventListener('resize', turned)
     visualViewport?.removeEventListener('resize', turned)
-    removeEventListener('popstate', backed, true)
     document.removeEventListener('visibilitychange', looked)
     removeEventListener('pagehide', gone)
     removeEventListener('pageshow', returned)
@@ -92,8 +102,7 @@ async function open() {
     // gli elenchi si misurano mentre si vedono
     dispatchEvent(new Event('resize'))
     if (history.state?.app) {
-      const skip = e => e.stopImmediatePropagation()
-      addEventListener('popstate', skip, { capture: true, once: true })
+      skip = true
       history.back()
     }
   }
@@ -349,14 +358,12 @@ async function open() {
     send([{ t: 'wheel', ...place(e), dx: -e.deltaX / 100, dy: -e.deltaY / 100 }])
   }, { passive: false })
 
-  function backed(e) {
-    e.stopImmediatePropagation()
+  function backed() {
     history.pushState({ ...history.state, app: true }, '')
     if ($('ask').open) return $('ask').close()
     if (!$('menu').hidden) return shut()
     stop ? send([{ t: 'back' }]) : close()
   }
-  addEventListener('popstate', backed, true)
 
   // ---------------------------------------------------------------- scrivere
 
