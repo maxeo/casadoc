@@ -609,6 +609,8 @@ const tests = {
     await same(async () => {
       await drag('[data-k="bit:sopra"]', 2 * scale, 0, { end: false });
       assert.match(await page.locator(".land").first().innerText(), /0:0[23]/);
+      const [land, row] = [await page.locator(".land").first().boundingBox(), await page.locator('[data-k="bit:sopra"]').locator("xpath=..").boundingBox()];
+      assert.ok(land.y >= row.y && land.y + land.height <= row.y + row.height + 1, JSON.stringify([land, row]));
       await page.keyboard.press("Escape");
     });
     // la traccia sotto è piena: lo si vede, si dice perché, e non succede niente

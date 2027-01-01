@@ -486,7 +486,7 @@ export class Strip {
     const place = Math.round(d.x.kind === 'clip' && track === 0 ? Math.max(0, time) : to)
     const land = landing(edit.state.project, d.x, track, place)
     const still = d.x.track === track && land && (track === 0 && !sound ? land.from === d.x.at || land.from === d.x.until : land.from === d.x.at)
-    const where = { top: row.offsetTop + this.lanes.offsetTop + 4, tall: row.row.tall }
+    const where = { top: row.getBoundingClientRect().top - this.sheet.getBoundingClientRect().top + 4, tall: row.row.tall }
     this.#ghost = still ? null : !land ? { from: place, to: place + d.x.length, why: sound ? t('edit_no_room_sound', track) : t('edit_no_room', letter(track)), ...where } : { ...land, ...where, go: () => sound ? run('move-sound', { sound: d.x.id, track, at: place }) : run('move', { piece: d.x.id, track, at: place }) }
     this.#paint()
   }
