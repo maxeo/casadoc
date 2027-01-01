@@ -410,6 +410,43 @@ class SoundCutDeviceTest {
         }
     }
 
+    // ---------------------------------------------------------------- un'ora con due tracce
+
+    /** Un'ora di voce a velocità e volume cambiati, con sotto tre minuti di musica che si ripetono: si salva, e la memoria resta ferma. */
+    @Test fun anHourWithTwoTracks() {
+        val rate = 44_100
+        val (f, music) = File(folder, "un'ora.m4a") to write("musica.mp3", rustle(rate, 2, 180))
+        SoundSink.open(f, Target.M4A, rate, 1, 96).use { to ->
+            val b = speech(rate).all
+            repeat(72) { to.write(b, b.size) }
+            to.finish()
+        }
+        val w = open(f)
+        main {
+            w.measured(f, desk.maps.known(f)!!.length)
+            w.run(SoundCommands.filters(SoundCommands.LEVEL of true))
+            w.run(SoundCommands.speed(SoundCommands.SPEED of 1.1f))
+        }
+        val p = w.project.copy(bed = SoundBed(music, desk.maps.of(music) {}.length, repeat = true))
+        fun memory(): Pair<Long, Long> {
+            Runtime.getRuntime().gc()
+            return (Debug.getNativeHeapAllocatedSize() shr 20) to (Runtime.getRuntime().run { totalMemory() - freeMemory() } shr 20)
+        }
+        val seen = ArrayList<Pair<Long, Long>>()
+        var last = 0L
+        val since = System.nanoTime()
+        val out = File(folder, "un'ora esce.m4a")
+        SoundExport.write(app, out, p, SaveFormat.M4A, SoundTags(), { FileSource(app, it, desk.maps.known(it), exact = true) }, "", Progress { done, _, _ -> if (done >= last + 100) { last = done; seen += memory() } })
+        log("un'ora con due tracce: salvata in ${(System.nanoTime() - since) / 1_000_000_000} s, ${out.length() shr 20} MB; memoria nativa e Java ogni decimo: $seen MB")
+        assertEquals(p.length / 1e6, desk.maps.of(out) {}.length / 1e6, .1)
+        assertTrue("$seen", seen.size >= 8 && seen.drop(1).run { maxOf { it.first } - minOf { it.first } < 40 && maxOf { it.second } - minOf { it.second } < 40 })
+        // da metà in poi si comincia ad ascoltare subito
+        val stream = SoundStream(desk.mix(p, exact = false))
+        val from = System.nanoTime()
+        ByteArrayOutputStream().also { stream.write(44 + 1_500L * rate * 4, rate * 4L, it) }
+        log("un'ora con due tracce: un secondo d'ascolto da 25:00 in ${(System.nanoTime() - from) / 1_000_000} ms")
+    }
+
     // ---------------------------------------------------------------- due ore
 
     /** Due ore di parlato: si legge, si ascolta vicino alla fine, si taglia e si salva. */

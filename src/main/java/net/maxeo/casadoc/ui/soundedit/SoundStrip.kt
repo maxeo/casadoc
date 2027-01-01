@@ -208,6 +208,11 @@ internal fun SoundStrip(s: SoundSession, maps: (File) -> SoundMap?, tall: Int, p
             drawRoundRect(if (piece.id == s.selected) colors.primaryContainer else colors.surfaceContainerHighest, Offset(a + gap, top), Size(maxOf(b - a - gap * 2, 1f), room), round)
         }
         clipRect(top = top) { wave(p, maps, top + 6.dp.toPx(), room - 12.dp.toPx(), ::x) { if (it.id == s.selected) colors.onPrimaryContainer else colors.primary } }
+        // quello che si sente sotto è una riga in fondo
+        p.bed?.takeIf { it.at < p.length }?.let { bed ->
+            val (a, b) = x(bed.at) to x(if (bed.repeat) p.length else minOf(p.length, bed.at + bed.total - bed.skip))
+            drawRoundRect(colors.tertiary, Offset(a, size.height - 5.dp.toPx()), Size(maxOf(b - a, 1f), 4.dp.toPx()), CornerRadius(2.dp.toPx()))
+        }
         for (r in pauses) {
             val (a, b) = x(r.first) to x(r.last)
             if (b < 0 || a > size.width) continue

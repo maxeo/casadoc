@@ -49,8 +49,14 @@ object SoundCommands : Commands<SoundWork>() {
     val FLOOR = Field.number("floor", SoundPauses.FLOOR)
     val LEAST = Field.time("least", SoundPauses.LEAST)
 
+    val SKIP = Field.time("skip").maybe()
+    val LOUD = GAIN.maybe()
+    val REPEAT = Field.flag("repeat").maybe()
+    val DUCK = Field.flag("duck").maybe()
+
     /** I nomi dei file li sa chi ospita la sessione. */
     val FILES = Field.ids("files", 100, Field.PLACE)
+    val MUSIC = Field.ids("files", 1, Field.PLACE)
 
     private fun no(text: Int): Nothing = throw FileProblem(UiText(text))
     private fun SoundWork.piece(id: String) = project.find(id) ?: no(R.string.sound_piece_gone)
@@ -121,7 +127,7 @@ object SoundCommands : Commands<SoundWork>() {
     /** Toglie tutte le pause lunghe. */
     val pauses: Command<SoundWork> = command("pauses", WHERE, FLOOR, LEAST) { v, _ ->
         v.maybe(WHERE)?.let { piece(it) }
-        if (project.files.any { host.media.map(it) == null }) no(R.string.sound_pauses_wait)
+        if (!SoundPauses.ready(project, host.media::map)) no(R.string.sound_pauses_wait)
         val next = SoundEdits.cutAll(project, SoundPauses.find(project, host.media::map, v[FLOOR], v[LEAST], v.maybe(WHERE)))
         if (next == project) no(R.string.sound_pauses_none)
         if (next.pieces.size > SoundEdits.MOST) no(R.string.sound_too_many)
@@ -130,6 +136,19 @@ object SoundCommands : Commands<SoundWork>() {
 
     /** Altri file, a [AT] o in fondo. */
     val add: Command<SoundWork> = command("add", FILES, PLACE) { v, _ -> add(v[FILES], v.maybe(PLACE)) }
+
+    /** Il sottofondo: un file solo, che prende il posto di quello che c'era. */
+    val bed: Command<SoundWork> = command("bed", MUSIC) { v, _ -> lay(v[MUSIC].singleOrNull() ?: no(R.string.common_file_gone)) }
+    val bedSet: Command<SoundWork> = command("bed-set", PLACE, SKIP, LOUD, FADE_IN, FADE_OUT, REPEAT, DUCK, live = true) { v, live ->
+        if (project.bed == null) no(R.string.sound_bed_gone)
+        change(live) { p ->
+            p.copy(bed = p.bed?.let {
+                it.copy(at = (v.maybe(PLACE) ?: it.at).coerceIn(0, p.length), skip = (v.maybe(SKIP) ?: it.skip).coerceIn(0, it.total - SoundEdits.SHORTEST), gain = v.maybe(LOUD) ?: it.gain, fadeIn = v.maybe(FADE_IN) ?: it.fadeIn,
+                    fadeOut = v.maybe(FADE_OUT) ?: it.fadeOut, repeat = v.maybe(REPEAT) ?: it.repeat, duck = v.maybe(DUCK) ?: it.duck)
+            })
+        }
+    }
+    val bedRemove: Command<SoundWork> = command("bed-remove") { _, _ -> change { it.copy(bed = null) } }
 
     /** Come si chiama un file dell'audio verso il browser: il percorso non esce dal telefono. */
     fun tag(file: File) = net.maxeo.casadoc.studio.VideoCommands.tag(file)

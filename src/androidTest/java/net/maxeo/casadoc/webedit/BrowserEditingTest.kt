@@ -432,6 +432,12 @@ class BrowserEditingTest : BrowserTest() {
         // tutto l'audio: velocità, toni, volume, un silenzio
         val more = listOf("""{"do":"speed","speed":1.25}""", """{"do":"tone","bass":4,"treble":-6}""", """{"do":"filters","level":true}""", """{"do":"fades","in":500000,"out":1500000}""", """{"do":"silence","at":3000000,"length":2000000}""")
         assertEquals(18_800_000L, more.map { p.act(id, it) }.last().number("length"))
+        // e un sottofondo, che sul telefono ha un altro nome
+        val music = sound("prova fondo.wav", 7)
+        p.act(id, """{"do":"bed","files":[${Json.compact(JsonText(p.at("prova fondo.wav")))}]}""")
+        until("il sottofondo") { app.soundDesk.maps.known(music) != null }
+        val set = """{"do":"bed-set","at":1000000,"gain":-8,"repeat":true,"duck":true,"out":2000000}"""
+        assertEquals("prova fondo.wav", p.act(id, set).let { x -> ((x["files"] as JsonObject)[((x["project"] as JsonObject)["bed"] as JsonObject)["file"].text!!] as JsonObject)["name"].text })
         assertEquals("nessuna pausa", "false 0", (Json.parse(String(p.get("/api/edit/pauses", "id" to id, "floor" to "-50", "least" to "1000000").second)) as JsonObject).let { "${it.yes("reading")} ${(it["spans"] as JsonArray).items.size}" })
         assertEquals(409, p.send("/api/edit/do", """{"id":"$id","orders":[{"do":"pauses","floor":-50,"least":1000000}]}""").first)
         // l'originale è di un browser solo, e il telefono lo sa
@@ -463,6 +469,11 @@ class BrowserEditingTest : BrowserTest() {
             run("""{"do":"copy","from":1000000,"to":2000000}""")
             run("""{"do":"paste","at":12000000}""")
             more.forEach(::run)
+            run("""{"do":"bed","files":[${Json.compact(JsonText(music.path))}]}""")
+        }
+        until("il sottofondo nell'app") { model.soundEditor.session!!.run { project.bed != null && reading == null } }
+        main {
+            assertTrue(model.soundEditor.session!!.run(SoundCommands.read(Json.parse(set))))
             model.soundEditor.save(net.maxeo.casadoc.video.SaveFormat.WAV, "prova dall'app")
         }
         val here = File(folder, "prova dall'app.wav")

@@ -56,6 +56,7 @@ import net.maxeo.casadoc.soundedit.SoundCommands.FLOOR
 import net.maxeo.casadoc.soundedit.SoundCommands.FROM
 import net.maxeo.casadoc.soundedit.SoundCommands.LEAST
 import net.maxeo.casadoc.soundedit.SoundCommands.LENGTH
+import net.maxeo.casadoc.soundedit.SoundCommands.MUSIC
 import net.maxeo.casadoc.soundedit.SoundCommands.PIECES
 import net.maxeo.casadoc.soundedit.SoundCommands.PLACE
 import net.maxeo.casadoc.soundedit.SoundCommands.TO
@@ -76,6 +77,7 @@ import net.maxeo.casadoc.ui.files.PickFiles
 import net.maxeo.casadoc.ui.files.PickRequest
 import net.maxeo.casadoc.ui.retouch.CutIcon
 import net.maxeo.casadoc.ui.retouch.RetouchTop
+import net.maxeo.casadoc.ui.rememberMicrophone
 import net.maxeo.casadoc.ui.retouch.SavingDialog
 import net.maxeo.casadoc.ui.studio.LocalToolWidth
 import net.maxeo.casadoc.ui.studio.NextIcon
@@ -102,7 +104,7 @@ internal fun SoundScreens(model: AppViewModel) {
     )
 }
 
-private enum class SoundSheet { PIECE, WHOLE, SILENCE, SAVE }
+private enum class SoundSheet { PIECE, WHOLE, SILENCE, BED, SAVE }
 
 @Composable
 private fun SoundEditorScreen(model: AppViewModel, s: SoundSession) = CasadocTheme(dark = true) {
@@ -128,7 +130,7 @@ private fun SoundEditorScreen(model: AppViewModel, s: SoundSession) = CasadocThe
     LaunchedEffect(s.project) { if (preview.playing) if (s.work.moving) preview.pause() else preview.play(s.project, s.position) }
     // finché un file non è letto tutto qualche regolazione non si sente ancora
     LaunchedEffect(s.reading == null) {
-        if (s.reading != null || s.project.pieces.none { it.level || it.speed != 1f }) return@LaunchedEffect
+        if (s.reading != null || s.project.studied.isEmpty()) return@LaunchedEffect
         preview.forget()
         if (preview.playing) preview.play(s.project, s.position)
     }
@@ -151,13 +153,22 @@ private fun SoundEditorScreen(model: AppViewModel, s: SoundSession) = CasadocThe
         if (on) preview.play(s.project, s.position)
     }
 
+    var under by rememberSaveable { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val files = result.data?.takeIf { result.resultCode == android.app.Activity.RESULT_OK }?.let(PickFiles::read).orEmpty().mapNotNull { it.path }
-        if (files.isNotEmpty() && s.run(SoundCommands.add(FILES of files, PLACE of s.position))) s.clear()
+        if (files.isNotEmpty() && under) s.run(SoundCommands.bed(MUSIC of files.take(1)))
+        else if (files.isNotEmpty() && s.run(SoundCommands.add(FILES of files, PLACE of s.position))) s.clear()
     }
-    fun pick() {
+    /** Altri pezzi, o quello che va [below] a tutto. */
+    fun pick(below: Boolean) {
         preview.pause()
-        picker.launch(PickRequest(PickKind.FILES, true, tool = Tool.AUDIO).into(Intent(context, FilePickerActivity::class.java)))
+        under = below
+        picker.launch(PickRequest(PickKind.FILES, !below, tool = Tool.AUDIO).into(Intent(context, FilePickerActivity::class.java)))
+    }
+
+    val microphone = rememberMicrophone(model) {
+        preview.pause()
+        editor.record()
     }
 
     TopBackHandler(model) {
@@ -169,7 +180,7 @@ private fun SoundEditorScreen(model: AppViewModel, s: SoundSession) = CasadocThe
     }
 
     val found = if (!pauses.open) emptyList() else remember(s.project, s.selected, s.reading == null, pauses.floor, pauses.least) {
-        if (s.project.files.any { desk.map(it) == null }) null else SoundPauses.find(s.project, desk::map, pauses.floor, pauses.least, s.selected)
+        if (!SoundPauses.ready(s.project, desk::map)) null else SoundPauses.find(s.project, desk::map, pauses.floor, pauses.least, s.selected)
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -218,7 +229,8 @@ private fun SoundEditorScreen(model: AppViewModel, s: SoundSession) = CasadocThe
                     s.clear()
                     model.say(UiText(R.string.sound_pauses_done, found.orEmpty().size.toString()))
                 }
-            } else Tools(s, model::say, ::seek, ::pick, { pauses.open = true }) {
+            } else Tools(s, model::say, ::seek, { pick(false) }, { pauses.open = true }, microphone) {
+                if (it == SoundSheet.BED && s.project.bed == null) return@Tools pick(true)
                 if (it != SoundSheet.PIECE) preview.pause()
                 sheet = it
             }
@@ -231,6 +243,7 @@ private fun SoundEditorScreen(model: AppViewModel, s: SoundSession) = CasadocThe
             sheet = null
             if (s.run(SoundCommands.silence(AT of s.position, LENGTH of length))) s.clear()
         }
+        SoundSheet.BED -> s.project.bed?.let { BedSheet(s, it) { sheet = null } } ?: LaunchedEffect(Unit) { sheet = null }
         SoundSheet.SAVE -> SaveSoundSheet(s, desk, { sheet = null }) { format, name ->
             sheet = null
             scope.launch { editor.save(format, name) }
@@ -242,7 +255,7 @@ private fun SoundEditorScreen(model: AppViewModel, s: SoundSession) = CasadocThe
 
 /** I comandi in basso: quelli di sempre, del tratto segnato, o del pezzo scelto. */
 @Composable
-private fun Tools(s: SoundSession, say: (UiText) -> Unit, seek: (Long) -> Unit, pick: () -> Unit, pauses: () -> Unit, open: (SoundSheet) -> Unit) = Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+private fun Tools(s: SoundSession, say: (UiText) -> Unit, seek: (Long) -> Unit, pick: () -> Unit, pauses: () -> Unit, record: () -> Unit, open: (SoundSheet) -> Unit) = Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
     val piece = s.project.find(s.selected.orEmpty())
     val span = s.span
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -304,6 +317,8 @@ private fun Tools(s: SoundSession, say: (UiText) -> Unit, seek: (Long) -> Unit, 
                     ToolButton(Icons.Edit, stringResource(R.string.sound_overview)) { open(SoundSheet.WHOLE) }
                     ToolButton(CutIcon, stringResource(R.string.sound_pauses), onClick = pauses)
                     ToolButton(Icons.Timer, stringResource(R.string.sound_quiet_add)) { open(SoundSheet.SILENCE) }
+                    ToolButton(Icons.Music, stringResource(R.string.sound_bed)) { open(SoundSheet.BED) }
+                    ToolButton(Icons.Mic, stringResource(R.string.sound_record_now), onClick = record)
                 }
             }
         }

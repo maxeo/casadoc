@@ -2,10 +2,16 @@ package net.maxeo.casadoc.soundedit
 
 import net.maxeo.casadoc.convert.media.Resampler
 import net.maxeo.casadoc.video.sound.Biquad
+import net.maxeo.casadoc.video.sound.DuckCurve
+import net.maxeo.casadoc.video.sound.Ducking
 import net.maxeo.casadoc.video.sound.Limiter
 import net.maxeo.casadoc.video.sound.NoiseReducer
 import net.maxeo.casadoc.video.sound.VoiceFilter
 import java.io.File
+import java.io.IOException
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -26,10 +32,12 @@ interface SoundSource {
  * leggono come uno solo, così dividere non cambia niente; nelle altre giunte il pezzo che finisce va avanti ancora [JOIN] sfumando sotto quello che comincia, che
  * resta al suo posto: senza, si sentirebbe un clic.
  */
-class SoundMix(private val project: SoundProject, sources: (File) -> SoundSource) {
-    private val open = project.files.associateWith(sources)
-    val rate = open.values.maxOf { it.rate }
-    val channels = open.values.maxOf { it.channels }
+class SoundMix private constructor(private val project: SoundProject, private val open: Map<File, SoundSource>, val rate: Int, val channels: Int) {
+    private constructor(p: SoundProject, open: Map<File, SoundSource>) : this(p, open, open.values.maxOf { it.rate }, open.values.maxOf { it.channels })
+    constructor(project: SoundProject, sources: (File) -> SoundSource) : this(project, project.files.associateWith(sources))
+
+    // quello che sta sotto è un audio anche lui, alla stessa frequenza
+    private val music = project.bed?.let { b -> b.track(project.length)?.let { SoundMix(it, if (b.repeat && b.total <= Held.MOST) open + (b.file to Held(open.getValue(b.file))) else open, rate, channels) } }
 
     /** Quanti fotogrammi in tutto. */
     val frames = at(project.length)
@@ -70,6 +78,123 @@ class SoundMix(private val project: SoundProject, sources: (File) -> SoundSource
     /** I fotogrammi da [from] a [to]. [out] riceve i campioni, coi canali intercalati, e quanti sono; può lanciare per smettere. */
     fun write(from: Long = 0, to: Long = frames, out: (ShortArray, Int) -> Unit) {
         if (from >= to) return
+        val bed = music ?: return pieces(from, to, out)
+        // chi tiene il suono sotto il massimo deve aver già sentito un po' di quello che c'è prima
+        var at = maxOf(0, from - rate / 5)
+        val limiter = Limiter(rate, channels)
+        var sum = FloatArray(0)
+        BedReader(bed, at, to).use { below ->
+            pieces(at, to) { b, count ->
+                if (sum.size < count) sum = FloatArray(count)
+                val under = below.take(count)
+                for (i in 0 until count / channels) {
+                    val level = ducking.gainAt((at + i) * 1_000_000 / rate) / 32768f
+                    for (c in i * channels until (i + 1) * channels) sum[c] = b[c] / 32768f + under[c] * level
+                }
+                limiter.process(sum, 0, count / channels)
+                for (i in 0 until count) b[i] = Math.round(sum[i] * 32768f).coerceIn(-32768, 32767).toShort()
+                val skip = (from - at).coerceIn(0, count.toLong() / channels).toInt() * channels
+                at += count / channels
+                if (skip > 0) System.arraycopy(b, skip, b, 0, count - skip)
+                if (count > skip) out(b, count - skip)
+            }
+        }
+    }
+
+    /** Quanto si abbassa il sottofondo: dove nei file dei pezzi c'è una voce. Di quelli non ancora letti non si sa. */
+    private val ducking by lazy {
+        if (project.bed?.duck != true) return@lazy DuckCurve.NONE
+        val step = SoundLevels.STEP
+        val maps = open.mapValues { it.value.map }
+        var k = 0
+        Ducking.curve(FloatArray(((project.length + step - 1) / step).toInt()) { n ->
+            val t = n * step + step / 2
+            while (k < project.pieces.lastIndex && t >= project.starts[k + 1]) k++
+            val p = project.pieces[k]
+            maps[p.file]?.voice?.getOrNull(((p.start + p.source(t - project.starts[k])) / step).toInt())?.let { SoundLevels.db(it) + p.gain } ?: SoundLevels.LOW
+        })
+    }
+
+    /** Un suono breve che si ripete tante volte: si legge una volta sola. */
+    private class Held(private val from: SoundSource) : SoundSource by from {
+        private val all by lazy {
+            var (b, n) = ShortArray((MOST / 1_000_000 * from.rate * from.channels).toInt()) to 0
+            from.read(0) { x, count ->
+                if (n + count > b.size) b = b.copyOf(n + count + b.size / 4)
+                System.arraycopy(x, 0, b, n, count)
+                n += count
+                true
+            }
+            b.copyOf(n)
+        }
+
+        override fun read(from: Long, take: (ShortArray, Int) -> Boolean) {
+            for (at in from * channels until all.size step 8192) all.copyOfRange(at.toInt(), minOf(at + 8192, all.size.toLong()).toInt()).let { if (!take(it, it.size)) return }
+        }
+
+        companion object {
+            /** In microsecondi. */
+            const val MOST = 30_000_000L
+        }
+    }
+
+    /** Il suono di [mix] da [from] a [to], preparato da un altro thread mentre qui si fa il resto: così i due si leggono insieme, ognuno una volta sola. */
+    private class BedReader(mix: SoundMix, from: Long, to: Long) : AutoCloseable {
+        private val ready = ArrayBlockingQueue<ShortArray>(8)
+        private var now = ShortArray(0)
+        private var at = 0
+        private var given = ShortArray(0)
+
+        @Volatile private var closed = false
+        @Volatile private var broken: Throwable? = null
+        private val worker = thread(name = "sound-bed") {
+            try {
+                mix.pieces(from, to) { b, count ->
+                    val part = b.copyOf(count)
+                    while (!ready.offer(part, 100, TimeUnit.MILLISECONDS)) if (closed) throw IOException("chiuso")
+                }
+            } catch (e: Throwable) {
+                if (!closed) broken = e
+            }
+        }
+
+        /** I prossimi [count] campioni. */
+        fun take(count: Int): ShortArray {
+            if (given.size < count) given = ShortArray(count)
+            var done = 0
+            while (done < count) {
+                if (at == now.size) {
+                    val next = ready.poll(50, TimeUnit.MILLISECONDS)
+                    if (next == null) {
+                        broken?.let { throw IOException(it) }
+                        if (!worker.isAlive && ready.isEmpty()) throw IOException("sottofondo interrotto")
+                        continue
+                    }
+                    now = next
+                    at = 0
+                }
+                val n = minOf(count - done, now.size - at)
+                System.arraycopy(now, at, given, done, n)
+                at += n
+                done += n
+            }
+            return given
+        }
+
+        override fun close() {
+            closed = true
+            ready.clear()
+            // dopo di lui ne può cominciare un altro sullo stesso file
+            try {
+                worker.join(500)
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+        }
+    }
+
+    /** I pezzi, senza quello che ci sta sotto. */
+    private fun pieces(from: Long, to: Long, out: (ShortArray, Int) -> Unit) {
         var k = stretches.indexOfLast { it.first <= from && it.count > 0 }.coerceAtLeast(0)
         // si comincia dentro una giunta: di quello prima serve solo la coda
         var under = if (k > 0 && from - stretches[k].first < tail(k - 1)) ShortArray(tail(k - 1) * channels).also { t ->

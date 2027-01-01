@@ -25,4 +25,6 @@ internal val AUDIO = listOf(
     "duration" to R.string.studio_duration, "quiet" to R.string.sound_quiet, "quiet_add" to R.string.sound_quiet_add, "pauses" to R.string.sound_pauses, "pauses_hint" to R.string.sound_pauses_hint,
     "pauses_floor" to R.string.sound_pauses_floor, "pauses_least" to R.string.sound_pauses_least, "pauses_found" to R.string.sound_pauses_found, "pauses_none" to R.string.sound_pauses_none,
     "pauses_wait" to R.string.sound_pauses_wait, "pauses_done" to R.string.sound_pauses_done,
+    "bed" to R.string.sound_bed, "bed_add" to R.string.sound_bed_add, "bed_detail" to R.string.sound_bed_detail, "bed_starts" to R.string.sound_bed_starts, "bed_skip" to R.string.sound_bed_skip,
+    "bed_repeat" to R.string.sound_bed_repeat, "bed_remove" to R.string.sound_bed_remove, "bed_duck" to R.string.studio_music_duck, "bed_from_start" to R.string.studio_music_from_start, "bed_from_here" to R.string.studio_music_from_here,
 )

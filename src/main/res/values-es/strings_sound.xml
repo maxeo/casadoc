@@ -72,4 +72,12 @@
     <string name="sound_pauses_none">Ninguna pausa es tan larga</string>
     <string name="sound_pauses_wait">Espera: todavía se está leyendo la onda</string>
     <string name="sound_pauses_done">Pausas quitadas: %1$s</string>
+    <string name="sound_bed">Fondo</string>
+    <string name="sound_bed_add">Añadir un fondo</string>
+    <string name="sound_bed_detail">Música u otro sonido, debajo de todo lo demás</string>
+    <string name="sound_bed_starts">«%1$s», empieza en %2$s</string>
+    <string name="sound_bed_skip">Saltar el principio</string>
+    <string name="sound_bed_repeat">Repetir hasta el final</string>
+    <string name="sound_bed_remove">Quitar el fondo</string>
+    <string name="sound_bed_gone">El fondo ya no está</string>
 </resources>

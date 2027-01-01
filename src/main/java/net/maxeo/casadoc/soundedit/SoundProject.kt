@@ -50,10 +50,47 @@ data class SoundPiece(
     }
 }
 
-/** Un audio che si sta tagliando: i suoi pezzi, uno dopo l'altro. */
-data class SoundProject(val pieces: List<SoundPiece>) {
+/**
+ * Quello che si sente sotto a tutto il resto: [file], che dura [total], comincia a [at] saltandone i primi [skip], e finisce dove finisce l'audio. I tempi sono in
+ * microsecondi.
+ */
+data class SoundBed(
+    val file: File, val total: Long, val at: Long = 0, val skip: Long = 0,
+    /** In decibel. */
+    val gain: Float = -10f,
+    val fadeIn: Long = 0, val fadeOut: Long = 0,
+    /** Finito, ricomincia da capo finché c'è audio. */
+    val repeat: Boolean = false,
+    /** Si abbassa quando qualcuno parla. */
+    val duck: Boolean = true,
+) {
+    /** Lo stesso suono fatto di pezzi, per un audio lungo [length]; null se comincia quando è già finito. */
+    fun track(length: Long): SoundProject? {
+        if (at >= length) return null
+        val pieces = ArrayList<SoundPiece>()
+        if (at > 0) pieces += SoundEdits.quiet(at)
+        var (left, from) = length - at to skip
+        do {
+            val long = minOf(left, total - from)
+            pieces += SoundPiece("${pieces.size}", file, from, from + long, total, gain)
+            left -= long
+            from = 0
+        } while (repeat && left > 0)
+        val first = if (at > 0) 1 else 0
+        pieces[first] = pieces[first].copy(fadeIn = fadeIn)
+        pieces += pieces.removeAt(pieces.lastIndex).copy(fadeOut = fadeOut)
+        if (left > 0) pieces += SoundEdits.quiet(left)
+        return SoundProject(pieces)
+    }
+}
+
+/** Un audio che si sta tagliando: i suoi pezzi, uno dopo l'altro, e quello che ci sta sotto. */
+data class SoundProject(val pieces: List<SoundPiece>, val bed: SoundBed? = null) {
     val length get() = pieces.sumOf { it.length }
-    val files get() = pieces.filterNot { it.quiet }.mapTo(LinkedHashSet()) { it.file }
+    val files get() = pieces.filterNot { it.quiet }.mapTo(LinkedHashSet()) { it.file }.also { all -> bed?.let { all += it.file } }
+
+    /** Quelli che vanno letti tutti prima di sentire il suono com'è davvero. */
+    val studied get() = pieces.filter { !it.quiet && (it.level || it.speed != 1f || bed?.duck == true) }.mapTo(HashSet()) { it.file }
 
     /** Dove comincia ogni pezzo, e in fondo dove finisce tutto. */
     val starts: List<Long> by lazy { pieces.runningFold(0L) { at, p -> at + p.length } }
@@ -96,7 +133,7 @@ object SoundEdits {
     fun quiet(length: Long) = SoundPiece(newId(), SoundPiece.SILENCE, 0, length, LONGEST)
 
     /** Soli silenzi non sono un audio: piuttosto resta [p]. */
-    private fun of(p: SoundProject, pieces: List<SoundPiece>) = if (pieces.all { it.quiet }) p else SoundProject(pieces)
+    private fun of(p: SoundProject, pieces: List<SoundPiece>) = if (pieces.all { it.quiet }) p else p.copy(pieces = pieces)
 
     /** Divide il pezzo sotto [at]; troppo vicino a un bordo non fa niente. */
     fun split(p: SoundProject, at: Long): SoundProject {
@@ -145,7 +182,7 @@ object SoundEdits {
         val s = split(p, at)
         // vicino a un bordo si va su quello
         val i = s.starts.withIndex().minBy { (_, x) -> kotlin.math.abs(x - at) }.index
-        return SoundProject(s.pieces.take(i) + pieces.map { it.copy(id = newId()) } + s.pieces.drop(i))
+        return p.copy(pieces = s.pieces.take(i) + pieces.map { it.copy(id = newId()) } + s.pieces.drop(i))
     }
 
     fun remove(p: SoundProject, ids: Collection<String>) = of(p, p.pieces.filter { it.id !in ids })
@@ -154,7 +191,7 @@ object SoundEdits {
     fun move(p: SoundProject, id: String, to: Int): SoundProject {
         val x = p.find(id) ?: return p
         val rest = p.pieces - x
-        return to.coerceIn(0, rest.size).let { SoundProject(rest.take(it) + x + rest.drop(it)) }
+        return to.coerceIn(0, rest.size).let { p.copy(pieces = rest.take(it) + x + rest.drop(it)) }
     }
 
     /** I bordi del pezzo [id] nel suo file; quello che non c'è resta. */
@@ -169,15 +206,19 @@ object SoundEdits {
     }
 
     /** Cambia il pezzo [id], o con null tutti quelli che vengono da un file. */
-    fun change(p: SoundProject, id: String?, make: (SoundPiece) -> SoundPiece) = SoundProject(p.pieces.map { if (if (id == null) !it.quiet else it.id == id) make(it) else it })
+    fun change(p: SoundProject, id: String?, make: (SoundPiece) -> SoundPiece) = p.copy(pieces = p.pieces.map { if (if (id == null) !it.quiet else it.id == id) make(it) else it })
 
     /** Le sfumature del pezzo [id], o con null dell'inizio e della fine di tutto; quella che non si dice resta. */
-    fun fades(p: SoundProject, id: String?, fadeIn: Long?, fadeOut: Long?) = SoundProject(p.pieces.mapIndexed { i, x ->
+    fun fades(p: SoundProject, id: String?, fadeIn: Long?, fadeOut: Long?) = p.copy(pieces = p.pieces.mapIndexed { i, x ->
         x.copy(fadeIn = fadeIn?.takeIf { x.id == id || id == null && i == 0 } ?: x.fadeIn, fadeOut = fadeOut?.takeIf { x.id == id || id == null && i == p.pieces.lastIndex } ?: x.fadeOut)
     })
 
     /** [file] dura davvero [total]: chi arrivava in fondo ci arriva ancora, chi andava oltre si ferma lì. */
-    fun measured(p: SoundProject, file: File, total: Long): SoundProject {
+    fun measured(p: SoundProject, file: File, total: Long): SoundProject = pieces(p, file, total).let { q ->
+        q.bed?.takeIf { it.file == file && it.total != total }?.let { q.copy(bed = it.copy(total = total, skip = minOf(it.skip, maxOf(0, total - SHORTEST)))) } ?: q
+    }
+
+    private fun pieces(p: SoundProject, file: File, total: Long): SoundProject {
         if (p.pieces.none { it.file == file && it.total != total }) return p
         val made = p.pieces.mapNotNull { x ->
             if (x.file != file) return@mapNotNull x
@@ -188,7 +229,7 @@ object SoundEdits {
     }
 
     private fun replace(p: SoundProject, index: Int, by: List<SoundPiece>) =
-        if (p.pieces.size + by.size - 1 > MOST) p else SoundProject(p.pieces.take(index) + by + p.pieces.drop(index + 1))
+        if (p.pieces.size + by.size - 1 > MOST) p else p.copy(pieces = p.pieces.take(index) + by + p.pieces.drop(index + 1))
 }
 
 /** Un [SoundProject] in JSON: nelle bozze coi percorsi, verso il browser coi codici di [name]. */
@@ -197,7 +238,10 @@ internal object SoundJson {
         JsonObject("id" to JsonText(x.id), "file" to JsonText(name(x.file)), "start" to JsonNumber(x.start), "end" to JsonNumber(x.end), "total" to JsonNumber(x.total), "gain" to JsonNumber(x.gain.toString()),
             "clean" to JsonBool(x.clean), "voice" to JsonBool(x.voice), "level" to JsonBool(x.level), "speed" to JsonNumber(x.speed.toString()), "bass" to JsonNumber(x.bass.toString()), "mid" to JsonNumber(x.mid.toString()), "treble" to JsonNumber(x.treble.toString()),
             "quiet" to JsonBool(x.quiet), "in" to JsonNumber(x.fadeIn), "out" to JsonNumber(x.fadeOut))
-    }))
+    }), "bed" to p.bed?.let { b ->
+        JsonObject("file" to JsonText(name(b.file)), "total" to JsonNumber(b.total), "at" to JsonNumber(b.at), "skip" to JsonNumber(b.skip), "gain" to JsonNumber(b.gain.toString()), "in" to JsonNumber(b.fadeIn), "out" to JsonNumber(b.fadeOut),
+            "repeat" to JsonBool(b.repeat), "duck" to JsonBool(b.duck))
+    })
 
     /** Lancia se non torna. */
     fun read(v: JsonValue?): SoundProject {
@@ -211,6 +255,10 @@ internal object SoundJson {
                 number("speed", 1f), number("bass", 0f), number("mid", 0f), number("treble", 0f), yes("level")).also { require(it.start in 0 until it.end && it.speed in SoundEdits.SPEED) }
         }
         require(all.any { !it.quiet })
-        return SoundProject(all)
+        return SoundProject(all, (v["bed"] as? JsonObject)?.let { o ->
+            fun whole(name: String) = (o[name] as JsonNumber).raw.toLong()
+            SoundBed(File(o["file"].text!!), whole("total"), whole("at"), whole("skip"), (o["gain"] as JsonNumber).raw.toFloat(), whole("in"), whole("out"), (o["repeat"] as JsonBool).value, (o["duck"] as JsonBool).value)
+                .also { require(it.at >= 0 && it.skip in 0 until it.total) }
+        })
     }
 }

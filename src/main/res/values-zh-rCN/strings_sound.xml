@@ -72,4 +72,12 @@
     <string name="sound_pauses_none">没有这么长的停顿</string>
     <string name="sound_pauses_wait">请稍候：仍在读取波形</string>
     <string name="sound_pauses_done">已移除停顿：%1$s</string>
+    <string name="sound_bed">背景音</string>
+    <string name="sound_bed_add">添加背景音</string>
+    <string name="sound_bed_detail">音乐或其他声音，衬在所有内容之下</string>
+    <string name="sound_bed_starts">“%1$s”，从 %2$s 开始</string>
+    <string name="sound_bed_skip">跳过开头</string>
+    <string name="sound_bed_repeat">重复到结尾</string>
+    <string name="sound_bed_remove">移除背景音</string>
+    <string name="sound_bed_gone">背景音已不存在</string>
 </resources>

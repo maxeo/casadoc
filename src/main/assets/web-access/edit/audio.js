@@ -120,7 +120,7 @@ function tools() {
   swap(parts.tools, sign('split', 'Split', 'split', split, { key: 'S', off }), sign('from', 'From', 'span_from', () => from(), { key: 'I', off, bare: true }), sign('to', 'To', 'span_to', () => to(), { key: 'O', off, bare: true }),
     deck.span && sign('keep', 'Range', 'keep_span', () => keep(), { off }), sign('copy', 'Copy', 'copy', () => copy(), { key: 'Ctrl+C', off }), sign('paste', 'Paste', 'paste', () => paste(), { key: 'Ctrl+V', off }),
     sign('remove', 'Trash', 'remove', () => remove(), { key: 'Delete', off }), some && sign('let-go', 'Close', 'let_go', () => letGo(), { key: 'Esc' }),
-    sign('add', 'Add', 'add_audio', e => addSounds(e.currentTarget), { off }), sign('quiet', 'Apart', 'quiet_add', e => quiet(e.currentTarget), { off, bare: true }), sign('pauses', 'Cut', 'pauses', () => pausing(), { off, bare: true, on: !!gaps }),
+    sign('add', 'Add', 'add_audio', e => addSounds(e.currentTarget), { off }), sign('quiet', 'Apart', 'quiet_add', e => quiet(e.currentTarget), { off, bare: true }), sign('pauses', 'Cut', 'pauses', () => pausing(), { off, bare: true, on: !!gaps }), sign('bed', 'Music', 'bed', e => bedding(e.currentTarget), { off, bare: true, on: !!edit.state.project.bed }),
     el('span', { class: 'grow' }), button(t('zoom_out'), () => waves.by(1 / 1.5), { sign: 'Minus', bare: true, key: '-', name: 'zoom-out' }), small('whole', t('whole'), () => waves.whole(), { kind: 'plain', key: '0' }), button(t('zoom_in'), () => waves.by(1.5), { sign: 'Add', bare: true, key: '+', name: 'zoom-in' }))
 }
 
@@ -210,11 +210,39 @@ function side() {
       all.length > 1 && row(small('before', t('move_before'), () => run('move', { piece: p.id, index: i - 1 }), { off: i < 1 }), small('after', t('move_after'), () => run('move', { piece: p.id, index: i + 1 }), { off: i === all.length - 1 })),
       hint(t('hint_piece'))] : [
       deck.span && el('p', { class: 'num' }, `${clock(deck.span[0])} – ${clock(deck.span[1])} (${clock(deck.span[1] - deck.span[0])})`),
-      ...(deck.span ? [] : [all.length > 1 && hint(t('whole_detail')), some.some(x => same.some(k => x[k] !== one[k])) && hint(t('mixed')), ...settings(), part(t('pieces')), ...all.map((x, n) => line(`piece:${n}`, x.quiet ? 'Apart' : 'Wave', t('piece', n + 1), `${x.quiet ? t('quiet') : edit.state.files[x.file]?.name ?? ''} · ${clock(long(x))}`, () => {
+      ...(deck.span ? [] : [all.length > 1 && hint(t('whole_detail')), some.some(x => same.some(k => x[k] !== one[k])) && hint(t('mixed')), ...settings(), ...under(), part(t('pieces')), ...all.map((x, n) => line(`piece:${n}`, x.quiet ? 'Apart' : 'Wave', t('piece', n + 1), `${x.quiet ? t('quiet') : edit.state.files[x.file]?.name ?? ''} · ${clock(long(x))}`, () => {
         deck.piece = x.id
         seek(starts()[n])
         deck.marked()
       }))]), hint(t('hint_sound'))]).filter(Boolean))))
+}
+
+// ---------------------------------------------------------------- il sottofondo
+
+const addBed = near => add(near, 1, files => run('bed', { files }), { title: t('bed_add'), fits: sounds, accept: 'audio/*' })
+/** Il primo si sceglie; quello che c'è si regola a destra, in fondo a tutto l'audio. */
+function bedding(near) {
+  if (!edit.state.project.bed) return addBed(near)
+  letGo()
+  parts.side.querySelector('[data-k=bed-volume]')?.scrollIntoView({ block: 'center' })
+}
+function under() {
+  const b = edit.state.project.bed
+  if (!b) return [part(t('bed')), hint(t('bed_detail')), small('bed-add', t('bed_add'), e => addBed(e.currentTarget))]
+  const go = values => {
+    sent++
+    run('bed-set', values).finally(() => --sent || late && side())
+  }
+  const dial = (k, label, field, to, step, shown, zero = 0) => slider(k, t(label), { from: limits('bed-set', field).from, to, value: Math.min(to, b[field]), zero, step, shown, live: v => live('bed-set', { [field]: v }), done: v => go({ [field]: v }) })
+  const flag = (k, field) => toggle(k, t(`bed_${field}`), null, b[field], on => run('bed-set', { [field]: on }))
+  const seconds = v => t('seconds', number(v / 1e6, 1))
+  const fades = limits('bed-set', 'in').to
+  const far = Math.min(60, Math.floor(b.total / 1e6) - 1) * 1e6
+  return [part(t('bed')), hint(t('bed_starts', edit.state.files[b.file]?.name ?? '', clock(b.at))),
+    row(small('bed-start', t('bed_from_start'), () => run('bed-set', { at: 0 }), { off: !b.at }), small('bed-here', t('bed_from_here'), () => run('bed-set', { at: deck.at }))),
+    dial('bed-volume', 'volume', 'gain', limits('bed-set', 'gain').to, 1, v => t('db', `${v > 0 ? '+' : ''}${number(v)}`), -10), flag('bed-duck', 'duck'), flag('bed-repeat', 'repeat'),
+    dial('bed-in', 'fade_in', 'in', fades, 100_000, seconds), dial('bed-out', 'fade_out', 'out', fades, 100_000, seconds), far > 0 && slider('bed-skip', t('bed_skip'), { to: far, value: Math.min(far, b.skip), step: 500_000, shown: seconds, live: skip => live('bed-set', { skip }), done: skip => go({ skip }) }),
+    small('bed-remove', t('bed_remove'), () => run('bed-remove'), { kind: 'plain' })]
 }
 
 // ---------------------------------------------------------------- le pause

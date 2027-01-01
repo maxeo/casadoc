@@ -39,18 +39,24 @@ import net.maxeo.casadoc.commands.Command
 import net.maxeo.casadoc.commands.Given
 import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.l10n.Formats
+import net.maxeo.casadoc.soundedit.SoundBed
 import net.maxeo.casadoc.soundedit.SoundChapters
 import net.maxeo.casadoc.soundedit.SoundCommands
 import net.maxeo.casadoc.soundedit.SoundCommands.BASS
 import net.maxeo.casadoc.soundedit.SoundCommands.CLEAN
+import net.maxeo.casadoc.soundedit.SoundCommands.DUCK
 import net.maxeo.casadoc.soundedit.SoundCommands.END
 import net.maxeo.casadoc.soundedit.SoundCommands.FADE_IN
 import net.maxeo.casadoc.soundedit.SoundCommands.FADE_OUT
 import net.maxeo.casadoc.soundedit.SoundCommands.GAIN
 import net.maxeo.casadoc.soundedit.SoundCommands.INDEX
 import net.maxeo.casadoc.soundedit.SoundCommands.LEVEL
+import net.maxeo.casadoc.soundedit.SoundCommands.LOUD
 import net.maxeo.casadoc.soundedit.SoundCommands.MID
 import net.maxeo.casadoc.soundedit.SoundCommands.PIECE
+import net.maxeo.casadoc.soundedit.SoundCommands.PLACE
+import net.maxeo.casadoc.soundedit.SoundCommands.REPEAT
+import net.maxeo.casadoc.soundedit.SoundCommands.SKIP
 import net.maxeo.casadoc.soundedit.SoundCommands.SPEED
 import net.maxeo.casadoc.soundedit.SoundCommands.TREBLE
 import net.maxeo.casadoc.soundedit.SoundCommands.VOICE
@@ -101,13 +107,12 @@ internal fun PieceSheet(s: SoundSession, piece: SoundPiece?, close: () -> Unit) 
             return@Sheet
         }
     }
-    val db: @Composable (Float) -> String = { v -> stringResource(R.string.studio_db, (if (v.roundToInt() > 0) "+" else "") + v.roundToInt()) }
     Dial(stringResource(R.string.audio_speed), one.speed, SoundEdits.SPEED, .05f, { figure(it) + "×" }) { set(SoundCommands.speed, SPEED of it) }
-    Dial(stringResource(R.string.studio_volume), one.gain, SoundEdits.GAIN, 1f, db) { set(SoundCommands.volume, GAIN of it) }
+    Dial(stringResource(R.string.studio_volume), one.gain, SoundEdits.GAIN, 1f, decibels) { set(SoundCommands.volume, GAIN of it) }
     Switch(stringResource(R.string.sound_level), stringResource(R.string.sound_level_detail), one.level) { set(SoundCommands.filters, LEVEL of it) }
-    Dial(stringResource(R.string.sound_bass), one.bass, SoundEdits.TONE, 1f, db) { set(SoundCommands.tone, BASS of it) }
-    Dial(stringResource(R.string.sound_mid), one.mid, SoundEdits.TONE, 1f, db) { set(SoundCommands.tone, MID of it) }
-    Dial(stringResource(R.string.sound_treble), one.treble, SoundEdits.TONE, 1f, db) { set(SoundCommands.tone, TREBLE of it) }
+    Dial(stringResource(R.string.sound_bass), one.bass, SoundEdits.TONE, 1f, decibels) { set(SoundCommands.tone, BASS of it) }
+    Dial(stringResource(R.string.sound_mid), one.mid, SoundEdits.TONE, 1f, decibels) { set(SoundCommands.tone, MID of it) }
+    Dial(stringResource(R.string.sound_treble), one.treble, SoundEdits.TONE, 1f, decibels) { set(SoundCommands.tone, TREBLE of it) }
     val last = piece ?: pieces.last()
     val longest = Fades.MAX / 1e6f
     Dial(stringResource(R.string.video_fade_in), (piece ?: pieces.first()).fadeIn / 1e6f, 0f..longest, .1f, seconds) { set(SoundCommands.fades, FADE_IN of micros(it)) }
@@ -116,10 +121,35 @@ internal fun PieceSheet(s: SoundSession, piece: SoundPiece?, close: () -> Unit) 
     Switch(stringResource(R.string.studio_voice), stringResource(R.string.studio_voice_detail), one.voice) { set(SoundCommands.filters, VOICE of it) }
 }
 
+private val decibels: @Composable (Float) -> String = { v -> stringResource(R.string.studio_db, (if (v.roundToInt() > 0) "+" else "") + v.roundToInt()) }
 private val seconds: @Composable (Float) -> String = { stringResource(R.string.studio_seconds, figure(it)) }
 
 /** I secondi di un cursore, che va a decimi, in microsecondi. */
 private fun micros(seconds: Float) = (seconds * 10).roundToInt() * 100_000L
+
+/** Quello che si sente sotto a tutto. */
+@Composable
+internal fun BedSheet(s: SoundSession, bed: SoundBed, close: () -> Unit) = Sheet(close) {
+    fun set(vararg given: Given) = s.run(SoundCommands.bedSet(*given))
+    Title(stringResource(R.string.sound_bed))
+    Note(stringResource(R.string.sound_bed_starts, bed.file.name, clock(bed.at)))
+    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp)) {
+        OutlinedButton({ set(PLACE of 0L) }, Modifier.weight(1f).heightIn(min = 48.dp), enabled = bed.at > 0) { Text(stringResource(R.string.studio_music_from_start)) }
+        OutlinedButton({ set(PLACE of s.position) }, Modifier.weight(1f).heightIn(min = 48.dp), enabled = bed.at != s.position && s.position < s.project.length) { Text(stringResource(R.string.studio_music_from_here)) }
+    }
+    Dial(stringResource(R.string.studio_volume), bed.gain, SoundEdits.GAIN, 1f, decibels) { set(LOUD of it) }
+    Switch(stringResource(R.string.studio_music_duck), null, bed.duck) { set(DUCK of it) }
+    Switch(stringResource(R.string.sound_bed_repeat), null, bed.repeat) { set(REPEAT of it) }
+    val longest = Fades.MAX / 1e6f
+    Dial(stringResource(R.string.video_fade_in), bed.fadeIn / 1e6f, 0f..longest, .1f, seconds) { set(FADE_IN of micros(it)) }
+    Dial(stringResource(R.string.video_fade_out), bed.fadeOut / 1e6f, 0f..longest, .1f, seconds) { set(FADE_OUT of micros(it)) }
+    val far = minOf(60L, bed.total / 1_000_000 - 1)
+    if (far > 0) Dial(stringResource(R.string.sound_bed_skip), minOf(bed.skip / 1e6f, far.toFloat()), 0f..far.toFloat(), .5f, seconds) { set(SKIP of micros(it)) }
+    OutlinedButton({
+        close()
+        s.run(SoundCommands.bedRemove())
+    }, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).heightIn(min = 48.dp)) { Text(stringResource(R.string.sound_bed_remove)) }
+}
 
 /** Quanto silenzio mettere dov'è l'indicatore. */
 @Composable

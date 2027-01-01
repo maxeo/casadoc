@@ -185,7 +185,10 @@ export class Waves {
       g.fillStyle = ink(p === mine ? 'pick-text' : 'dim')
       g.fillText(p.quiet ? t('quiet') : t('piece', i + 1), a + 9, TOP + 11)
     })
+    // quello che si sente sotto è una riga in fondo
     g.fillStyle = ink('warm')
+    const bed = edit.state.project.bed
+    if (bed && bed.at < length()) g.fillRect(this.x(bed.at), h - 4, this.x(bed.repeat ? length() : Math.min(length(), bed.at + bed.total - bed.skip)) - this.x(bed.at), 3)
     for (const [a, b] of deck.gaps.map(s => s.map(this.x))) {
       if (b < 0 || a > w) continue
       g.globalAlpha = 0.25

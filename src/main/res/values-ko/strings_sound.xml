@@ -72,4 +72,12 @@
     <string name="sound_pauses_none">그만큼 긴 멈춤이 없습니다</string>
     <string name="sound_pauses_wait">기다려 주세요. 아직 파형을 읽는 중입니다</string>
     <string name="sound_pauses_done">제거한 멈춤: %1$s</string>
+    <string name="sound_bed">배경음</string>
+    <string name="sound_bed_add">배경음 추가</string>
+    <string name="sound_bed_detail">음악이나 다른 소리를 전체 아래에 깝니다</string>
+    <string name="sound_bed_starts">“%1$s”, %2$s에 시작</string>
+    <string name="sound_bed_skip">앞부분 건너뛰기</string>
+    <string name="sound_bed_repeat">끝까지 반복</string>
+    <string name="sound_bed_remove">배경음 제거</string>
+    <string name="sound_bed_gone">배경음이 더 이상 없습니다</string>
 </resources>

@@ -61,7 +61,7 @@ class SoundSeat(
 
     @Volatile private var heard = listOf(Heard(1, work.project, known(work.project)))
 
-    private fun known(p: SoundProject) = p.pieces.filter { !it.quiet && (it.level || it.speed != 1f) }.mapTo(HashSet()) { it.file }.filterTo(HashSet()) { desk.map(it) != null }
+    private fun known(p: SoundProject) = p.studied.filterTo(HashSet()) { desk.map(it) != null }
 
     init {
         // avvisa subito: prima dev'esserci tutto
@@ -111,7 +111,7 @@ class SoundSeat(
     override fun pauses(piece: String?, floor: Float, least: Long): JsonObject? {
         val p = now { work.project }
         if (piece != null && p.find(piece) == null) return null
-        val reading = p.files.any { desk.map(it) == null }
+        val reading = !SoundPauses.ready(p, desk::map)
         return JsonObject("reading" to JsonBool(reading), "spans" to JsonArray(if (reading) emptyList() else SoundPauses.find(p, desk::map, floor, least, piece).map { JsonArray(listOf(JsonNumber(it.first), JsonNumber(it.last))) }))
     }
 

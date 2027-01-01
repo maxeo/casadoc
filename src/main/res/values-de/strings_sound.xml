@@ -72,4 +72,12 @@
     <string name="sound_pauses_none">Keine Pause ist so lang</string>
     <string name="sound_pauses_wait">Warte: Die Welle wird noch gelesen</string>
     <string name="sound_pauses_done">Entfernte Pausen: %1$s</string>
+    <string name="sound_bed">Hintergrund</string>
+    <string name="sound_bed_add">Hintergrund hinzufügen</string>
+    <string name="sound_bed_detail">Musik oder ein anderer Klang unter allem anderen</string>
+    <string name="sound_bed_starts">„%1$s“, beginnt bei %2$s</string>
+    <string name="sound_bed_skip">Anfang überspringen</string>
+    <string name="sound_bed_repeat">Bis zum Ende wiederholen</string>
+    <string name="sound_bed_remove">Hintergrund entfernen</string>
+    <string name="sound_bed_gone">Der Hintergrund ist nicht mehr da</string>
 </resources>

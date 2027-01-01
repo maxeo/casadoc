@@ -80,7 +80,7 @@ class SoundDesk(private val app: CasadocApp) : SoundMedia {
     /** In Documenti un file può aver cambiato nome: lo si ritrova dal suo posto. */
     private fun found(d: SoundDraft): SoundDraft? {
         val now = fileOf(d.origin)?.takeIf { it.isFile } ?: return null
-        val p = if (now == d.file) d.project else SoundProject(d.project.pieces.map { if (it.file == d.file) it.copy(file = now) else it })
+        val p = if (now == d.file) d.project else SoundProject(d.project.pieces.map { if (it.file == d.file) it.copy(file = now) else it }, d.project.bed?.let { if (it.file == d.file) it.copy(file = now) else it })
         return if (p.files.all { it.isFile }) SoundDraft(d.id, d.title, d.origin, now, p, d.marks.mapKeys { if (it.key == d.file) now else it.key }) else null
     }
 
@@ -114,7 +114,7 @@ class SoundDesk(private val app: CasadocApp) : SoundMedia {
 
     /** Legge tutti i file di [w] che ancora non si conoscono; intanto ci si può già lavorare. Dal thread principale. */
     fun measure(w: SoundWork) {
-        if (w.reading != null || w.project.files.all { f -> maps.known(f)?.let { m -> w.project.pieces.none { it.file == f && it.total != m.length } } == true }) return
+        if (w.reading != null || w.project.files.all { f -> maps.known(f)?.let { m -> w.project.run { pieces.none { it.file == f && it.total != m.length } && bed?.takeIf { it.file == f && it.total != m.length } == null } } == true }) return
         w.reading = 0f
         app.scope.launch(Dispatchers.Main) {
             try {

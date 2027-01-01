@@ -72,4 +72,12 @@
     <string name="sound_pauses_none">その長さの間はありません</string>
     <string name="sound_pauses_wait">お待ちください。波形を読み込んでいます</string>
     <string name="sound_pauses_done">取り除いた間: %1$s</string>
+    <string name="sound_bed">BGM</string>
+    <string name="sound_bed_add">BGMを追加</string>
+    <string name="sound_bed_detail">音楽やほかの音を、全体の下に流します</string>
+    <string name="sound_bed_starts">「%1$s」、%2$s から始まります</string>
+    <string name="sound_bed_skip">最初を飛ばす</string>
+    <string name="sound_bed_repeat">最後まで繰り返す</string>
+    <string name="sound_bed_remove">BGMを削除</string>
+    <string name="sound_bed_gone">BGMはもうありません</string>
 </resources>

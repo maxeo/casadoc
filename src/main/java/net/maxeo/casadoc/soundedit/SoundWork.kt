@@ -206,6 +206,17 @@ class SoundWork(
         }
     }
 
+    /** Mette sotto a tutto il file che chi ospita chiama [name], al posto di quello che c'era. */
+    internal fun lay(name: String) {
+        started = host.task {
+            val (bed, mark) = withContext(Dispatchers.IO) { host.file(name).let { SoundBed(it, host.media.length(it)) to host.media.mark(it) } }
+            if (!open) return@task
+            marks = marks + (bed.file to mark)
+            change { p -> p.copy(bed = p.bed?.copy(file = bed.file, total = bed.total, skip = 0) ?: bed) }
+            host.measure(this)
+        }
+    }
+
     /** [file] è stato letto tutto, e dura [total]: vale per tutti i passi, e non è una modifica. */
     internal fun measured(file: File, total: Long) {
         fun right(p: SoundProject) = SoundEdits.measured(p, file, total)

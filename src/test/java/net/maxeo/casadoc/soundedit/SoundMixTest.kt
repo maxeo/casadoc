@@ -248,6 +248,50 @@ class SoundMixTest {
         assertEquals(emptyList<LongRange>(), find(left, s))
     }
 
+    @Test fun theBedGoesDownWhenSomeoneSpeaks() {
+        val rate = 16_000
+        // parla da 5 a 10 e da 20 a 25
+        val x = Memory(rate, 1, voice(rate, 30, 150.0).also { b -> for (i in b.indices) if (i / rate !in 5 until 10 && i / rate !in 20 until 25) b[i] = 0 }, mapped = true)
+        val y = Memory(rate, 2, wave(rate, 2, 7.0, 5000.0, .5), mapped = true)
+        val bed = SoundBed(b, 7 * s, at = 2 * s, gain = -6f, repeat = true)
+        val p = SoundProject(listOf(piece(a, 0, 30 * s, 30 * s)), bed)
+        val mix = SoundMix(p) { if (it == a) x else y }
+        assertEquals(rate to 2, mix.rate to mix.channels)
+        val all = render(mix)
+        assertEquals(30 * rate * 2, all.size)
+        /** Quanto c'è della nota del sottofondo in un decimo di secondo, da [at]. */
+        fun music(b: ShortArray, at: Double): Double {
+            val from = (at * rate).toInt()
+            val (sin, cos) = listOf<(Double) -> Double>(::sin, kotlin.math::cos).map { f -> (from until from + rate / 10).sumOf { b[it * 2] * f(2 * PI * 5000 * it / rate) } }
+            return 20 * kotlin.math.log10(kotlin.math.sqrt(sin * sin + cos * cos) * 2 / (rate / 10) / 32768 + 1e-9)
+        }
+        println("sottofondo: ${listOf(1.0, 3.0, 7.0, 15.0, 22.0, 28.0).map { it to music(all, it) }}")
+        assertTrue(music(all, 1.0) < -80)
+        // mezza scala, sei decibel sotto: -12; parlando quattordici di meno
+        for (at in listOf(3.0, 15.0, 28.0)) assertEquals("$at", -12.0, music(all, at), .5)
+        for (at in listOf(6.3, 7.3, 22.3)) assertEquals("$at", -26.0, music(all, at), 1.5)
+        // se non si vuole resta com'è
+        assertEquals(-12.0, music(render(SoundMix(p.copy(bed = bed.copy(duck = false))) { if (it == a) x else y }), 7.3), 1.0)
+        // qualunque pezzo è uguale al tutto, e chi smette a metà non lascia niente appeso
+        for (from in listOf(1L, 30_000L, 99_000L, 143_999L, 320_000L, mix.frames - 500)) {
+            val part = render(mix, from, minOf(mix.frames, from + 9_000))
+            val off = part.indices.maxOf { abs(part[it] - all[from.toInt() * 2 + it]) }
+            assertTrue("$from: $off", off <= 2)
+        }
+        assertEquals("basta", runCatching { mix.write { _, _ -> error("basta") } }.exceptionOrNull()?.message)
+        Thread.sleep(300)
+        assertTrue(Thread.getAllStackTraces().keys.none { it.name == "sound-bed" })
+    }
+
+    @Test fun twoLoudSoundsTogetherStayUnderTheTop() {
+        val x = Memory(16_000, 1, wave(16_000, 1, 5.0, 300.0, .9))
+        val y = Memory(16_000, 1, wave(16_000, 1, 2.0, 440.0, .9))
+        val out = render(SoundMix(SoundProject(listOf(piece(a, 0, 5 * s, 5 * s)), SoundBed(b, 2 * s, gain = 6f, duck = false))) { if (it == a) x else y })
+        assertTrue(out.maxOf { abs(it.toInt()) } <= (net.maxeo.casadoc.video.sound.Limiter.CEILING * 32768).roundToInt() + 1)
+        // finito il sottofondo resta il suono di sopra
+        assertEquals(.89, out.drop(16_000 * 3).maxOf { abs(it.toInt()) } / 32768.0, .02)
+    }
+
     @Test fun aSilenceIsSilentAndNothingMoves() {
         val x = Memory(44_100, 1, noise(44_100 * 4))
         val p = SoundEdits.insert(SoundProject(listOf(piece(a, 0, 4 * s, 4 * s))), 2 * s, listOf(SoundEdits.quiet(s)))

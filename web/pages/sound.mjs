@@ -81,7 +81,7 @@ export class SoundPhone extends Phone {
   fresh(change) {
     super.fresh();
     this.files = copy(FILES);
-    this.project = { pieces: [piece("uno", "f1", 0, 90 * S)] };
+    this.project = { pieces: [piece("uno", "f1", 0, 90 * S)], bed: null };
     this.chapters = [{ at: 0, title: "Arrivo" }, { at: 30 * S, title: "Il guardiano" }, { at: 62 * S, title: "La lanterna" }];
     this.copied = [];
     this.sounds = new Map([[1, this.project]]);
@@ -242,6 +242,18 @@ export class SoundPhone extends Phone {
         if (o.in != null) (x ?? p.pieces[0]).in = o.in;
         if (o.out != null) (x ?? p.pieces.at(-1)).out = o.out;
         return;
+      case "bed": {
+        const id = `f${Object.keys(this.files).length + 1}`;
+        this.files[id] = { name: o.files[0].split("/").at(-1), length: 12 * S };
+        p.bed = { at: 0, skip: 0, gain: -10, in: 0, out: 0, repeat: false, duck: true, ...p.bed, file: id, total: 12 * S };
+        return;
+      }
+      case "bed-set": {
+        const { do: _, ...set } = o;
+        Object.assign(p.bed, set);
+        return;
+      }
+      case "bed-remove": p.bed = null; return;
       case "silence": return insert(o.at, [piece("", "silence", 0, o.length, { total: 600 * S, quiet: true })]);
       case "pauses": for (const [a, b] of this.#pauses(o).reverse()) p.pieces = [...inside(0, a), ...fresh(inside(b, this.length))]; return;
       case "add": {

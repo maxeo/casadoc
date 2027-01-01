@@ -179,6 +179,24 @@ const tests = {
     await click("pauses");
     await page.keyboard.press("Escape");
     assert.equal(await k("pausing").count(), 0);
+    // il sottofondo: si sceglie, si regola, si toglie
+    await click("bed");
+    await menu(T.edit_from_phone);
+    await page.locator("#ask .choices button", { hasText: "onde.mp3" }).click();
+    assert.deepEqual((await does("bed", answer)).files, ["phone:prova/onde.mp3"]);
+    await p.seek(20 * S);
+    assert.equal((await does("bed-set", () => click("bed-here"))).at, 20 * S);
+    await does("bed-set", () => click("bed-repeat"));
+    await does("bed-set", () => click("bed-duck"));
+    await does("bed-set", () => slide("bed-volume", 4));
+    await does("bed-set", () => slide("bed-in", 5));
+    await does("bed-set", () => slide("bed-out", 10));
+    await does("bed-set", () => slide("bed-skip", 6));
+    await p.until(async () => (await import("/edit/shell.js")).edit.state.project.bed.skip === 3_000_000);
+    const { file, ...bed } = phone.project.bed;
+    assert.deepEqual(bed, { at: 20 * S, skip: 3 * S, gain: -6, in: 500_000, out: S, repeat: true, duck: false, total: 12 * S });
+    await does("bed-remove", () => click("bed-remove"));
+    await k("bed-add").waitFor();
     // un tratto: copia, incolla, togli, tieni
     await drag(5 * S, 15 * S);
     const copied = await does("copy", () => page.keyboard.press("Control+c"));

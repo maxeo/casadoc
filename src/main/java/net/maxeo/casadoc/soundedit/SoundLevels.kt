@@ -122,6 +122,9 @@ object SoundPauses {
     /** Quanto silenzio resta prima e dopo, perché le parole non si attacchino. */
     const val KEPT = 150_000L
 
+    /** I file dei pezzi si conoscono tutti. */
+    fun ready(p: SoundProject, maps: (File) -> SoundMap?) = p.pieces.all { it.quiet || maps(it.file) != null }
+
     /** I tratti da togliere da [p], o dal solo pezzo [piece]: quelli più piano di [floor] per almeno [least]. Dei file che ancora non si conoscono non si sa niente. */
     fun find(p: SoundProject, maps: (File) -> SoundMap?, floor: Float, least: Long, piece: String? = null): List<LongRange> {
         val out = ArrayList<LongRange>()

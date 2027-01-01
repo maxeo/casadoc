@@ -72,4 +72,12 @@
     <string name="sound_pauses_none">No pause is that long</string>
     <string name="sound_pauses_wait">Wait: the wave is still being read</string>
     <string name="sound_pauses_done">Pauses removed: %1$s</string>
+    <string name="sound_bed">Background</string>
+    <string name="sound_bed_add">Add a background</string>
+    <string name="sound_bed_detail">Music or another sound, under everything else</string>
+    <string name="sound_bed_starts">«%1$s», starts at %2$s</string>
+    <string name="sound_bed_skip">Skip the beginning</string>
+    <string name="sound_bed_repeat">Repeat until the end</string>
+    <string name="sound_bed_remove">Remove the background</string>
+    <string name="sound_bed_gone">The background is no longer there</string>
 </resources>
