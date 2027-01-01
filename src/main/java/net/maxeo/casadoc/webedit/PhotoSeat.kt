@@ -222,7 +222,7 @@ class PhotoSeat(
 
     // ---------------------------------------------------------------- salvare
 
-    @Volatile private var saving = false
+    @Volatile private var writing = false
 
     override fun save(how: JsonObject, progress: Progress): Saved {
         val format = how["format"]?.let { f -> SaveFormat.entries.find { it.name == f.text } ?: throw HttpProblem(400) }
@@ -233,9 +233,9 @@ class PhotoSeat(
         if (name?.startsWith('.') == true || name != null && namedBackup(name)) throw FileProblem(UiText(R.string.web_name_reserved, name.take(60)))
         val (project, info) = runBlocking {
             withContext(Dispatchers.Main) {
-                if (saving) throw FileProblem(UiText(R.string.files_busy))
+                if (writing) throw FileProblem(UiText(R.string.files_busy))
                 gone?.let { throw SeatGone(it) }
-                saving = true
+                writing = true
                 work.settle()
                 work.project to work.info
             }
@@ -258,14 +258,14 @@ class PhotoSeat(
             }
             return Saved(desk.fileOf(place)?.name.orEmpty(), atOf(place))
         } finally {
-            saving = false
+            writing = false
         }
     }
 
     // ---------------------------------------------------------------- finire
 
     override suspend fun release(to: String?): Any? {
-        if (saving || work.waiting.isNotEmpty()) return null
+        if (writing || work.waiting.isNotEmpty()) return null
         work.settle()
         rest()
         handed(to)
@@ -284,7 +284,7 @@ class PhotoSeat(
     override suspend fun close(keep: Boolean) {
         val lost = gone != null
         // finché si sta scrivendo un file i punti servono
-        while (saving) delay(100)
+        while (writing) delay(100)
         if (passed || !work.open) return
         if (!lost) work.settle()
         rest()

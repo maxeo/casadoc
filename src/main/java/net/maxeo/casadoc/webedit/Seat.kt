@@ -24,6 +24,7 @@ import net.maxeo.casadoc.web.Guest
 import java.io.File
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutionException
+import java.util.concurrent.atomic.AtomicReference
 
 /** Una sessione che non c'è più: [text] dice perché. */
 class SeatGone(override val text: UiText) : Exception(), ShownProblem
@@ -138,6 +139,9 @@ abstract class Seat(val id: String, val guest: Guest, protected val scope: Corou
 
     /** In che cosa si può esportare, e quanto pesa; null se non è un montaggio. */
     open fun formats(light: Boolean, compact: Boolean): JsonObject? = null
+
+    /** Il salvataggio in corso, o l'ultimo. */
+    val saving = AtomicReference<Saving?>()
 
     /** Un file scritto: il nome, e come lo chiama il browser se lo può raggiungere. */
     class Saved(val name: String, val at: String?)

@@ -8,6 +8,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import net.maxeo.casadoc.files.FileOperations
 import net.maxeo.casadoc.files.FileProblem
+import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonBool
@@ -45,6 +46,7 @@ import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.File
 import java.io.OutputStream
+import java.net.Socket
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
@@ -70,6 +72,18 @@ class EditSiteTest {
             val all = orders.map(PhotoCommands::read)
             slow?.await()
             done += all.map { it.command.name }
+        }
+        val files = java.util.Collections.synchronizedList(ArrayList<String>())
+        override fun save(how: JsonObject, progress: Progress): Saved {
+            val name = how["name"].text!!
+            files += "comincia $name"
+            try {
+                // quello lento si ferma solo se glielo si dice
+                if (name == "lento") while (true) { progress.step(300, 1000, ""); Thread.sleep(20) }
+                return Saved(name, null).also { files += "fatto $name" }
+            } finally {
+                files += "pulito $name"
+            }
         }
         override fun selection(box: Box?, side: Int) = box?.let { byteArrayOf(it.left.toInt().toByte(), side.toByte()) }
         override fun step(way: String) = way == "undo"
@@ -217,6 +231,37 @@ class EditSiteTest {
         assertEquals("uno sbagliato resta sbagliato", listOf(400, 400), List(2) { ask("c", """[{"do":"rm"}]""").status })
         assertEquals(400, ask("x".repeat(65)).status)
         assertEquals(2, seat.done.size)
+    }
+
+    /** Un salvataggio abbandonato non trattiene quello dopo: o il browser se n'è andato, o ne chiede un altro. */
+    @Test fun anAbandonedSaveGivesWay() {
+        val b = inside()
+        val id = id(b)
+        val seat = editing.seats[id] as FakeSeat
+        fun save(name: String, once: String? = null) = b.post("/api/edit/save", JsonObject("id" to JsonText(id), "name" to JsonText(name), "once" to once?.let(::JsonText)))
+        fun until(what: String) { val end = System.nanoTime() + 5_000_000_000; while (what !in seat.files) { assertTrue("$what: ${seat.files}", System.nanoTime() < end); Thread.sleep(10) } }
+        var old = ""
+        val first = thread { old = save("lento").text }
+        until("comincia lento")
+        // il tempo di una riga
+        Thread.sleep(800)
+        assertTrue("\"name\":\"nuovo\"" in save("nuovo", "a").text.trim().lines().last())
+        first.join()
+        assertTrue(old, "\"total\":1000" in old && "error" in old.trim().lines().last())
+        assertEquals(listOf("comincia lento", "pulito lento", "comincia nuovo", "fatto nuovo", "pulito nuovo"), seat.files.toList())
+        // già fatto, ma la risposta si era persa
+        assertTrue("\"name\":\"nuovo\"" in save("nuovo", "a").text)
+        assertEquals(5, seat.files.size)
+        // il collegamento cade
+        seat.files.clear()
+        val body = """{"id":"$id","name":"lento"}"""
+        Socket(HERE, server.port).use { s ->
+            s.setSoLinger(true, 0)
+            s.getOutputStream().write(("POST /api/edit/save HTTP/1.1\r\nHost: 127.0.0.1:${server.port}\r\nOrigin: ${b.origin}\r\nContent-Type: application/json\r\nX-CasaDoc: ${b.sign}\r\n" +
+                "User-Agent: ${b.agent}\r\nCookie: ${b.cookies.entries.joinToString("; ") { "${it.key}=${it.value}" }}\r\nContent-Length: ${body.length}\r\n\r\n$body").toByteArray())
+            until("comincia lento")
+        }
+        until("pulito lento")
     }
 
     @Test fun whatIsAskedAboutAPhotoIsChecked() {
