@@ -54,6 +54,8 @@ async function open() {
   let scale = 1
   let editing = false
   let stop = null
+  // chiuso dal telefono o preso da un altro: si riapre solo se lo si chiede
+  let ended = false
   // la misura chiesta, in punti di questa pagina
   let asked = { w: 0, h: 0 }
   let covered = 0
@@ -137,8 +139,10 @@ async function open() {
         if (!live()) return
         if (end === 'taken' || end === 'phone') {
           stop = null
+          ended = true
           return told(t(end === 'taken' ? 'app_taken' : 'app_closed'), button(t('app_here'), () => {
             told()
+            ended = false
             resume(end === 'taken')
           }, { kind: 'main' }), button(t('app_page'), close))
         }
@@ -162,10 +166,10 @@ async function open() {
   function looked() {
     clearTimeout(leaving)
     if (document.hidden) leaving = setTimeout(quiet, AWAY)
-    else if (!stage.querySelector('.told')) resume()
+    else if (!ended) resume()
   }
   function gone() { quiet() }
-  function returned(e) { if (e.persisted) resume() }
+  function returned(e) { if (e.persisted && !ended) resume() }
   document.addEventListener('visibilitychange', looked)
   addEventListener('pagehide', gone)
   addEventListener('pageshow', returned)
