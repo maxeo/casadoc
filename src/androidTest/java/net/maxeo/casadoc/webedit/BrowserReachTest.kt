@@ -1,11 +1,20 @@
 package net.maxeo.casadoc.webedit
 
+import android.graphics.BitmapFactory
+import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.text
+import net.maxeo.casadoc.smoke.Samples
 import net.maxeo.casadoc.video.Clip
+import net.maxeo.casadoc.video.HiddenZone
+import net.maxeo.casadoc.video.PairPoint
+import net.maxeo.casadoc.video.Pose
+import net.maxeo.casadoc.video.ZoneKey
+import net.maxeo.casadoc.video.ZoneKind
+import net.maxeo.casadoc.video.ZoneShape
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -13,15 +22,48 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import kotlin.concurrent.thread
 
 /** Dagli editor del browser esce solo quello che il browser può raggiungere: non un file entrato in Cassaforte, tolto o nascosto, né quello che una zona copre. Solo sull'emulatore. */
 @RunWith(AndroidJUnit4::class)
 class BrowserReachTest : BrowserTest() {
     private fun quote(s: String) = Json.compact(JsonText(s))
+    private fun color(b: ByteArray, x: Float = .5f, y: Float = .5f) = BitmapFactory.decodeByteArray(b, 0, b.size).let { it.getPixel((it.width * x).toInt(), (it.height * y).toInt()) }
+    private fun bright(c: Int) = maxOf(Color.red(c), Color.green(c), Color.blue(c)) > 60
+    private fun take(name: String) = Samples.video(File(folder, name))
     private fun montage(vararg clips: Clip) = app.montageDesk.projects.create("prova file", clips.toList()).id
     private fun Page.montage(project: String) = post("open", """{"project":"$project"}""")
     private fun last(b: ByteArray) = Json.parse(String(b).trim().lines().last()) as JsonObject
+
+    // ---------------------------------------------------------------- le zone nascoste
+
+    private fun zone(x: Float, y: Float, w: Float = .2f, h: Float = .2f, start: Long = 0, end: Long = 3_000_000) =
+        HiddenZone("z$x$y", start, end, ZoneKind.COVER, ZoneShape.RECTANGLE, listOf(PairPoint(w, h)), listOf(ZoneKey(start, x, y)))
+
+    /** Le miniature coprono quello che copre il montaggio, al posto giusto anche in un pezzo girato; dove non si sa, niente miniatura. */
+    @Test fun smallPicturesAreCovered() {
+        val pic = photo("prova volto.jpg", 1280, 720)
+        val turned = photo("prova girata.jpg", 1280, 720)
+        val video = take("prova volto.mp4")
+        val p = page()
+        val o = p.montage(montage(Clip("a", pic, 0, 3_000_000, still = true, zones = listOf(zone(.5f, .5f))),
+            // dritta, in alto a sinistra: nel file, prima di girarla di un quarto, è in basso a sinistra
+            Clip("b", turned, 0, 3_000_000, still = true, pose = Pose(90), zones = listOf(zone(.2f, .2f))),
+            Clip("c", video, 500_000, 1_500_000, zones = listOf(zone(.5f, .5f))), Clip("d", video, 1_500_000, 2_500_000)))
+        val id = o["id"].text!!
+        val code = (o["files"] as JsonObject).fields.entries.associate { (code, about) -> (about as JsonObject)["name"].text!! to code }
+        fun frame(f: File, vararg q: Pair<String, String>) = p.get("/api/edit/frame", "id" to id, "file" to code.getValue(f.name), "side" to "320", *q)
+        fun seen(what: String, b: ByteArray, x: Float, y: Float, wanted: Boolean) = color(b, x, y).let { assertEquals("$what ${Integer.toHexString(it)}", wanted, bright(it)) }
+        frame(pic).second.let { seen("foto, il volto", it, .5f, .5f, false); seen("foto, il resto", it, .1f, .1f, true) }
+        frame(turned).second.let { seen("girata, il volto", it, .2f, .8f, false); seen("girata, il resto", it, .2f, .2f, true); seen("girata, il resto", it, .8f, .8f, true); seen("girata, il resto", it, .8f, .2f, true) }
+        frame(video, "at" to "1000000").second.let { seen("ripresa, il volto", it, .5f, .5f, false); seen("ripresa, il resto", it, .05f, .05f, true) }
+        seen("al taglio, per tutti", frame(video, "at" to "1500000").second, .5f, .5f, false)
+        seen("un pezzo senza zone", frame(video, "at" to "2200000", "piece" to "d").second, .5f, .5f, true)
+        assertEquals("di nessun pezzo", 404, frame(video, "at" to "2900000").first)
+        assertEquals("di un altro pezzo", 404, frame(video, "at" to "1000000", "piece" to "d").first)
+        p.post("close", """{"id":"$id"}""")
+    }
 
     // ---------------------------------------------------------------- i nomi
 

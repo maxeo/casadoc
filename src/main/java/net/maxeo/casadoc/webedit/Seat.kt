@@ -134,8 +134,8 @@ abstract class Seat(val id: String, val guest: Guest, protected val scope: Corou
     /** La prova del filtro, o con [effects] dell'effetto, [name]; senza nome com'è senza. */
     open fun sample(effects: Boolean, name: String?): ByteArray? = null
 
-    /** Un fotogramma del file [file] di un montaggio, col suo codice, all'istante [at] di quel file; null se non c'è. */
-    open fun frame(file: String, at: Long, side: Int): ByteArray? = null
+    /** Un fotogramma del file [file] di un montaggio, col suo codice, all'istante [at] di quel file, per il pezzo [piece] o per tutti; null se non c'è, o se non si sa che cosa coprire. */
+    open fun frame(file: String, at: Long, side: Int, piece: String?): ByteArray? = null
 
     /** In che cosa si può esportare, e quanto pesa; null se non è un montaggio. */
     open fun formats(light: Boolean, compact: Boolean): JsonObject? = null

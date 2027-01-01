@@ -49,7 +49,6 @@ import net.maxeo.casadoc.web.Guest
 import net.maxeo.casadoc.web.HttpProblem
 import java.io.ByteArrayOutputStream
 import java.io.File
-import kotlin.math.roundToInt
 
 /** I nomi di un montaggio: se è un Video CasaDoc è anche una voce di Documenti. */
 internal fun MontageWork.keys(): Set<String> = setOf("project:${project.id}") + listOfNotNull("item:${project.id}".takeIf { document })
@@ -158,12 +157,11 @@ class VideoSeat(
 
     private val reading = Any()
 
-    override fun frame(file: String, at: Long, side: Int): ByteArray? {
-        val f = now { work.project.files.find { VideoCommands.tag(it) == file } }?.takeIf { it.isFile } ?: return null
-        val (long, ratio) = side.coerceIn(32, 640) to (sources.aspect(f) ?: return null)
-        val (w, h) = if (ratio >= 1) long to (long / ratio).roundToInt().coerceAtLeast(1) else (long * ratio).roundToInt().coerceAtLeast(1) to long
+    override fun frame(file: String, at: Long, side: Int, piece: String?): ByteArray? {
+        val p = now { work.project }
+        val f = p.media.find { VideoCommands.tag(it) == file }?.takeIf { it.isFile } ?: return null
         // uno per volta: ognuno apre un decodificatore
-        val b = synchronized(reading) { if (gone != null) null else Sources.frame(f, at, w, h) } ?: return null
+        val b = synchronized(reading) { if (gone != null) null else Thumbs.frame(sources, p, f, at, side.coerceIn(32, 640), piece) } ?: return null
         return ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
     }
 
