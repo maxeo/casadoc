@@ -162,7 +162,7 @@ class WebSite(
         "/api/text" -> inside(r) { g -> text(r, g) }
         "/api/file" -> inside(r) { g -> r.at().let { file(r, g, shelf(it).serve(it)) } }
         "/api/zip" -> if (r.method == "POST") change(r) { g -> prepare(g, body(r)) } else inside(r) { g -> zip(r, g) }
-        "/api/leave" -> change(r) { g -> access.disconnect(g).let { ok("Set-Cookie" to cookie(SESSION, "", 0)) } }
+        "/api/leave" -> change(r) { g -> access.disconnect(g).also { uploads.leave(g) }.let { ok("Set-Cookie" to cookie(SESSION, "", 0)) } }
         "/api/room" -> change(r) { _ -> body(r).let { b -> shelf(b.word("at")).room(b.word("at"), (b["size"] as? JsonNumber)?.raw?.toLongOrNull()?.takeIf { it >= 0 } ?: throw HttpProblem(400)).let { ok() } } }
         "/api/folder" -> change(r) { g -> folder(g, body(r)) }
         "/api/rename" -> change(r) { g -> body(r).let { b -> shelf(b.word("at")).rename(b.word("at"), b.word("name")) }.let { remember(g, it.undo) }.let { ok() } }
@@ -172,7 +172,7 @@ class WebSite(
         "/api/bin" -> inside(r) { _ -> bin(r) }
         "/api/restore" -> change(r) { g -> body(r).ats().let { ats -> lasting(g) { progress, _ -> shelf(ats).restore(ats, progress) } } }
         "/api/undo" -> change(r) { g -> body(r).let { undo(g) } }
-        "/api/part" -> if (r.method == "POST") change(r) { _ -> begin(body(r)) } else inside(r) { _ -> json(about(part(r.query["id"]))) }
+        "/api/part" -> if (r.method == "POST") change(r) { g -> begin(g, body(r)) } else inside(r) { _ -> json(about(part(r.query["id"]))) }
         "/api/part/drop" -> change(r) { _ -> uploads.drop(body(r).word("id")).let { ok() } }
         "/api/upload" -> change(r) { g -> upload(r, g) }
         "/api/open" -> change(r) { g -> open(g, body(r)) }
@@ -778,7 +778,7 @@ class WebSite(
         "done" to JsonBool(p.landed != null), "error" to p.problem?.let { JsonText(it.toString()) }, "stopped" to p.stopped?.let { JsonText(it.toString()) })
 
     /** Comincia un arrivo. Con un nome già preso non fa niente e lo dice, finché chi carica non ha scelto. */
-    private fun begin(b: JsonObject): HttpResponse {
+    private fun begin(g: Guest, b: JsonObject): HttpResponse {
         val at = b.word("at")
         val shelf = shelf(at)
         val name = b.word("name")
@@ -786,7 +786,7 @@ class WebSite(
         val how = b.word("how")
         if (how !in setOf("ask", "both", "replace")) throw HttpProblem(400)
         if (how == "ask") shelf.child(at, name, false)?.let { return json(JsonObject("taken" to JsonBool(true), "folder" to JsonBool(it.folder), "size" to JsonNumber(it.size), "modified" to JsonNumber(it.modified))) }
-        return json(about(uploads.start(shelf, at, name, number("size") ?: throw HttpProblem(400), number("modified")?.takeIf { it > 0 }, how == "replace", b["batch"].text.orEmpty().take(100))))
+        return json(about(uploads.start(g, shelf, at, name, number("size") ?: throw HttpProblem(400), number("modified")?.takeIf { it > 0 }, how == "replace", b["batch"].text.orEmpty().take(100))))
     }
 
     /** Il resto di un file, da dove si era rimasti: se non è lì dice dove, e si ricomincia da quel punto. */
@@ -795,7 +795,7 @@ class WebSite(
         val p = part(r.query["id"])
         val from = r.query["from"]?.toLongOrNull()?.takeIf { it >= 0 } ?: throw HttpProblem(400)
         val before = p.landed
-        if (!uploads.fill(p, from, r.long()) { g.inside }) return json(about(p)).let { if (p.landed != null) it else HttpResponse(409, it.headers, it.length, it.closed, it.write) }
+        if (!uploads.fill(g, p, from, r.long())) return json(about(p)).let { if (p.landed != null) it else HttpResponse(409, it.headers, it.length, it.closed, it.write) }
         if (before == null) p.landed?.let { remember(g, it.undo, p.batch) }
         return json(about(p))
     }

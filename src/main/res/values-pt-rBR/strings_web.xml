@@ -75,6 +75,7 @@
     <string name="web_only_copy">Entre os documentos e os arquivos do telefone só é possível copiar.</string>
     <string name="web_nothing_to_undo">Não há nada para desfazer.</string>
     <string name="web_too_many_steps">Alterações demais de uma só vez: salve aos poucos.</string>
+    <string name="web_too_many_uploads">Você já tem envios inacabados demais: conclua ou cancele alguns.</string>
     <string name="web_page_bin_locked">O que está protegido pelo bloqueio só pode ser restaurado pelo telefone.</string>
     <string name="web_page_places">Locais</string>
     <string name="web_page_links">Atalhos</string>

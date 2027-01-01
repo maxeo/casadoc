@@ -115,6 +115,46 @@ class WebFilesTest {
         assertArrayEquals(bytes, phone("a.bin").readBytes())
     }
 
+    /** Uno solo non toglie il posto agli altri, e quello che lascia a metà non resta per sempre. */
+    @Test fun uploadsAreCountedForEach() {
+        fun begin(who: Browser, n: Int) = who.part(top, "x$n.txt", 10)
+        val ids = (1..Uploads.EACH).map { begin(b, it).json["id"].text!! }
+        begin(b, 0).let {
+            assertEquals(409, it.status)
+            assertNotNull(it.json["error"].text)
+        }
+        val other = kit.inside()
+        assertEquals(200, begin(other, 0).status)
+        b.post("/api/part/drop", of("id" to say(ids[0])))
+        assertEquals("finito uno ce n'è posto per un altro", 200, begin(b, 0).status)
+        // uscendo i suoi se ne vanno, quelli degli altri no
+        b.post("/api/leave")
+        assertEquals(404, other.get("/api/part", "id" to ids[1]).status)
+        assertEquals(1, leftovers.size)
+        // scollegato dal telefono: lo si aspetta un po', e rientrando riprende
+        fun out() = kit.access.guests.forEach(kit.access::disconnect)
+        val id = other.part(top, "a.bin", 4).json["id"].text!!
+        out()
+        kit.uploads.tidy()
+        kit.time.addAndGet(Uploads.AWAY - 60_000)
+        kit.uploads.tidy()
+        val again = kit.inside()
+        assertEquals(409, again.fill(id, 2, ByteArray(2)).status)
+        assertTrue(again.fill(id, 0, ByteArray(4)).json.yes("done"))
+        kit.time.addAndGet(120_000)
+        kit.uploads.tidy()
+        assertTrue(leftovers.toString(), leftovers.isEmpty())
+    }
+
+    /** Quelli di chi è uscito lasciano il posto anche prima. */
+    @Test fun abandonedUploadsMakeRoom() {
+        for (i in 1..5) kit.inside().let { g -> repeat(Uploads.EACH) { n -> assertEquals(200, g.part(top, "$i-$n.txt", 10).status) } }
+        assertEquals(429, b.part(top, "mio.txt", 10).status)
+        kit.access.guests.first { it.sign != b.sign }.let(kit.access::disconnect)
+        assertEquals(200, b.part(top, "mio.txt", 10).status)
+        assertEquals(100, leftovers.size)
+    }
+
     @Test fun moreThanSaidIsRefused() {
         val id = b.part(top, "a.bin", 10).json["id"].text!!
         assertEquals(400, b.fill(id, 0, ByteArray(20)).status)

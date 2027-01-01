@@ -75,6 +75,7 @@
     <string name="web_only_copy">Entre les documents et les fichiers du téléphone, on peut seulement copier.</string>
     <string name="web_nothing_to_undo">Il n\'y a rien à annuler.</string>
     <string name="web_too_many_steps">Trop de modifications en une seule fois\u00A0: enregistrez-les par petits groupes.</string>
+    <string name="web_too_many_uploads">Vous avez déjà trop d\'envois en cours\u00A0: terminez-en ou annulez-en quelques-uns.</string>
     <string name="web_page_bin_locked">Ce que le verrouillage protège se restaure uniquement depuis le téléphone.</string>
     <string name="web_page_places">Emplacements</string>
     <string name="web_page_links">Raccourcis</string>
