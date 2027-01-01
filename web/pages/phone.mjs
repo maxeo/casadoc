@@ -286,7 +286,8 @@ export class Phone {
         if (said) return json(said, 400);
         if (b.once) this.done.set(b.once, true);
         this.revision++;
-        this.#picture();
+        if (this.late) setTimeout(() => this.#picture(), this.late);
+        else this.#picture();
         if (this.lose && !b.live) {
           this.lose = false;
           return r.destroy();

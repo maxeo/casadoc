@@ -34,6 +34,8 @@ export class Screen {
   #shown = 0
   // l'istante dell'immagine ferma che si vede; null se è quello dell'indicatore
   #pictured = null
+  // e il montaggio com'era in quell'immagine
+  #then = null
   // quello che si sta trascinando, composto qui; finito il gesto, la revisione dell'immagine che lo sostituirà
   #change = null
   #after = null
@@ -133,6 +135,7 @@ export class Screen {
     image.close()
     if (about.at !== bench.at) return
     this.#shown = about.revision
+    this.#then = null
     if (this.#after != null && this.#shown >= this.#after) this.release()
     this.prepare()
   }
@@ -382,10 +385,15 @@ export class Screen {
       const [w, h] = [this.frame.clientWidth, this.frame.clientHeight]
       this.svg.setAttribute('viewBox', `0 0 ${w || 1} ${h || 1}`)
       // spostandosi, finché non arriva l'immagine nuova i segni restano su quella che si vede
-      const at = bench.at
-      if (this.#pictured != null && !this.#change && !bench.draft) bench.at = this.#pictured
+      const { at, draft } = bench
+      if (!draft && this.#shown === edit.state.revision) this.#then = edit.state.project
+      if (this.#pictured != null && !this.#change && !draft) {
+        bench.at = this.#pictured
+        // e lo stesso cambiando una forma o un posto da un pulsante
+        if (this.#then && this.#shown < edit.state.revision) bench.draft = this.#then
+      }
       const all = [tool?.over?.(w, h)].flat(4).filter(Boolean)
-      bench.at = at
+      Object.assign(bench, { at, draft })
       const tags = all.filter(x => x instanceof HTMLElement)
       this.svg.replaceChildren(...all.filter(x => !tags.includes(x)))
       this.tags.replaceChildren(...tags)

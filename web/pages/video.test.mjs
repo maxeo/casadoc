@@ -460,6 +460,29 @@ const tests = {
     await p.end();
   },
 
+  async "il contorno cambia forma insieme all'immagine, non prima"() {
+    const p = await open();
+    const { page, phone, click, go, does, choose } = p;
+    await p.ready();
+    // le riprese separate non arrivano mai, e l'immagine arriva tardi
+    await page.route("**/pieces**", () => {});
+    await go(2);
+    await choose("sopra");
+    await click("tab:pair");
+    const round = () => page.locator("svg.over rect.sel").first().evaluate((x) => x.getAttribute("rx") * 2 >= Math.min(x.getAttribute("width"), x.getAttribute("height")) - 1);
+    await page.waitForTimeout(600);
+    phone.late = 900;
+    for (const [shape, before] of [["CIRCLE", false], ["TALL", true]]) {
+      assert.equal(await round(), before);
+      await does("frame", () => click(`frame:${shape}`));
+      await p.settled();
+      await page.waitForTimeout(100);
+      assert.equal(await round(), before, "il contorno è già cambiato e l'immagine no");
+      await page.waitForTimeout(1000);
+      assert.equal(await round(), !before);
+    }
+    await p.end();
+  },
   async "un montaggio di prima coi cambi dentro un pezzo lo dice, e li divide"() {
     const p = await open({ change: (x) => {
       const o = x.project.overlays[0];
