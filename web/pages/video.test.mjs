@@ -615,6 +615,25 @@ const tests = {
     await page.locator(".banner").waitFor({ state: "hidden" });
     await toast.locator("button").click();
     await toast.getByText(T.photo_saved).waitFor();
+    // la stessa richiesta, rimandata: se il file era già fatto il telefono non ne fa un altro
+    assert.equal(phone.saves.length, 2);
+    assert.ok(phone.saves[0].once && phone.saves[0].once === phone.saves[1].once);
+
+    // non cade, ma tace
+    phone.mute = true;
+    await page.keyboard.press("Control+s");
+    await page.locator('[data-k="format-VIDEO:MP4"]').waitFor();
+    await page.waitForTimeout(150);
+    await p.answer();
+    await toast.getByText(T.edit_save_cut).waitFor();
+    phone.mute = false;
+    await page.locator(".banner").waitFor({ state: "hidden" });
+    assert.notEqual(phone.saves[2].once, phone.saves[0].once);
+    // nel frattempo si cambia qualcosa: è un altro file
+    await does("hear-track", () => p.click("hear:v0"));
+    await toast.locator("button").click();
+    await toast.getByText(T.photo_saved).waitFor();
+    assert.notEqual(phone.saves[3].once, phone.saves[2].once);
     await p.end();
   },
 

@@ -274,6 +274,8 @@ export class Phone {
         r.writeHead(200, { "Content-Type": "application/x-ndjson" });
         for (let n = 0; n <= 10; n++) {
           if (this.off || r.destroyed) return r.destroy();
+          // appeso: il collegamento sembra ancora su, ma non arriva più niente
+          if (this.mute) return;
           r.write(`${JSON.stringify({ done: n, total: 10 })}\n`);
           await new Promise((ok) => setTimeout(ok, this.saving ?? 10));
         }
