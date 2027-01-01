@@ -22,6 +22,7 @@ import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.studio.SaveEstimate
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.studio.abilities
+import net.maxeo.casadoc.ui.window.ModalBottomSheet
 import net.maxeo.casadoc.video.SaveAbilities
 import net.maxeo.casadoc.video.SaveChoice
 import net.maxeo.casadoc.video.SaveFormat

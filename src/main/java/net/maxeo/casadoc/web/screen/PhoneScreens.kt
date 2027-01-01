@@ -61,12 +61,14 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
             .createVirtualDisplay("CasaDoc", width, height, dpi, frames.surface, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY)
         val id = display.display.displayId
 
-        private var owner = owner(saved)
+        var owner = owner(saved)
+            private set
         val model = ViewModelProvider(owner)[AppViewModel::class.java]
         private val files = ViewModelProvider(owner)[FilesViewModel::class.java]
         private val apps = ViewModelProvider(owner)[AppsViewModel::class.java]
         val input = ScreenInput(id, { owner.onBackPressedDispatcher.onBackPressed() }, { window.keyboard(it) }, ::copied)
-        private var window = window()
+        var window = window()
+            private set
         private var ended = false
 
         /** Quello che la pagina deve sapere, fuori dalle immagini. */

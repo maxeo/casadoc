@@ -22,7 +22,11 @@ internal interface ViewedContext {
     val viewer: Viewer
 }
 
-internal tailrec fun Context.viewer(): Viewer? = if (this is ViewedContext) viewer else (this as? ContextWrapper ?: return null).baseContext?.viewer()
+internal tailrec fun Context.viewer(): Viewer? = when (this) {
+    is ViewedContext -> viewer
+    is ContextWrapper -> baseContext.viewer()
+    else -> null
+}
 
 /** Copia [text] negli appunti di chi sta usando questa schermata. Con [secret] Android non lo mostra nell'anteprima di quello che si è copiato. */
 fun copyText(context: Context, text: String, title: String = "CasaDoc", secret: Boolean = false) {

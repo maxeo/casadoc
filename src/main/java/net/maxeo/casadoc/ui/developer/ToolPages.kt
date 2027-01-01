@@ -164,7 +164,7 @@ internal fun Reserved.InspectPage(close: () -> Unit) {
             Inspected.Failed -> item { Text(stringResource(R.string.dev_inspect_failed), color = MaterialTheme.colorScheme.error) }
             else -> {}
         }
-        if (report != null) report(report)
+        if (report != null) report(this@InspectPage, report)
     }
 }
 
@@ -179,17 +179,17 @@ private fun inspect(context: Context, uri: Uri, goOn: () -> Boolean): Inspected 
     Inspected.Reading
 }
 
-private fun LazyListScope.report(r: CasadocReport) {
+private fun LazyListScope.report(reserved: Reserved, r: CasadocReport) {
     item {
         Panel(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(6.dp)) {
                 Text(r.problem?.toString() ?: stringResource(R.string.dev_inspect_good), style = MaterialTheme.typography.titleMedium,
                     color = if (r.problem == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
-                Detail(stringResource(R.string.dev_inspect_versions, r.container?.toString() ?: "–", r.version ?: "–"))
-                if (r.parts.isNotEmpty()) Detail(stringResource(R.string.dev_inspect_size, sizeText(r.packed), sizeText(r.unpacked)))
+                reserved.Detail(stringResource(R.string.dev_inspect_versions, r.container?.toString() ?: "–", r.version ?: "–"))
+                if (r.parts.isNotEmpty()) reserved.Detail(stringResource(R.string.dev_inspect_size, sizeText(r.packed), sizeText(r.unpacked)))
                 if (r.missing.isNotEmpty()) Text(stringResource(R.string.dev_inspect_missing, Formats.commas(r.missing)), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 r.digest?.let {
-                    Detail(stringResource(if (r.verified) R.string.dev_inspect_verified else R.string.dev_inspect_unverified))
+                    reserved.Detail(stringResource(if (r.verified) R.string.dev_inspect_verified else R.string.dev_inspect_unverified))
                     SelectionContainer { Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace) }
                 }
             }
@@ -200,7 +200,7 @@ private fun LazyListScope.report(r: CasadocReport) {
         Panel(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Text(p.name, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
-                Detail(Formats.bytes(p.size))
+                reserved.Detail(Formats.bytes(p.size))
                 if (!p.known) Text(stringResource(R.string.dev_inspect_unknown), color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodyMedium)
                 if (!p.listed) Text(stringResource(R.string.dev_inspect_unlisted), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 Text("SHA-256 ${p.sha}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = FontFamily.Monospace)

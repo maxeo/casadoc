@@ -173,7 +173,7 @@ class WebSite(
         "/api/leaf" -> inside(r) { g -> leaf(r, g) }
         "/api/edit" -> change(r) { g -> edit(g, body(r)) }
         "/api/screen" -> change(r) { g -> body(r).let { b -> json(screens().start(g, b.number("width"), b.number("height"), b.number("dpi"), (b["take"] as? JsonBool)?.value == true)) } }
-        "/api/screen/stop" -> change(r) { g -> screens().stop(g).let { ok() } }
+        "/api/screen/stop" -> change(r) { g -> body(r).let { screens().stop(g) }.let { ok() } }
         "/api/screen/input" -> change(r) { g -> screens().input(g, body(r)).let { ok() } }
         "/api/screen/frames" -> inside(r) { g -> screens().let { s -> HttpResponse(200, listOf("Content-Type" to "application/octet-stream"), -1) { out -> s.frames(g, out) } } }
         "/api/save" -> change(r) { _ -> body(r, MAX_SAVE).let { b -> json(Edits.save(shelf(b.word("at")), b.word("at"), b)) } }

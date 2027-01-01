@@ -22,6 +22,7 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.ui.files.PhoneStorage
 import net.maxeo.casadoc.ui.files.rememberAccessRequest
+import net.maxeo.casadoc.ui.window.ModalBottomSheet
 import net.maxeo.casadoc.video.exchange.Arrived
 import net.maxeo.casadoc.video.exchange.ExchangeFormat
 import net.maxeo.casadoc.video.exchange.NoteKind

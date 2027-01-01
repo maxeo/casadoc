@@ -24,6 +24,7 @@ import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.VideoPlayer
+import net.maxeo.casadoc.ui.window.AlertDialog
 import java.io.File
 
 /** Si toglie trascinandola di lato; con TalkBack, dal menu delle azioni. */

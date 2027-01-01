@@ -135,8 +135,9 @@ class ScreenTest {
     private fun event(kind: String, vararg more: Pair<String, JsonValue>) = JsonObject("t" to JsonText(kind), *more)
     private fun type(text: String) = send(event("text", "text" to JsonText(text)))
     private fun key(name: String, ctrl: Boolean = false, shift: Boolean = false) = send(event("key", "key" to JsonText(name), "ctrl" to JsonBool(ctrl), "shift" to JsonBool(shift)))
-    private fun touch(kind: String, vararg p: Offset, i: Int = 0) = send(event("touch", "k" to JsonText(kind), "i" to JsonNumber(i.toLong()), "at" to JsonNumber(System.currentTimeMillis() % 1_000_000_000),
+    private fun touch(kind: String, p: List<Offset>, i: Int = 0) = send(event("touch", "k" to JsonText(kind), "i" to JsonNumber(i.toLong()), "at" to JsonNumber(System.currentTimeMillis() % 1_000_000_000),
         "p" to JsonArray(p.mapIndexed { n, o -> JsonArray(listOf(JsonNumber(n.toLong()), JsonNumber("${o.x}"), JsonNumber("${o.y}"))) })))
+    private fun touch(kind: String, p: Offset) = touch(kind, listOf(p))
     private fun tap(at: Offset, hold: Long = 40) { touch("down", at); Thread.sleep(hold); touch("up", at) }
     private fun back() = send(event("back"))
 
@@ -235,9 +236,9 @@ class ScreenTest {
         // due dita
         val (a, b) = Offset(440f, 1100f) to Offset(640f, 1100f)
         touch("down", a)
-        touch("more", a, b, i = 1)
-        for (d in 1..15) { Thread.sleep(14); touch("move", a - Offset(d * 20f, 0f), b + Offset(d * 20f, 0f)) }
-        touch("less", a, b, i = 1)
+        touch("more", listOf(a, b), 1)
+        for (d in 1..15) { Thread.sleep(14); touch("move", listOf(a - Offset(d * 20f, 0f), b + Offset(d * 20f, 0f))) }
+        touch("less", listOf(a, b), 1)
         touch("up", a)
         back()
         until("di nuovo l'elenco") { where(text(R.string.library_search)) != null }
@@ -369,7 +370,7 @@ class ScreenTest {
         for ((name, go) in listOf<Pair<String, () -> Unit>>(
             "scelta di un file" to { screens.shown!!.owner.activityResultRegistry.register("file", ActivityResultContracts.GetContent()) { assertNull(it); answers++ }.launch("*/*") },
             "permesso" to { screens.shown!!.owner.activityResultRegistry.register("permesso", ActivityResultContracts.RequestPermission()) { assertFalse(it); answers++ }.launch(Manifest.permission.CAMERA) },
-            "altra app" to { screens.shown!!.window.context.let { c -> views(windows().first()).last().context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
+            "altra app" to { views(windows().first()).last { it is RootForTest }.context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
         )) {
             ask(go)
             until("$name rifiutata") { refusal in said() }

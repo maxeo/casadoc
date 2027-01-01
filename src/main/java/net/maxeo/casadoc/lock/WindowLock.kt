@@ -22,5 +22,9 @@ class WindowLock(private val lock: AppLock, private val viewer: Viewer?) {
         return !lock.on
     }
 
+    fun giveUp() {
+        if (viewer == null) lock.giveUp()
+    }
+
     fun isLocked(id: String) = lock.isLocked(id)
 }

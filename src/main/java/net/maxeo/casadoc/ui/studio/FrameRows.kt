@@ -19,6 +19,7 @@ import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.SheetRow
+import net.maxeo.casadoc.ui.window.AlertDialog
 import net.maxeo.casadoc.video.PatchEdits
 
 /** Solo per le riprese, di A o di un'altra traccia: il fotogramma sotto l'indicatore si ritocca nell'editor avanzato, e i ritocchi già fatti si cambiano. */
