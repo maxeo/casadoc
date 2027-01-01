@@ -19,9 +19,16 @@ import net.maxeo.casadoc.video.PairTrack
 import net.maxeo.casadoc.video.PairView
 import net.maxeo.casadoc.video.Pose
 import net.maxeo.casadoc.video.Tracks
-import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.lookAt
 import java.io.File
+import net.maxeo.casadoc.studio.VideoCommands.PIECE
+import net.maxeo.casadoc.studio.VideoCommands.FROM
+import net.maxeo.casadoc.studio.VideoCommands.TO
+import net.maxeo.casadoc.studio.VideoCommands.WAS
+import net.maxeo.casadoc.studio.VideoCommands.LOOK
+import net.maxeo.casadoc.studio.VideoOrder
+import net.maxeo.casadoc.video.pair
+import net.maxeo.casadoc.studio.VideoCommands
 
 /**
  * Le due riprese sotto il cursore, [first] e [other], e il tratto [span] che le modifiche cambiano. [track] è la seconda di una ripresa a due camere
@@ -51,13 +58,6 @@ internal data class PairPlace(
     /** È un pezzo di una traccia sopra la A. */
     val free get() = track is Overlay
 }
-
-/** La ripresa che sta sopra nel pezzo [id], di A o di B; null se non c'è più. */
-private fun VideoProject.track(id: String): PairTrack? = OverlayEdits.find(this, id) ?: clips.find { it.id == id }?.second
-
-private fun VideoProject.with(id: String, track: PairTrack): VideoProject =
-    if (track is Overlay) OverlayEdits.change(this, id) { it.with(track.look, track.moves) }
-    else Edits.second(this, clips.indexOfFirst { it.id == id }) { it.with(track.look, track.moves) }
 
 /** Lo spazio delle due camere nell'editor: se è aperto, quanto dura una modifica e la disposizione che si sta provando col dito. */
 @Stable
@@ -144,17 +144,17 @@ internal class PairEditing(private val session: EditorSession, private val previ
     }
 
     /** Un comando del pannello: mentre il video va lo ferma e basta. */
-    fun apply(change: (PairTrack, PairPlace) -> PairTrack) {
+    fun apply(order: (PairPlace) -> VideoOrder) {
         if (preview.playing) return preview.pause()
         settle(commit = true)
         val place = place ?: return
-        write(place, change(place.track, place))
+        write(place, order(place))
     }
 
-    private fun write(place: PairPlace, track: PairTrack): Boolean {
-        if (track == place.track) return false
+    private fun write(place: PairPlace, order: VideoOrder): Boolean {
+        val before = session.project.pair(place.id)
+        if (!session.run(order) || session.project.pair(place.id) == before) return false
         fixed = Fixed(place.id, session.position, place.span)
-        session.step(session.project.with(place.id, track))
         return true
     }
 
@@ -172,9 +172,9 @@ internal class PairEditing(private val session: EditorSession, private val previ
         val to = draft
         from = null
         draft = null
-        val track = session.project.track(place.id)?.takeIf { it.look == place.track.look && it.moves == place.track.moves }
+        val track = session.project.pair(place.id)?.takeIf { it.look == place.track.look && it.moves == place.track.moves }
         // la prova resta sull'immagine finché l'anteprima non prende il progetto nuovo: se no si rivedrebbe per un attimo la vecchia
-        if (!commit || to == null || track == null || !write(place.copy(track = track), PairEdits.shift(track, place.span, place.look, to))) preview.dropAttempt()
+        if (!commit || to == null || track == null || !write(place, VideoCommands.look(PIECE of place.id, FROM of place.span.start, TO of place.span.end, WAS of place.look, LOOK of to))) preview.dropAttempt()
     }
 
     /** Annulla prima il gesto non finito, poi l'ultima modifica. */

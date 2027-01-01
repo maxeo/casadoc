@@ -105,4 +105,20 @@
     <string name="web_page_letters">1文字だけのキーも使う</string>
     <string name="web_page_items">項目数: %1$d</string>
     <string name="web_page_free">空き %1$s / %2$s</string>
+    <string name="edit_take_title">ブラウザで編集中です</string>
+    <string name="edit_take_text">%1$sで開いています。ここで続けると、そちらでは編集できなくなります。これまでの変更は残ります。</string>
+    <string name="edit_take_here">ここで続ける</string>
+    <string name="edit_asks_title">%1$sが編集を続けようとしています</string>
+    <string name="edit_asks_text">渡すと、ここでは「%1$s」が閉じ、ブラウザで編集を続けます。これまでの変更は残ります。</string>
+    <string name="edit_give">渡す</string>
+    <string name="edit_keep">いいえ</string>
+    <string name="edit_held">%1$sで開いています。先にそちらで閉じてください。</string>
+    <string name="edit_busy">今は渡せません。処理が終わるまでお待ちください。</string>
+    <string name="edit_now_phone">現在はスマートフォンで編集しています。</string>
+    <string name="edit_now_browser">現在は%1$sで編集しています。</string>
+    <string name="edit_closed">このセッションは閉じています。ファイルを開き直してください。</string>
+    <string name="edit_not_here">このファイルはここでは編集できません。</string>
+    <string name="edit_save_as">先に保存形式を選んでください。</string>
+    <string name="edit_saves_itself">ムービーは自動的に保存されます。</string>
+    <string name="edit_too_many">ブラウザで編集中のファイルが多すぎます。どれかを閉じてください。</string>
 </resources>

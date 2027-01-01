@@ -79,6 +79,7 @@ jobs:
           npm run check
           npm run build
           npm test
+          npm run pages
       - name: The built editor is up to date
         run: git diff --exit-code -- src/main/assets/editor
       - name: Visit view

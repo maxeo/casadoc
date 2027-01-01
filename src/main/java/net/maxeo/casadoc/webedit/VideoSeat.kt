@@ -1,0 +1,209 @@
+package net.maxeo.casadoc.webedit
+
+import android.graphics.Bitmap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.CasadocApp
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.files.FileProblem
+import net.maxeo.casadoc.format.JsonBool
+import net.maxeo.casadoc.format.JsonNumber
+import net.maxeo.casadoc.format.JsonObject
+import net.maxeo.casadoc.format.JsonText
+import net.maxeo.casadoc.format.JsonValue
+import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.studio.Copied
+import net.maxeo.casadoc.studio.DuckCurves
+import net.maxeo.casadoc.studio.MontageCover
+import net.maxeo.casadoc.studio.MontageHost
+import net.maxeo.casadoc.studio.MontageMedia
+import net.maxeo.casadoc.studio.MontageWatcher
+import net.maxeo.casadoc.studio.MontageWork
+import net.maxeo.casadoc.studio.SourceMedia
+import net.maxeo.casadoc.studio.Sources
+import net.maxeo.casadoc.studio.VideoCommands
+import net.maxeo.casadoc.video.ProjectNames
+import net.maxeo.casadoc.video.VideoProject
+import net.maxeo.casadoc.video.VideoProjects
+import net.maxeo.casadoc.web.Guest
+import net.maxeo.casadoc.web.HttpProblem
+import java.io.ByteArrayOutputStream
+import java.io.File
+
+/** I nomi di un montaggio: se è un Video CasaDoc è anche una voce di Documenti. */
+internal fun MontageWork.keys(): Set<String> = setOf("project:${project.id}") + listOfNotNull("item:${project.id}".takeIf { document })
+
+/** Un montaggio aperto in un browser. Si salva a ogni passo, come sul telefono. */
+class VideoSeat(
+    private val app: CasadocApp, id: String, guest: Guest, clock: () -> Long,
+    /** Il file che il browser chiama così; bloccante, e lancia se non c'è o non si può. */
+    private val fileAt: (String) -> File,
+    make: (MontageHost) -> MontageWork,
+) : Seat(id, guest, app.scope, clock), MontageHost, MontageWatcher {
+    private val desk = app.montageDesk
+    private val sources = Sources(app)
+    override val media: MontageMedia = SourceMedia(app, sources)
+    override var copied: Copied? = null
+
+    // un fotogramma per volta: leggerne due insieme non fa prima
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val frames = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+
+    val work = make(this).also {
+        it.host = this
+        it.watch(this)
+    }
+    override val keys get() = work.keys()
+
+    // le immagini fatte per i passi da annullare e per il pezzo copiato non si buttano
+    private val holding = app.made.hold { work.files + copied?.files.orEmpty() }
+
+    override fun changed() = moved()
+
+    // ---------------------------------------------------------------- quello che si vede
+
+    private var at = 0L
+    private var side = PhotoSeat.MOVING
+    private var drawing: Job? = null
+
+    override fun redraw() {
+        if (!channel.listening || gone != null) return
+        // quello chiesto prima e non ancora cominciato si salta
+        drawing?.cancel()
+        val (now, project) = revision to work.project
+        val time = at.coerceIn(0, maxOf(0, project.length - 1))
+        drawing = frames.launch {
+            if (project.clips.isEmpty()) return@launch
+            val b = runCatching { app.made.using { MontageCover.picture(sources, project, time, side) } }.getOrNull() ?: return@launch
+            val out = ByteArrayOutputStream(1 shl 18)
+            b.compress(Bitmap.CompressFormat.JPEG, 85, out)
+            if (gone == null) channel.picture(JsonObject("revision" to JsonNumber(now), "still" to JsonBool(true), "at" to JsonNumber(time), "width" to JsonNumber(b.width.toLong()), "height" to JsonNumber(b.height.toLong())), out.toByteArray())
+        }
+    }
+
+    override fun view(what: JsonObject): Boolean {
+        fun whole(name: String, other: Long) = if (what[name] == null) other else (what[name] as? JsonNumber)?.double?.takeIf { it.isFinite() && it >= 0 && it < 1e15 }?.toLong()
+        at = whole("at", at) ?: return false
+        side = (whole("side", PhotoSeat.MOVING.toLong()) ?: return false).coerceIn(64, PhotoSeat.STILL.toLong()).toInt()
+        redraw()
+        return true
+    }
+
+    // ascoltare le voci di tutto il montaggio è lungo: si rifà solo se cambiano
+    private class Ducked(val voices: Any, val curves: DuckCurves)
+    @Volatile private var ducked: Ducked? = null
+
+    private fun curves(p: VideoProject, check: () -> Unit): DuckCurves {
+        if (p.sounds.none { it.ducks }) return DuckCurves.NONE
+        val voices = DuckCurves.voices(p)
+        return ducked?.takeIf { it.voices == voices }?.curves ?: DuckCurves.compute(app, p, check).also { ducked = Ducked(voices, it) }
+    }
+
+    private var film: MontageFilm? = null
+
+    override fun film(at: Long): Film {
+        val project = work.project
+        if (project.clips.isEmpty()) throw FileProblem(UiText(R.string.studio_export_failed))
+        val before = film?.also { it.close() }
+        return MontageFilm(app, sources, project, at.coerceIn(0, maxOf(0, project.length - 1)), { check -> curves(project, check) }, before).also { film = it }
+    }
+
+    override fun reached(at: Long) {
+        film?.reached(at)
+    }
+
+    override fun shot(): () -> Map<String, JsonValue?> {
+        val (project, names) = work.project to work.names
+        val (undo, redo, saved) = Triple(work.history.canUndo, work.history.canRedo, work.saved)
+        return {
+            mapOf("kind" to JsonText("video"), "title" to JsonText(project.name), "undo" to JsonBool(undo), "redo" to JsonBool(redo), "saved" to JsonBool(saved), "document" to JsonBool(work.document),
+                "length" to JsonNumber(project.length), "project" to VideoProjects.write(project, Tags),
+                "files" to JsonObject(project.files.associate { f -> VideoCommands.tag(f) to about(f, names[f] ?: f.name) }))
+        }
+    }
+
+    // i percorsi non escono dal telefono: ogni file ha un codice
+    private object Tags : ProjectNames("file", VideoCommands::tag, { throw UnsupportedOperationException() })
+
+    private fun about(f: File, name: String): JsonObject {
+        if (!f.isFile) return JsonObject("name" to JsonText(name), "missing" to JsonBool(true))
+        val photo = Sources.isPhoto(f)
+        val info = runCatching { sources.info(f) }.getOrNull()
+        return JsonObject("name" to JsonText(name), "photo" to JsonBool(photo), "length" to JsonNumber(sources.length(f)).takeIf { !photo }, "audio" to JsonBool(info?.audio == true),
+            "width" to info?.shown?.let { JsonNumber(it.first.toLong()) }, "height" to info?.shown?.let { JsonNumber(it.second.toLong()) })
+    }
+
+    // ---------------------------------------------------------------- modificare
+
+    override suspend fun act(orders: List<JsonValue>, live: Boolean) {
+        val all = orders.map(VideoCommands::read)
+        if (all.any { it.command.name !in BrowserCommands.video }) throw HttpProblem(403)
+        for (o in all) try {
+            work.run(o, live)?.join()
+        } catch (e: FileProblem) {
+            work.cancel()
+            throw e
+        }
+    }
+
+    override fun step(way: String): Boolean {
+        when (way) {
+            "undo" -> work.undo()
+            "redo" -> work.redo()
+            "settle" -> work.settle()
+            "cancel" -> work.cancel()
+            else -> return false
+        }
+        return true
+    }
+
+    override fun save(w: MontageWork, p: VideoProject) = desk.save(w, p)
+    override suspend fun <T> waiting(label: UiText, block: () -> T): T = withContext(Dispatchers.IO) { block() }
+    override fun file(name: String) = fileAt(name)
+
+    // la fotocamera del telefono non si accende dalla rete: il comando è già stato rifiutato
+    override fun record() = throw HttpProblem(403)
+
+    // ---------------------------------------------------------------- finire
+
+    override suspend fun release(to: String?): Any? {
+        rest()
+        handed(to)
+        desk.flush()
+        // chi lo riceve dice le sue solo quando l'ha preso
+        scope.launch {
+            delay(PASSING)
+            holding.close()
+        }
+        return work
+    }
+
+    private fun rest() {
+        work.settle()
+        work.unwatch(this)
+        frames.cancel()
+        film?.close()
+    }
+
+    override suspend fun close(keep: Boolean) {
+        if (passed || !work.open) return
+        rest()
+        holding.close()
+        desk.flush()
+        work.open = false
+        finish(UiText(R.string.edit_closed))
+        if (work.document) desk.finish(work.project.id)
+        withContext(Dispatchers.IO) { app.made.tidy() }
+    }
+
+    private companion object {
+        const val PASSING = 10_000L
+    }
+}

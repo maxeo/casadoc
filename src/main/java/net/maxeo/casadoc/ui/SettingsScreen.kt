@@ -107,7 +107,7 @@ fun SettingsScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewMod
         confirmButton = {
             TextButton({
                 removing = false
-                model.cutouts.remove()
+                model.task(UiText(R.string.cutout_removed)) { model.cutouts.remove() }
             }) { Text(stringResource(R.string.common_delete)) }
         }, dismissButton = { TextButton({ removing = false }) { Text(stringResource(R.string.common_cancel)) } })
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

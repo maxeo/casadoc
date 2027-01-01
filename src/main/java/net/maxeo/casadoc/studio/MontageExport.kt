@@ -170,14 +170,7 @@ class MontageExport(
     private fun encode(target: File, progress: Progress) {
         progress.step(0, 100, project.name)
         val curves = DuckCurves.compute(context, project, progress)
-        // la conversione da HDR a SDR con OpenGL non c'è su tutti i telefoni: allora la fa il decodificatore; se non c'è nemmeno quella,
-        // i colori si prendono come SDR (un po' spenti) piuttosto che non esportare
-        val modes = if (plan.losesHdr) listOf(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL, Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC,
-            Composition.HDR_MODE_EXPERIMENTAL_FORCE_INTERPRET_HDR_AS_SDR)
-        else listOf(Composition.HDR_MODE_KEEP_HDR)
-        // con tante tracce i decodificatori del telefono possono non bastare: quelli dei pezzi sopra passano al software, più lento ma senza limiti
-        val hardware = if (project.overlays.isEmpty() && project.clips.none { it.second != null }) listOf(Int.MAX_VALUE) else listOf(Int.MAX_VALUE, 1, 0)
-        val ways = hardware.flatMap { h -> modes.map { it to h } }
+        val ways = ways(project, plan.losesHdr)
         for ((i, way) in ways.withIndex()) {
             failure = null
             try {
@@ -269,6 +262,18 @@ class MontageExport(
 
     companion object {
         private const val TAG = "CasadocStudio"
+
+        /** I modi di comporre [project], dal migliore: come si passa da HDR a SDR, se [losesHdr], e quanti decodificatori del telefono per quello che sta sopra. */
+        internal fun ways(project: VideoProject, losesHdr: Boolean): List<Pair<Int, Int>> {
+            // la conversione da HDR a SDR con OpenGL non c'è su tutti i telefoni: allora la fa il decodificatore; se non c'è nemmeno quella,
+            // i colori si prendono come SDR (un po' spenti) piuttosto che non esportare
+            val modes = if (losesHdr) listOf(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL, Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC,
+                Composition.HDR_MODE_EXPERIMENTAL_FORCE_INTERPRET_HDR_AS_SDR)
+            else listOf(Composition.HDR_MODE_KEEP_HDR)
+            // con tante tracce i decodificatori del telefono possono non bastare: quelli dei pezzi sopra passano al software, più lento ma senza limiti
+            val hardware = if (project.overlays.isEmpty() && project.clips.none { it.second != null }) listOf(Int.MAX_VALUE) else listOf(Int.MAX_VALUE, 1, 0)
+            return hardware.flatMap { h -> modes.map { it to h } }
+        }
 
         /** Un'immagine piccola e trasparente, al posto dei file che mancano nell'anteprima. */
         fun writeBlank(file: File) {

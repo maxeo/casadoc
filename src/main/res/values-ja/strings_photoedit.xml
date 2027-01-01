@@ -98,6 +98,7 @@
     <string name="photoedit_width">幅</string>
     <string name="photoedit_height">高さ</string>
     <string name="photoedit_size_limit">1辺は最大%1$sピクセル、全体で%2$sメガピクセルまでです。</string>
+    <string name="photoedit_frame_size">動画のコマの大きさは変えられません。</string>
     <string name="photoedit_anchor">キャンバスを変えるときの画像の位置です。</string>
     <string name="photoedit_anchor_top_left">左上</string>
     <string name="photoedit_anchor_top">上</string>

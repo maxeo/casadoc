@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.PhotoTool
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.Formats
+import net.maxeo.casadoc.photoedit.label
 import net.maxeo.casadoc.photoedit.Adjustment
 import net.maxeo.casadoc.photoedit.Balance
 import net.maxeo.casadoc.photoedit.BlackWhite
@@ -125,28 +126,30 @@ internal val PhotoTool.detail get() = when (this) {
 }
 
 /** Un tipo di regolazione da aggiungere. */
-internal class AdjustKind(val icon: ImageVector, val label: Int, val detail: Int, val start: Adjustment)
+internal class AdjustKind(val icon: ImageVector, val detail: Int, val start: Adjustment) {
+    val label get() = start.label
+}
 
 internal val ADJUSTMENTS = listOf(
-    AdjustKind(ColorsIcon, R.string.photoedit_light, R.string.photoedit_light_detail, Light()),
-    AdjustKind(LevelsIcon, R.string.photoedit_levels, R.string.photoedit_levels_detail, Levels()),
-    AdjustKind(CurveIcon, R.string.photoedit_curves, R.string.photoedit_curves_detail, Curves()),
-    AdjustKind(DropIcon, R.string.photoedit_hue, R.string.photoedit_hue_detail, HueSaturation()),
-    AdjustKind(BalanceIcon, R.string.photoedit_balance, R.string.photoedit_balance_detail, Balance()),
-    AdjustKind(HalfIcon, R.string.photoedit_gray, R.string.photoedit_gray_detail, BlackWhite()),
-    AdjustKind(ExposureIcon, R.string.photoedit_exposure, R.string.photoedit_exposure_detail, Exposure()),
-    AdjustKind(SharpenIcon, R.string.photoedit_sharpen, R.string.photoedit_sharpen_detail, Sharpen()),
-    AdjustKind(BlurIcon, R.string.photoedit_blur, R.string.photoedit_blur_detail, Blur()),
-    AdjustKind(GrainIcon, R.string.photoedit_grain, R.string.photoedit_grain_detail, Grain()),
-    AdjustKind(VignetteIcon, R.string.photoedit_vignette, R.string.photoedit_vignette_detail, Vignette()),
-    AdjustKind(MixIcon, R.string.photoedit_mixer, R.string.photoedit_mixer_detail, Mixer()),
-    AdjustKind(InvertIcon, R.string.photoedit_invert, R.string.photoedit_invert_detail, Invert),
+    AdjustKind(ColorsIcon, R.string.photoedit_light_detail, Light()),
+    AdjustKind(LevelsIcon, R.string.photoedit_levels_detail, Levels()),
+    AdjustKind(CurveIcon, R.string.photoedit_curves_detail, Curves()),
+    AdjustKind(DropIcon, R.string.photoedit_hue_detail, HueSaturation()),
+    AdjustKind(BalanceIcon, R.string.photoedit_balance_detail, Balance()),
+    AdjustKind(HalfIcon, R.string.photoedit_gray_detail, BlackWhite()),
+    AdjustKind(ExposureIcon, R.string.photoedit_exposure_detail, Exposure()),
+    AdjustKind(SharpenIcon, R.string.photoedit_sharpen_detail, Sharpen()),
+    AdjustKind(BlurIcon, R.string.photoedit_blur_detail, Blur()),
+    AdjustKind(GrainIcon, R.string.photoedit_grain_detail, Grain()),
+    AdjustKind(VignetteIcon, R.string.photoedit_vignette_detail, Vignette()),
+    AdjustKind(MixIcon, R.string.photoedit_mixer_detail, Mixer()),
+    AdjustKind(InvertIcon, R.string.photoedit_invert_detail, Invert),
 )
 
 /** I filtri e gli effetti si aggiungono dal loro pannello, ma si regolano anche da qui. */
 internal fun kindOf(a: Adjustment) = when (a) {
-    is Filter -> AdjustKind(FilterIcon, a.mood.label, R.string.photoedit_filters_detail, a)
-    is Style -> AdjustKind(StyleIcon, a.kind.label, R.string.photoedit_effects_detail, Style(a.kind))
+    is Filter -> AdjustKind(FilterIcon, R.string.photoedit_filters_detail, a)
+    is Style -> AdjustKind(StyleIcon, R.string.photoedit_effects_detail, Style(a.kind))
     else -> ADJUSTMENTS.first { it.start::class == a::class }
 }
 

@@ -6,6 +6,7 @@ import { how, inList, openChosen, pickAll, pickNone, set, step, toggle, chosen }
 import { acts, clipped, pasted, forgetClip } from './actions.js'
 import { backed, unsaved } from './look.js'
 import { busy, pickFiles } from './uploads.js'
+import './edit/launch.js'
 
 const writing = e => e.target.closest?.('input, textarea, select, [contenteditable]')
 const inside = () => my.sign && !$('look').open && !$('ask').open && !$('site').hidden

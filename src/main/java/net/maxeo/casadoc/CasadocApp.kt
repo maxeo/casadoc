@@ -48,6 +48,8 @@ import net.maxeo.casadoc.vault.VaultDisk
 import net.maxeo.casadoc.vault.VaultPlace
 import net.maxeo.casadoc.video.ProjectPlace
 import net.maxeo.casadoc.web.WebAccess
+import net.maxeo.casadoc.webedit.BrowserEditing
+import net.maxeo.casadoc.webedit.Editors
 import net.maxeo.casadoc.widget.Widgets
 import java.io.File
 import java.util.UUID
@@ -100,6 +102,9 @@ class CasadocApp : Application() {
     /** Il modello per scontornare le foto, e il suo scaricamento. */
     val cutout by lazy { CutoutDownload(noBackupFilesDir) { fetch -> (files.state.value == null).also { files.start(UiText(R.string.cutout_downloading), block = fetch) } } }
 
+    /** I soggetti scontornati, nelle foto aperte. */
+    val cutouts by lazy { Cutouts(this) }
+
     /** I file aperti di recente. */
     lateinit var recents: RecentFiles
         private set
@@ -143,6 +148,15 @@ class CasadocApp : Application() {
 
     /** Le immagini che l'editor video fa per i progetti. */
     val made by lazy { MadeFiles(library) }
+
+    /** Le immagini e i montaggi che si stanno modificando, sul telefono o in un browser. */
+    val photoDesk by lazy { PhotoDesk(this) }
+    val montageDesk by lazy { MontageDesk(this) }
+
+    /** Chi sta modificando che cosa, fra il telefono e i browser. */
+    val editors = Editors()
+    private val browsing = lazy { BrowserEditing(this) }
+    val browserEditing by browsing
 
     /** Il documento che si sta scrivendo: chi lo cambia da fuori passa da lì ([DocumentSession.outside]). */
     var writing: DocumentSession? = null

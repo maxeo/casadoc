@@ -69,7 +69,7 @@ import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.photoedit.Filter
 import net.maxeo.casadoc.photoedit.Trick
 import net.maxeo.casadoc.retouch.Mood
-import net.maxeo.casadoc.ui.photoedit.label
+import net.maxeo.casadoc.photoedit.label
 import net.maxeo.casadoc.video.Graded
 import net.maxeo.casadoc.studio.LookPictures
 import net.maxeo.casadoc.studio.Sources

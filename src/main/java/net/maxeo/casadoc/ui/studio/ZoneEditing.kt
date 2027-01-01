@@ -22,7 +22,6 @@ import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.ClipSound
 import net.maxeo.casadoc.video.HiddenZone
 import net.maxeo.casadoc.video.Keep
-import net.maxeo.casadoc.video.KeepEdits
 import net.maxeo.casadoc.video.PairPoint
 import net.maxeo.casadoc.video.SecondSpan
 import net.maxeo.casadoc.video.VideoDocument
@@ -36,6 +35,11 @@ import net.maxeo.casadoc.video.ZoneShape
 import net.maxeo.casadoc.video.ZoneTimes
 import kotlin.math.cos
 import kotlin.math.sin
+import net.maxeo.casadoc.studio.VideoCommands.PIECE
+import net.maxeo.casadoc.studio.VideoCommands.SECOND
+import net.maxeo.casadoc.studio.VideoCommands.KEEP
+import net.maxeo.casadoc.studio.VideoCommands.ZONES
+import net.maxeo.casadoc.studio.VideoCommands
 
 /**
  * Lo spazio delle zone nascoste. Il pezzo si vede da solo e intero, a velocità normale e senza le altre tracce: così la zona si mette sull'immagine com'è nel file, anche
@@ -386,19 +390,14 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
     private fun commit(zones: List<HiddenZone>): Boolean {
         val t = target ?: return false
         val by = -offset
-        val next = if (t.keep) KeepEdits.change(session.project, t.id, t.second, zones.firstOrNull()?.let { Keep.of(it, soft).later(by) })
-            else ZoneEdits.change(session.project, t.id, t.second) { zones.map { it.later(by) } }
-        if (next == session.project) return true
-        val weight = VideoDocument.weight(next)
-        if (weight > CasadocFormat.MAX_JSON_BYTES && weight > VideoDocument.weight(session.project)) {
-            say(UiText(R.string.zones_heavy))
-            return false
-        }
-        if (weight > CasadocFormat.MAX_JSON_BYTES * 9 / 10 && !warned) {
+        val before = session.project
+        val order = if (t.keep) VideoCommands.keep(PIECE of t.id, SECOND of t.second, KEEP of zones.firstOrNull()?.let { Keep.of(it, soft).later(by) })
+            else VideoCommands.zones(PIECE of t.id, SECOND of t.second, ZONES of zones.map { it.later(by) })
+        if (!session.run(order)) return false
+        if (session.project != before && !warned && VideoDocument.weight(session.project) > CasadocFormat.MAX_JSON_BYTES * 9 / 10) {
             warned = true
             say(UiText(R.string.zones_heavy_soon))
         }
-        session.step(next)
         return true
     }
 

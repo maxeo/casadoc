@@ -43,11 +43,24 @@ import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.SoundEdits
-import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.TransitionKind
-import net.maxeo.casadoc.video.VideoProject
-import net.maxeo.casadoc.video.VideoProjects
 import kotlin.math.roundToInt
+import net.maxeo.casadoc.studio.VideoCommands.PIECE
+import net.maxeo.casadoc.studio.VideoCommands.TRANSITION
+import net.maxeo.casadoc.studio.VideoCommands.STAYS
+import net.maxeo.casadoc.studio.VideoCommands.FROM
+import net.maxeo.casadoc.studio.VideoCommands.TO
+import net.maxeo.casadoc.studio.VideoCommands.GAIN
+import net.maxeo.casadoc.studio.VideoCommands.CLEAN
+import net.maxeo.casadoc.studio.VideoCommands.VOICE
+import net.maxeo.casadoc.studio.VideoCommands.MUTED
+import net.maxeo.casadoc.studio.VideoCommands.DUCK
+import net.maxeo.casadoc.studio.VideoCommands.SOUND
+import net.maxeo.casadoc.studio.VideoCommands.FADE_IN
+import net.maxeo.casadoc.studio.VideoCommands.FADE_OUT
+import net.maxeo.casadoc.studio.VideoCommands.AT
+import net.maxeo.casadoc.commands.Given
+import net.maxeo.casadoc.studio.VideoCommands
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -172,11 +185,12 @@ private val LENGTHS = listOf(500_000L, 1_000_000L, 2_000_000L)
 
 @Composable
 private fun CutSheet(clip: Int, s: EditorSession, say: (UiText) -> Unit, close: () -> Unit) {
-    val t = s.project.clips.getOrNull(clip)?.transition
+    val piece = s.project.clips.getOrNull(clip)?.id ?: return
+    val t = s.project.clips[clip].transition
     Title(stringResource(R.string.studio_transition))
     Grid(TransitionKind.entries, 3) { k, m ->
         Tile(stringResource(transitionName(k)), t?.kind == k, k.tint(), m) {
-            s.step(Edits.transition(s.project, clip, k, t?.length ?: Edits.TRANSITION))
+            s.run(VideoCommands.transition(PIECE of piece, TRANSITION of k, STAYS of t?.length))
             say(UiText(R.string.studio_transition_hint))
             close()
         }
@@ -185,11 +199,11 @@ private fun CutSheet(clip: Int, s: EditorSession, say: (UiText) -> Unit, close: 
     val most = Edits.longestTransition(s.project, clip)
     val labels = LENGTHS.map { stringResource(R.string.studio_seconds, Formats.decimal(it / 1_000_000.0)) }
     Segments(labels, LENGTHS.indexOf(t?.length ?: Edits.TRANSITION), { t == null || LENGTHS[it] <= most }) { i ->
-        if (t == null) say(UiText(R.string.studio_transition_first)) else s.step(Edits.transition(s.project, clip, t.kind, LENGTHS[i]))
+        if (t == null) say(UiText(R.string.studio_transition_first)) else s.run(VideoCommands.transition(PIECE of piece, TRANSITION of t.kind, STAYS of LENGTHS[i]))
     }
     if (most < LENGTHS.last()) Note(stringResource(R.string.studio_tr_most, stringResource(R.string.studio_seconds, Formats.decimal(most / 1_000_000.0))))
     if (t != null) SheetRow(Icons.Trash, stringResource(R.string.studio_tr_remove)) {
-        s.step(Edits.transition(s.project, clip, null))
+        s.run(VideoCommands.transition(PIECE of piece))
         close()
     }
 }
@@ -199,12 +213,12 @@ private fun AudioSheet(s: EditorSession, open: (Sheet) -> Unit, pick: (Int) -> U
     // il primo cambio divide i pezzi e lascia il tratto: il foglio continua a lavorare su quello con cui si è aperto
     val target = remember { s.target }
     val sound = Edits.soundOf(s.project, target.first, target.last)
-    fun change(f: (net.maxeo.casadoc.video.ClipSound) -> net.maxeo.casadoc.video.ClipSound) =
-        s.step(Edits.sound(s.project, target.first, target.last, { VideoProjects.newId() }, f).also {
-            // dividendo per il tratto, il tratto diventa i pezzi che ha toccato
-            s.markStart = null
-            s.markEnd = null
-        })
+    fun change(what: Given) {
+        // dividendo per il tratto, il tratto diventa i pezzi che ha toccato
+        s.markStart = null
+        s.markEnd = null
+        s.run(VideoCommands.sound(FROM of target.first, TO of target.last, what))
+    }
     Title(stringResource(R.string.studio_audio))
     Note(stringResource(R.string.studio_applies, range(target)))
     SoundControls(sound, ::change)
@@ -240,18 +254,18 @@ private fun OverSoundSheet(id: String, s: EditorSession) {
     val o = OverlayEdits.find(s.project, id) ?: return
     Title(stringResource(R.string.studio_audio))
     Note(stringResource(R.string.studio_applies, range(o.at..o.until)))
-    SoundControls(o.sound) { f -> s.step(OverlayEdits.change(s.project, id) { it.copy(sound = f(it.sound)) }) }
+    SoundControls(o.sound) { s.run(VideoCommands.pieceSound(PIECE of id, it)) }
 }
 
 @Composable
-private fun SoundControls(sound: net.maxeo.casadoc.video.ClipSound, change: ((net.maxeo.casadoc.video.ClipSound) -> net.maxeo.casadoc.video.ClipSound) -> Unit) {
+private fun SoundControls(sound: net.maxeo.casadoc.video.ClipSound, change: (Given) -> Unit) {
     var gain by remember { mutableFloatStateOf(sound.gain) }
     val db = gain.roundToInt()
     Text(stringResource(R.string.studio_volume) + "  " + stringResource(R.string.studio_db, (if (db > 0) "+" else "") + db), Modifier.padding(start = 24.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall)
     Slider(gain, { gain = it.roundToInt().toFloat() }, Modifier.padding(horizontal = 24.dp), valueRange = -20f..12f, steps = 31,
-        onValueChangeFinished = { change { it.copy(gain = gain) } })
-    SoundFilters(sound.clean, sound.voice, { on -> change { it.copy(clean = on) } }) { on -> change { it.copy(voice = on) } }
-    Switch(stringResource(R.string.studio_mute), stringResource(R.string.studio_mute_detail), sound.muted) { on -> change { it.copy(muted = on) } }
+        onValueChangeFinished = { change(GAIN of gain) })
+    SoundFilters(sound.clean, sound.voice, { change(CLEAN of it) }) { change(VOICE of it) }
+    Switch(stringResource(R.string.studio_mute), stringResource(R.string.studio_mute_detail), sound.muted) { change(MUTED of it) }
 }
 
 @Composable
@@ -270,23 +284,23 @@ private fun MusicSheet(id: String, s: EditorSession, sources: Sources, close: ()
     val m = s.project.sounds.find { it.id == id } ?: return
     Title(stringResource(soundName(m)))
     Note(s.nameOf(m.file) + " · " + range(m.at..m.until))
+    fun change(what: Given) = s.run(VideoCommands.music(SOUND of id, what))
     var gain by remember(id) { mutableFloatStateOf(m.gain) }
     val db = gain.roundToInt()
     Text(stringResource(if (m.recorded) R.string.studio_volume else R.string.studio_music_volume) + "  " + stringResource(R.string.studio_db, (if (db > 0) "+" else "") + db), Modifier.padding(start = 24.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall)
     Slider(gain, { gain = it.roundToInt().toFloat() }, Modifier.padding(horizontal = 24.dp), valueRange = -20f..12f, steps = 31,
-        onValueChangeFinished = { s.step(SoundEdits.change(s.project, id) { it.copy(gain = gain) }) })
-    fun change(f: (Sound) -> Sound) = s.step(SoundEdits.change(s.project, id, f))
-    if (!m.recorded) Switch(stringResource(R.string.studio_music_duck), null, m.duck) { on -> change { it.copy(duck = on) } }
-    FadeRows(stringResource(R.string.video_fade_in), null, m.fadeIn) { length -> change { it.copy(fadeIn = length) } }
-    FadeRows(stringResource(R.string.video_fade_out), null, m.fadeOut) { length -> change { it.copy(fadeOut = length) } }
-    SoundFilters(m.clean, m.voice, { on -> change { it.copy(clean = on) } }) { on -> change { it.copy(voice = on) } }
+        onValueChangeFinished = { change(GAIN of gain) })
+    if (!m.recorded) Switch(stringResource(R.string.studio_music_duck), null, m.duck) { change(DUCK of it) }
+    FadeRows(stringResource(R.string.video_fade_in), null, m.fadeIn) { change(FADE_IN of it) }
+    FadeRows(stringResource(R.string.video_fade_out), null, m.fadeOut) { change(FADE_OUT of it) }
+    SoundFilters(m.clean, m.voice, { change(CLEAN of it) }) { change(VOICE of it) }
     val length by produceState(0L, m.file) { value = withContext(Dispatchers.IO) { sources.length(m.file) } }
     for ((label, at) in listOf(R.string.studio_music_from_start to 0L, R.string.studio_music_from_here to s.position)) {
         val placed = SoundEdits.place(s.project, id, at, length)
-        if (placed != s.project && (at == 0L || s.position > Edits.SHORTEST)) SheetRow(soundIcon(m), stringResource(label), range(placed.sounds.first { it.id == id }.let { it.at..it.until })) { s.step(placed) }
+        if (placed != s.project && (at == 0L || s.position > Edits.SHORTEST)) SheetRow(soundIcon(m), stringResource(label), range(placed.sounds.first { it.id == id }.let { it.at..it.until })) { s.run(VideoCommands.placeSound(SOUND of id, AT of at)) }
     }
     SheetRow(Icons.Trash, stringResource(if (m.recorded) R.string.voice_remove else R.string.studio_music_remove)) {
-        s.step(SoundEdits.remove(s.project, id))
+        s.run(VideoCommands.removeSound(SOUND of id))
         close()
     }
 }

@@ -105,4 +105,20 @@
     <string name="web_page_letters">Usa anche i tasti di una lettera sola</string>
     <string name="web_page_items">Elementi: %1$d</string>
     <string name="web_page_free">Liberi %1$s su %2$s</string>
+    <string name="edit_take_title">Lo si sta modificando dal browser</string>
+    <string name="edit_take_text">È aperto in %1$s. Se continui qui, da lì non si potrà più modificare. Le modifiche fatte restano.</string>
+    <string name="edit_take_here">Continua qui</string>
+    <string name="edit_asks_title">%1$s vuole continuare a modificare</string>
+    <string name="edit_asks_text">Se passi il comando, «%1$s» si chiude qui e si continua dal browser. Le modifiche fatte restano.</string>
+    <string name="edit_give">Passa il comando</string>
+    <string name="edit_keep">No</string>
+    <string name="edit_held">È aperto in %1$s: prima chiudilo lì.</string>
+    <string name="edit_busy">In questo momento non si può passare: aspetta che finisca quello che sta facendo.</string>
+    <string name="edit_now_phone">Ora lo si modifica dal telefono.</string>
+    <string name="edit_now_browser">Ora lo si modifica da %1$s.</string>
+    <string name="edit_closed">Questa sessione è chiusa: riapri il file.</string>
+    <string name="edit_not_here">Questo file non si può modificare da qui.</string>
+    <string name="edit_save_as">Prima scegli in che formato salvarla.</string>
+    <string name="edit_saves_itself">Un montaggio si salva da solo.</string>
+    <string name="edit_too_many">Ci sono troppi file aperti da modificare nel browser: chiudine uno.</string>
 </resources>

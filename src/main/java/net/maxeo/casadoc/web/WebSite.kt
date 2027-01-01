@@ -28,6 +28,8 @@ import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.view.Readers
 import net.maxeo.casadoc.view.UnreadableException
 import net.maxeo.casadoc.view.text.TextFile
+import net.maxeo.casadoc.webedit.EDIT_ASSETS
+import net.maxeo.casadoc.webedit.Routes
 import java.io.File
 import java.io.FilterInputStream
 import java.io.IOException
@@ -69,6 +71,8 @@ class WebSite(
     private val words: () -> String = { "{}" },
     /** Le pagine di un PDF; null se non si apre. */
     private val leaves: (File) -> Leaves? = { null },
+    /** Le strade degli editor: passano dagli stessi controlli di queste. */
+    private val more: Routes? = null,
 ) {
     private val inner = InnerShelf(clock)
     private val openings = Openings(host, frames, clock)
@@ -106,6 +110,7 @@ class WebSite(
         for (p in sending) p.forget(files)
         openings.forget(files)
         inner.forget(files)
+        more?.forget(files)
         // uno ZIP non ancora chiesto potrebbe contenerli
         zips.clear()
     }
@@ -138,6 +143,7 @@ class WebSite(
     private fun route(r: HttpRequest): HttpResponse = when (r.path) {
         "/" -> read(r) { page() }
         in ASSETS -> read(r) { asset(r.path.drop(1), ASSETS.getValue(r.path)) }
+        in EDIT_ASSETS -> read(r) { asset(r.path.drop(1), EDIT_ASSETS.getValue(r.path)) }
         "/api/state" -> read(r) { state(guest(r)) }
         "/api/page" -> knock(r) { waiting(r) }
         "/api/claim" -> knock(r) { claim(r) }
@@ -171,7 +177,9 @@ class WebSite(
         "/api/leaf" -> inside(r) { g -> leaf(r, g) }
         "/api/edit" -> change(r) { g -> edit(g, body(r)) }
         "/api/save" -> change(r) { _ -> body(r, MAX_SAVE).let { b -> json(Edits.save(shelf(b.word("at")), b.word("at"), b)) } }
-        else -> throw HttpProblem(404)
+        else -> more?.find(r.path)?.let { way ->
+            if (way.change) change(r) { g -> way.serve(r, g, body(r)) } else if (way.quiet) read(r) { way.serve(r, known(r), JsonObject()) } else inside(r) { g -> way.serve(r, g, JsonObject()) }
+        } ?: throw HttpProblem(404)
     }
 
     private fun answered(r: HttpRequest, block: () -> HttpResponse): HttpResponse = try {
@@ -845,7 +853,7 @@ class WebSite(
         private val PICTURED = setOf(Category.PHOTOS, Category.VIDEOS, Category.AUDIO)
 
         private val RULES = listOf(
-            "Content-Security-Policy" to "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            "Content-Security-Policy" to "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self' blob:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
             "X-Frame-Options" to "DENY", "X-Content-Type-Options" to "nosniff", "Referrer-Policy" to "no-referrer", "Cache-Control" to "no-store",
             "Cross-Origin-Resource-Policy" to "same-origin", "Cross-Origin-Opener-Policy" to "same-origin",
         )
