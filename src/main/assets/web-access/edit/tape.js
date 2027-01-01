@@ -2,8 +2,8 @@
 import { t, el, liked, query, say } from '/base.js'
 import { edit, locked } from './shell.js'
 
-/** Dove si è, il pezzo scelto, e il tratto segnato `[da, a]`; `from` è l'inizio di un tratto che non ha ancora una fine. */
-export const deck = { at: 0, piece: null, span: null, from: null, moved() {}, marked() {}, ended() {} }
+/** Dove si è, il pezzo scelto, e il tratto segnato `[da, a]`; `from` è l'inizio di un tratto che non ha ancora una fine, `gaps` le pause che si stanno per togliere. */
+export const deck = { at: 0, piece: null, span: null, from: null, gaps: [], moved() {}, marked() {}, ended() {} }
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 const QUIET = 700
 
@@ -16,10 +16,12 @@ let heading = false
 
 export const pieces = () => edit.state?.project.pieces ?? []
 export const length = () => edit.state?.length ?? 0
+/** Quanto dura il pezzo [p]: la velocità è quella del telefono, coi suoi decimali. */
+export const long = p => p.speed === 1 ? p.end - p.start : Math.round((p.end - p.start) / Math.fround(p.speed))
 /** Dove comincia ogni pezzo, e in fondo dove finisce tutto. */
 export function starts() {
   let at = 0
-  return [0, ...pieces().map(p => at += p.end - p.start)]
+  return [0, ...pieces().map(p => at += long(p))]
 }
 /** Il numero del pezzo che si sente a [at]. */
 export const pieceAt = at => {

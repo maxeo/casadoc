@@ -20,6 +20,9 @@ interface SoundMedia {
     /** Di che cosa è fatto [file] adesso. */
     fun mark(file: File): String
 
+    /** Quello che si sa di [file], se lo si è già letto tutto; non aspetta. */
+    fun map(file: File): SoundMap? = null
+
     companion object {
         /** Suonerie e spartiti: non sono suoni registrati, non c'è niente da tagliare. */
         val SCORES = setOf("mid", "midi", "imy", "ota", "xmf", "mxmf", "rtttl", "rtx")
@@ -108,7 +111,7 @@ class SoundWork(
         private set
 
     /** Tutti i file che servono ancora, coi passi da annullare e da ripetere. */
-    val files get() = history.run { past + now + future + listOfNotNull(before) }.flatMapTo(LinkedHashSet()) { it.files } + copied.map { it.file }
+    val files get() = history.run { past + now + future + listOfNotNull(before) }.flatMapTo(LinkedHashSet()) { it.files } + copied.filterNot { it.quiet }.map { it.file }
 
     /** A che punto è la lettura delle onde, da 0 a 1; null se non si legge niente. */
     var reading: Float? = null

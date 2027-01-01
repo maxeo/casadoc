@@ -10,7 +10,8 @@ const S = 1_000_000;
 const DAY = 86_400_000_000;
 const SHORTEST = 20_000;
 const RATE = 8000;
-const NUMBERS = { DAY, "-DAY": -DAY, "SoundEdits.MOST": 2000, "Fades.MAX": 10 * S, "SoundEdits.GAIN": [-20, 12] };
+const NUMBERS = { DAY, "-DAY": -DAY, "SoundEdits.MOST": 2000, "Fades.MAX": 10 * S, "SoundEdits.GAIN": [-20, 12], "SoundEdits.SPEED": [0.5, 2], "SoundEdits.TONE": [-12, 12], "SoundEdits.BRIEFEST": 100_000, "SoundEdits.LONGEST": 600 * S,
+  "SoundPauses.FLOOR": [-60, -20], "SoundPauses.LEAST": [300_000, 10 * S] };
 const copy = (x) => structuredClone(x);
 
 /** I moduli che servono solo alla pagina dell'audio. */
@@ -26,7 +27,7 @@ export function soundCommands() {
     if (kind === "time") Object.assign(f, { from: 0, to: DAY });
     const range = /, (-?[\w.]+?)\.\.(-?[\w.]+)\)/.exec(rest);
     if (range) Object.assign(f, { from: number(range[1]), to: number(range[2]) });
-    else if (kind === "number") [f.from, f.to] = number(/, ([\w.]+)\)/.exec(rest)[1]);
+    else if (kind === "number" || kind === "time" && /, Sound\w+\.\w+\)/.test(rest)) [f.from, f.to] = number(/, ([\w.]+)\)/.exec(rest)[1]);
     if (kind === "ids") f.most = number(/, ([\w.]+)/.exec(rest)[1]);
     fields[id] = f;
   }
@@ -39,7 +40,9 @@ export function soundCommands() {
   return out;
 }
 
-const piece = (id, file, start, end, more) => ({ id, file, start, end, total: FILES[file].length, gain: 0, clean: false, voice: false, in: 0, out: 0, ...more });
+/** Quanto dura qui un pezzo. */
+const long = (p) => Math.round((p.end - p.start) / Math.fround(p.speed));
+const piece = (id, file, start, end, more) => ({ id, file, start, end, total: FILES[file]?.length, gain: 0, clean: false, voice: false, in: 0, out: 0, speed: 1, bass: 0, mid: 0, treble: 0, level: false, quiet: false, ...more });
 /** Ogni file è una nota sua: dal suono che arriva si capisce che pezzo è. */
 const FILES = { f1: { name: "Intervista al faro.m4a", length: 90 * S }, f2: { name: "onde.mp3", length: 12 * S } };
 
@@ -49,8 +52,8 @@ function notes(p, first, last) {
   const body = Buffer.alloc((last - first) * 2);
   let at = 0;
   for (const x of p.pieces) {
-    const to = at + Math.round((x.end - x.start) * RATE / S);
-    const tone = 220 * (x.file === "f1" ? 1 : 2);
+    const to = at + Math.round(long(x) * RATE / S);
+    const tone = x.quiet ? 0 : 220 * (x.file === "f1" ? 1 : 2);
     for (let n = Math.max(first, at); n < Math.min(last, to); n++) body.writeInt16LE(Math.round(6000 * Math.sin(2 * Math.PI * tone * n / RATE)), (n - first) * 2);
     at = to;
   }
@@ -85,7 +88,7 @@ export class SoundPhone extends Phone {
     change?.(this);
   }
 
-  get length() { return this.project.pieces.reduce((a, p) => a + p.end - p.start, 0); }
+  get length() { return this.project.pieces.reduce((a, p) => a + long(p), 0); }
   /** Il numero dell'audio di adesso: cambia quando cambia l'audio, e di vecchi se ne tiene uno. */
   get sound() {
     const [number, last] = [...this.sounds].at(-1);
@@ -96,8 +99,8 @@ export class SoundPhone extends Phone {
   get #chapters() {
     let at = 0;
     return this.project.pieces.flatMap((p) => {
-      const mine = p.file === "f1" ? this.chapters.filter((c) => c.at >= p.start && c.at < p.end).map((c) => ({ at: at + c.at - p.start, title: c.title })) : [];
-      at += p.end - p.start;
+      const mine = p.file === "f1" ? this.chapters.filter((c) => c.at >= p.start && c.at < p.end).map((c) => ({ at: at + Math.round((c.at - p.start) / p.speed), title: c.title })) : [];
+      at += long(p);
       return mine;
     });
   }
@@ -131,12 +134,29 @@ export class SoundPhone extends Phone {
         r.writeHead(200, { "Content-Type": "application/octet-stream" }).end(Uint8Array.from({ length: Math.ceil(f.length / 10_000) }, (_, i) => 60 + 130 * Math.abs(Math.sin(i / 37) * Math.cos(i / 211)) + (i * 7919) % 60));
         return true;
       }
+      case "pauses": return json({ reading: !!Object.values(this.files).some((f) => f.unread), spans: this.#pauses({ floor: +v.floor, least: +v.least, piece: v.piece }) }), true;
       case "formats":
         json({ missing: !!this.missing, like: "M4A", formats: ["M4A", "MP3", "OPUS", "FLAC", "WAV"].map((name, i) => ({ name, extension: name.toLowerCase(), bytes: Math.round(this.length / S * 16_000 * (i + 1)), title: "Intervista al faro tagliato" })) });
         return true;
       case "hear": return this.#hear(v, q, r);
     }
     return false;
+  }
+
+  /** Nell'audio di prova c'è una pausa ogni dieci secondi, e sono lunghe un secondo, due, tre, e da capo. */
+  #pauses({ floor, least, piece }) {
+    const [a, b] = piece ? this.#span(piece) : [0, this.length];
+    const out = [];
+    for (let n = 1; n * 10 * S < b; n++) if (floor >= -50 && n * 10 * S >= a && (n % 3 + 1) * S >= least) out.push([n * 10 * S, (n * 10 + n % 3 + 1) * S]);
+    return out;
+  }
+  #span(id) {
+    let at = 0;
+    for (const p of this.project.pieces) {
+      if (p.id === id) return [at, at + long(p)];
+      at += long(p);
+    }
+    return [0, 0];
   }
 
   /** Un WAV che non c'è: si fa il pezzo che viene chiesto. */
@@ -149,7 +169,7 @@ export class SoundPhone extends Phone {
   async #hear(v, q, r) {
     const p = this.sounds.get(+v.v);
     if (!p) return r.writeHead(404).end(), true;
-    const count = Math.round(p.pieces.reduce((a, x) => a + x.end - x.start, 0) * RATE / S);
+    const count = Math.round(p.pieces.reduce((a, x) => a + long(x), 0) * RATE / S);
     const size = 44 + count * 2;
     const [, a, b] = /^bytes=(\d+)-(\d*)$/.exec(q.headers.range ?? "") ?? [];
     const from = a ? +a : 0;
@@ -180,12 +200,12 @@ export class SoundPhone extends Phone {
 
   make(o) {
     const p = this.project;
-    const starts = () => p.pieces.reduce((all, x) => [...all, all.at(-1) + x.end - x.start], [0]);
+    const starts = () => p.pieces.reduce((all, x) => [...all, all.at(-1) + long(x)], [0]);
     const inside = (from, to) => {
       const s = starts();
       return p.pieces.flatMap((x, i) => {
         const [a, b] = [Math.max(from, s[i]), Math.min(to, s[i + 1])];
-        return b - a < SHORTEST ? [] : [{ ...copy(x), start: x.start + a - s[i], end: x.start + b - s[i] }];
+        return b - a < SHORTEST ? [] : [{ ...copy(x), start: x.start + Math.round((a - s[i]) * x.speed), end: b === s[i + 1] ? x.end : x.start + Math.round((b - s[i]) * x.speed) }];
       });
     };
     const fresh = (all) => all.map((x) => ({ ...copy(x), id: randomUUID() }));
@@ -194,7 +214,7 @@ export class SoundPhone extends Phone {
       const i = p.pieces.findIndex((_, n) => at < s[n + 1]);
       const x = p.pieces[i];
       if (!x || at - s[i] < SHORTEST || s[i + 1] - at < SHORTEST) return;
-      const time = x.start + at - s[i];
+      const time = x.start + Math.round((at - s[i]) * x.speed);
       p.pieces.splice(i, 1, { ...x, end: time }, { ...x, id: randomUUID(), start: time });
     };
     const insert = (at, all) => {
@@ -212,9 +232,18 @@ export class SoundPhone extends Phone {
       case "remove": p.pieces = p.pieces.filter((y) => !o.pieces.includes(y.id)); return;
       case "move": p.pieces.splice(p.pieces.indexOf(x), 1); p.pieces.splice(o.index, 0, x); return;
       case "trim": if ("start" in o) x.start = Math.min(x.end - SHORTEST, Math.max(0, o.start)); if ("end" in o) x.end = Math.min(x.total, Math.max(x.start + SHORTEST, o.end)); return;
-      case "volume": x.gain = o.gain; return;
-      case "fades": Object.assign(x, { in: o.in ?? x.in, out: o.out ?? x.out }); return;
-      case "filters": Object.assign(x, { clean: o.clean ?? x.clean, voice: o.voice ?? x.voice }); return;
+      case "volume": case "speed": case "tone": case "filters": {
+        const { do: _, piece: id, ...set } = o;
+        if (o.do === "volume") set.gain ??= 0;
+        for (const y of id ? [x] : p.pieces.filter((z) => !z.quiet)) Object.assign(y, set);
+        return;
+      }
+      case "fades":
+        if (o.in != null) (x ?? p.pieces[0]).in = o.in;
+        if (o.out != null) (x ?? p.pieces.at(-1)).out = o.out;
+        return;
+      case "silence": return insert(o.at, [piece("", "silence", 0, o.length, { total: 600 * S, quiet: true })]);
+      case "pauses": for (const [a, b] of this.#pauses(o).reverse()) p.pieces = [...inside(0, a), ...fresh(inside(b, this.length))]; return;
       case "add": {
         const all = o.files.map((at) => {
           const id = `f${Object.keys(this.files).length + 1}`;

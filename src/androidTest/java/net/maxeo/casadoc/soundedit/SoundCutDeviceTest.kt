@@ -227,6 +227,51 @@ class SoundCutDeviceTest {
         }
     }
 
+    /** Una voce finta: note di 200 Hz con una pausa di tre secondi a metà, prima piano e poi forte. */
+    private fun speech(rate: Int) = Sound(rate, 1, ShortArray(rate * 50) { i ->
+        val t = i.toDouble() / rate
+        if (t % 1 > .8 || t in 24.0..27.0) 0 else ((1..4).sumOf { sin(2 * PI * 200 * it * t) / it } * sin(PI * (t % 1) / .8) * if (t < 24) 900 else 12_000).toInt().toShort()
+    })
+
+    /** Velocità, volume uniforme e pause, da un MP3 a ogni formato: quanto dura il file che esce, a che altezza sta la voce e quanto si sente. */
+    @Test fun speedLevelAndPauses() {
+        val f = write("voce.mp3", speech(44_100))
+        val w = open(f)
+        main { w.measured(f, desk.maps.known(f)!!.length) }
+        fun level(x: ShortArray, rate: Int, from: Double, to: Double) = (from * rate).toInt().let { a -> (to * rate).toInt().let { b -> 10 * kotlin.math.log10((a until b).sumOf { x[it].toDouble() * x[it] } / (b - a) / 32768 / 32768) } }
+        fun height(x: ShortArray, rate: Int, at: Double): Double {
+            val from = (at * rate).toInt()
+            val n = rate / 10
+            return rate / (rate / 300..rate / 120).maxBy { lag -> (from until from + n).sumOf { x[it].toDouble() * x[it + lag] } / sqrt((from until from + n).sumOf { x[it + lag].toDouble() * x[it + lag] } + 1) }.toDouble()
+        }
+        main {
+            w.run(SoundCommands.pauses(SoundCommands.FLOOR of -50f, SoundCommands.LEAST of 1_000_000L))
+            w.run(SoundCommands.filters(SoundCommands.LEVEL of true))
+            w.run(SoundCommands.speed(SoundCommands.SPEED of 1.5f))
+        }
+        // dei tre secondi, e dell'ultimo respiro prima, ne restano tre decimi
+        log("pause: ${w.project.pieces.map { it.start to it.end }}")
+        assertEquals(2, w.project.pieces.size)
+        assertTrue("${w.project.pieces}", abs(w.project.pieces[0].end - 23_950_000) < 80_000 && abs(w.project.pieces[1].start - 26_850_000) < 80_000)
+        for (format in SoundExport.formats()) {
+            val out = read(export(w, format))
+            val x = out.left()
+            val off = x.size * 1000.0 / out.rate - w.project.length / 1000.0
+            val (low, high) = level(x, out.rate, 2.0, 14.0) to level(x, out.rate, 18.0, 29.0)
+            val heights = listOf(2.2, 14.2, 20.9, 28.2).map { height(x, out.rate, it) }
+            val top = x.maxOf { abs(it.toInt()) } / 32768f
+            log("velocità e volume in $format: durata $off ms in più, altezza $heights, piano $low dB e forte $high dB (erano 22 dB di distanza), massimo $top")
+            assertTrue("$format $off", abs(off) < if (format == SaveFormat.OPUS) 40.0 else 1.0)
+            assertTrue("$format $heights", heights.all { abs(it - 200) < 4 })
+            assertTrue("$format $low $high", abs(low - high) < 3)
+            assertTrue("$format $top", top < if (format == SaveFormat.WAV || format == SaveFormat.FLAC) .892f else 1f)
+        }
+        // e quello che si ascolta è quello che si salva
+        val saved = export(w, SaveFormat.WAV).readBytes()
+        val heard = SoundStream(desk.mix(w.project, exact = false)).let { s -> ByteArrayOutputStream().also { s.write(0, s.size, it) }.toByteArray() }
+        assertTrue(saved.contentEquals(heard))
+    }
+
     /** Quello che si ascolta è, byte per byte, il WAV che si salva: da qualunque punto lo si chieda. */
     @Test fun whatIsHeardIsWhatIsSaved() {
         val w = open(write("da.mp3", rustle(44_100, 2, 40)))

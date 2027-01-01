@@ -96,6 +96,7 @@ class EditSiteTest {
         var heard: SoundStream? = null
         override fun hear(number: Long) = heard?.takeIf { number == 3L }
         override fun wave(file: String) = byteArrayOf(1, 2).takeIf { file == "f1" }
+        override fun pauses(piece: String?, floor: Float, least: Long) = JsonObject("floor" to JsonNumber(floor.toString()), "least" to JsonNumber(least)).takeIf { piece == null }
         var film: FakeFilm? = null
         override fun film(at: Long): Film? = film?.also { it.from = at }
         override fun reached(at: Long) { film?.reached = at }
@@ -269,6 +270,10 @@ class EditSiteTest {
         assertEquals(400, ask(a, v = "x").status)
         assertEquals(410, ask(b).status)
         assertEquals(listOf(200, 404, 400), listOf("f1", "../f1", null).map { f -> a.get("/api/edit/wave", *listOfNotNull("id" to id, f?.let { "file" to it }).toTypedArray()).status })
+        fun pauses(vararg q: Pair<String, String>) = a.get("/api/edit/pauses", "id" to id, *q)
+        assertEquals("-35.5" to "400000", pauses("floor" to "-35.5", "least" to "400000").json.let { (it["floor"] as JsonNumber).raw to (it["least"] as JsonNumber).raw })
+        assertEquals(404, pauses("floor" to "-35", "least" to "400000", "piece" to "altro").status)
+        for ((floor, least) in listOf("0" to "400000", "-90" to "400000", "NaN" to "400000", "x" to "400000", "-35" to "0", "-35" to "99999999999", "-35" to "1.5")) assertEquals("$floor $least", 400, pauses("floor" to floor, "least" to least).status)
         // un originale entrato in Cassaforte: da subito non si sente più
         editing.forget(listOf(seat.file))
         assertEquals(410, ask(a).status)
@@ -504,7 +509,7 @@ class EditSiteTest {
     }
 
     private companion object {
-        val READS = listOf("commands", "texts", "unfinished", "state", "picture", "selection", "point", "bars", "sample", "frame", "formats", "hear", "wave", "stream")
+        val READS = listOf("commands", "texts", "unfinished", "state", "picture", "selection", "point", "bars", "sample", "frame", "formats", "hear", "wave", "pauses", "stream")
         val CHANGES = listOf("open", "claim", "answer", "do", "step", "view", "watch", "reached", "save", "drop", "close")
     }
 }

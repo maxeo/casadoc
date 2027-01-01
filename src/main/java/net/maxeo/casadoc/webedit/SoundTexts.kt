@@ -20,5 +20,9 @@ internal val AUDIO = listOf(
     "wav_plain" to R.string.sound_wav_plain, "chapters_kept" to R.string.sound_chapters_kept, "chapters_elsewhere" to R.string.sound_chapters_elsewhere,
     "m4a_detail" to R.string.saveas_m4a_detail, "mp3_detail" to R.string.saveas_mp3_detail, "opus_detail" to R.string.saveas_opus_detail,
     "flac_detail" to R.string.saveas_flac_detail, "wav_detail" to R.string.saveas_wav_detail, "edit_second" to R.string.websound_second, "previous_chapter" to R.string.websound_previous_chapter,
-    "next_chapter" to R.string.websound_next_chapter,
+    "next_chapter" to R.string.websound_next_chapter, "whole_audio" to R.string.sound_overview, "whole_detail" to R.string.sound_whole_detail, "mixed" to R.string.sound_mixed,
+    "level" to R.string.sound_level, "level_detail" to R.string.sound_level_detail, "bass" to R.string.sound_bass, "mid" to R.string.sound_mid, "treble" to R.string.sound_treble,
+    "duration" to R.string.studio_duration, "quiet" to R.string.sound_quiet, "quiet_add" to R.string.sound_quiet_add, "pauses" to R.string.sound_pauses, "pauses_hint" to R.string.sound_pauses_hint,
+    "pauses_floor" to R.string.sound_pauses_floor, "pauses_least" to R.string.sound_pauses_least, "pauses_found" to R.string.sound_pauses_found, "pauses_none" to R.string.sound_pauses_none,
+    "pauses_wait" to R.string.sound_pauses_wait, "pauses_done" to R.string.sound_pauses_done,
 )

@@ -54,4 +54,22 @@
     <string name="sound_record_use">Arrêter et l’utiliser</string>
     <string name="sound_delete_title">Supprimer ce travail en cours\u00A0?</string>
     <string name="sound_delete_text">«\u00A0%1$s\u00A0» disparaît de la liste. L’audio d’origine et les fichiers déjà enregistrés restent où ils sont.</string>
+    <string name="sound_whole_detail">Ce que vous changez ici vaut pour tous les morceaux. Les fondus sont au début et à la fin.</string>
+    <string name="sound_mixed">Les morceaux ont des réglages différents\u00A0: la valeur changée devient la même pour tous.</string>
+    <string name="sound_level">Volume uniforme</string>
+    <string name="sound_level_detail">Monte les passages faibles et baisse les forts, sans distorsion</string>
+    <string name="sound_bass">Graves</string>
+    <string name="sound_mid">Médiums</string>
+    <string name="sound_treble">Aigus</string>
+    <string name="sound_quiet">Silence</string>
+    <string name="sound_quiet_add">Ajouter un silence</string>
+    <string name="sound_quiet_detail">Il se place là où se trouve le curseur.</string>
+    <string name="sound_pauses">Supprimer les pauses</string>
+    <string name="sound_pauses_hint">Les passages marqués sur l’onde disparaissent. Un instant de silence reste entre deux mots.</string>
+    <string name="sound_pauses_floor">C’est du silence sous</string>
+    <string name="sound_pauses_least">Pauses d’au moins</string>
+    <string name="sound_pauses_found">Pauses trouvées\u00A0: %1$s · au total %2$s</string>
+    <string name="sound_pauses_none">Aucune pause n’est aussi longue</string>
+    <string name="sound_pauses_wait">Patientez\u00A0: l’onde est encore en cours de lecture</string>
+    <string name="sound_pauses_done">Pauses supprimées\u00A0: %1$s</string>
 </resources>

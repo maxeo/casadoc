@@ -429,6 +429,11 @@ class BrowserEditingTest : BrowserTest() {
         val last = p.act(id, """{"do":"paste","at":12000000}""")
         assertEquals(21_000_000L, last.number("length"))
         assertEquals("da togliere tutto no", 409, p.send("/api/edit/do", """{"id":"$id","orders":[{"do":"cut","from":0,"to":21000000}]}""").first)
+        // tutto l'audio: velocità, toni, volume, un silenzio
+        val more = listOf("""{"do":"speed","speed":1.25}""", """{"do":"tone","bass":4,"treble":-6}""", """{"do":"filters","level":true}""", """{"do":"fades","in":500000,"out":1500000}""", """{"do":"silence","at":3000000,"length":2000000}""")
+        assertEquals(18_800_000L, more.map { p.act(id, it) }.last().number("length"))
+        assertEquals("nessuna pausa", "false 0", (Json.parse(String(p.get("/api/edit/pauses", "id" to id, "floor" to "-50", "least" to "1000000").second)) as JsonObject).let { "${it.yes("reading")} ${(it["spans"] as JsonArray).items.size}" })
+        assertEquals(409, p.send("/api/edit/do", """{"id":"$id","orders":[{"do":"pauses","floor":-50,"least":1000000}]}""").first)
         // l'originale è di un browser solo, e il telefono lo sa
         assertEquals("browser", (page().post("open", """{"at":${Json.compact(JsonText(p.at("prova voce.wav")))}}""")["held"] as JsonObject)["by"].text)
         val formats = Json.parse(String(p.get("/api/edit/formats", "id" to id).second)) as JsonObject
@@ -457,6 +462,7 @@ class BrowserEditingTest : BrowserTest() {
             run("""{"do":"cut","from":4000000,"to":9000000}""")
             run("""{"do":"copy","from":1000000,"to":2000000}""")
             run("""{"do":"paste","at":12000000}""")
+            more.forEach(::run)
             model.soundEditor.save(net.maxeo.casadoc.video.SaveFormat.WAV, "prova dall'app")
         }
         val here = File(folder, "prova dall'app.wav")

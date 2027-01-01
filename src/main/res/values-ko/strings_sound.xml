@@ -54,4 +54,22 @@
     <string name="sound_record_use">중지하고 사용</string>
     <string name="sound_delete_title">이 진행 중인 작업을 삭제할까요?</string>
     <string name="sound_delete_text">“%1$s” 작업이 목록에서 사라집니다. 원본 오디오와 이미 저장한 파일은 그대로 남습니다.</string>
+    <string name="sound_whole_detail">여기서 바꾸면 모든 조각에 적용됩니다. 페이드는 처음과 끝에 들어갑니다.</string>
+    <string name="sound_mixed">조각마다 설정이 다릅니다. 바꾼 값은 모든 조각에 똑같이 적용됩니다.</string>
+    <string name="sound_level">일정한 음량</string>
+    <string name="sound_level_detail">작은 부분은 키우고 큰 부분은 줄입니다. 소리가 깨지지 않습니다</string>
+    <string name="sound_bass">저음</string>
+    <string name="sound_mid">중음</string>
+    <string name="sound_treble">고음</string>
+    <string name="sound_quiet">무음</string>
+    <string name="sound_quiet_add">무음 추가</string>
+    <string name="sound_quiet_detail">재생 위치에 들어갑니다.</string>
+    <string name="sound_pauses">멈춤 제거</string>
+    <string name="sound_pauses_hint">파형에 표시된 구간이 사라집니다. 말과 말 사이에는 짧은 무음이 남습니다.</string>
+    <string name="sound_pauses_floor">무음으로 볼 음량</string>
+    <string name="sound_pauses_least">멈춤의 최소 길이</string>
+    <string name="sound_pauses_found">찾은 멈춤: %1$s · 모두 %2$s</string>
+    <string name="sound_pauses_none">그만큼 긴 멈춤이 없습니다</string>
+    <string name="sound_pauses_wait">기다려 주세요. 아직 파형을 읽는 중입니다</string>
+    <string name="sound_pauses_done">제거한 멈춤: %1$s</string>
 </resources>

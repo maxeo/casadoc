@@ -26,7 +26,7 @@ object BrowserCommands {
         "add-captions", "remove-captions", "add", "relink", "remove-missing",
     )
 
-    val audio = setOf("split", "keep", "cut", "copy", "paste", "remove", "move", "trim", "volume", "fades", "filters", "add")
+    val audio = setOf("split", "keep", "cut", "copy", "paste", "remove", "move", "trim", "volume", "fades", "filters", "speed", "tone", "silence", "pauses", "add")
     val audioNot = emptyMap<String, PhoneOnly>()
 
     /** Microfono e fotocamera del telefono non si comandano mai dal browser: chi entra dalla rete non deve poter ascoltare o vedere la casa. */

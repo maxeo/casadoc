@@ -54,4 +54,22 @@
     <string name="sound_record_use">停止して使う</string>
     <string name="sound_delete_title">この途中の作業を削除しますか？</string>
     <string name="sound_delete_text">「%1$s」は一覧から消えます。元の音声と保存済みのファイルはそのまま残ります。</string>
+    <string name="sound_whole_detail">ここでの変更はすべての部分に適用されます。フェードは最初と最後に付きます。</string>
+    <string name="sound_mixed">部分ごとに設定が異なります。変更した値はすべてに同じように適用されます。</string>
+    <string name="sound_level">音量をそろえる</string>
+    <string name="sound_level_detail">小さい部分を上げ、大きい部分を下げます。音は割れません</string>
+    <string name="sound_bass">低音</string>
+    <string name="sound_mid">中音</string>
+    <string name="sound_treble">高音</string>
+    <string name="sound_quiet">無音</string>
+    <string name="sound_quiet_add">無音を追加</string>
+    <string name="sound_quiet_detail">再生位置に入ります。</string>
+    <string name="sound_pauses">間を取り除く</string>
+    <string name="sound_pauses_hint">波形上の印の部分がなくなります。言葉と言葉の間には少し無音が残ります。</string>
+    <string name="sound_pauses_floor">無音とみなす音量</string>
+    <string name="sound_pauses_least">間の最短の長さ</string>
+    <string name="sound_pauses_found">見つかった間: %1$s · 合計 %2$s</string>
+    <string name="sound_pauses_none">その長さの間はありません</string>
+    <string name="sound_pauses_wait">お待ちください。波形を読み込んでいます</string>
+    <string name="sound_pauses_done">取り除いた間: %1$s</string>
 </resources>

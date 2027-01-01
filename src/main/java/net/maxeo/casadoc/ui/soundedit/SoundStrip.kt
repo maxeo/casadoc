@@ -49,8 +49,8 @@ internal const val CLOSEST = 400f
 /** Quanto è alto il suono di [piece] fra [from] e [to], tempi del pezzo, da 0 a 1; [map] è del suo file. */
 private fun height(map: SoundMap?, piece: SoundPiece, from: Long, to: Long): Float {
     if (map == null) return .04f
-    val first = ((piece.start + from) * SoundMap.PEAKS / 1_000_000).toInt().coerceIn(0, maxOf(0, map.peaks.size - 1))
-    val last = ((piece.start + to) * SoundMap.PEAKS / 1_000_000).toInt().coerceIn(first, maxOf(0, map.peaks.size - 1))
+    val first = ((piece.start + piece.source(from)) * SoundMap.PEAKS / 1_000_000).toInt().coerceIn(0, maxOf(0, map.peaks.size - 1))
+    val last = ((piece.start + piece.source(to)) * SoundMap.PEAKS / 1_000_000).toInt().coerceIn(first, maxOf(0, map.peaks.size - 1))
     var top = 0
     for (i in first..minOf(last, map.peaks.lastIndex)) top = maxOf(top, map.peaks[i].toInt() and 255)
     var level = top / 255f * 10f.pow(piece.gain / 20)
@@ -80,9 +80,9 @@ private fun DrawScope.wave(p: SoundProject, maps: (File) -> SoundMap?, top: Floa
     }
 }
 
-/** Tutto l'audio in una riga, col tratto che si vede sotto: toccandola ci si va. */
+/** Tutto l'audio in una riga, col tratto che si vede sotto e quelli che si stanno per togliere, [pauses]: toccandola ci si va. */
 @Composable
-internal fun SoundOverview(s: SoundSession, maps: (File) -> SoundMap?, seen: LongRange, seek: (Long) -> Unit, modifier: Modifier = Modifier) {
+internal fun SoundOverview(s: SoundSession, maps: (File) -> SoundMap?, seen: LongRange, pauses: List<LongRange>, seek: (Long) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val label = stringResource(R.string.sound_overview)
     val p = s.project
@@ -108,6 +108,7 @@ internal fun SoundOverview(s: SoundSession, maps: (File) -> SoundMap?, seen: Lon
         fun x(t: Long) = t.toFloat() / p.length.coerceAtLeast(1) * size.width
         wave(p, maps, 4.dp.toPx(), size.height - 8.dp.toPx(), ::x) { colors.onSurfaceVariant.copy(alpha = .7f) }
         for (at in p.starts.drop(1).dropLast(1)) drawRect(colors.surface, Offset(x(at) - 1, 0f), Size(2f, size.height))
+        for (r in pauses) drawRect(colors.tertiary.copy(alpha = .4f), Offset(x(r.first), 0f), Size(maxOf(x(r.last) - x(r.first), 1f), size.height))
         val (a, b) = x(seen.first.coerceAtLeast(0)) to x(seen.last.coerceAtMost(p.length))
         drawRoundRect(colors.primary.copy(alpha = .18f), Offset(a, 0f), Size(maxOf(b - a, 4.dp.toPx()), size.height), CornerRadius(6.dp.toPx()))
         drawRoundRect(colors.primary, Offset(a, 0f), Size(maxOf(b - a, 4.dp.toPx()), size.height), CornerRadius(6.dp.toPx()), style = Stroke(1.5.dp.toPx()))
@@ -117,7 +118,7 @@ internal fun SoundOverview(s: SoundSession, maps: (File) -> SoundMap?, seen: Lon
 
 /** I pezzi uno dopo l'altro, col cursore fermo in mezzo: si scorre sotto al dito, con due si ingrandisce, e i bordi del pezzo scelto si trascinano. */
 @Composable
-internal fun SoundStrip(s: SoundSession, maps: (File) -> SoundMap?, tall: Int, seek: (Long) -> Unit, modifier: Modifier = Modifier) {
+internal fun SoundStrip(s: SoundSession, maps: (File) -> SoundMap?, tall: Int, pauses: List<LongRange>, seek: (Long) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val label = stringResource(R.string.sound_wave)
     val measurer = rememberTextMeasurer(cacheSize = 32)
@@ -172,7 +173,7 @@ internal fun SoundStrip(s: SoundSession, maps: (File) -> SoundMap?, tall: Int, s
                 moved = true
                 c.consume()
                 if (edge != null && chosen != null) {
-                    val by = ((c.position.x - down.position.x) / scale * 1_000_000).toLong()
+                    val by = chosen.source(((c.position.x - down.position.x) / scale * 1_000_000).toLong())
                     s.run(if (edge) SoundCommands.trim(PIECE of chosen.id, END of chosen.end + by) else SoundCommands.trim(PIECE of chosen.id, START of chosen.start + by), live = true)
                 } else go(anchor - ((c.position.x - anchorX) / px() * 1_000_000).toLong())
             }
@@ -207,6 +208,12 @@ internal fun SoundStrip(s: SoundSession, maps: (File) -> SoundMap?, tall: Int, s
             drawRoundRect(if (piece.id == s.selected) colors.primaryContainer else colors.surfaceContainerHighest, Offset(a + gap, top), Size(maxOf(b - a - gap * 2, 1f), room), round)
         }
         clipRect(top = top) { wave(p, maps, top + 6.dp.toPx(), room - 12.dp.toPx(), ::x) { if (it.id == s.selected) colors.onPrimaryContainer else colors.primary } }
+        for (r in pauses) {
+            val (a, b) = x(r.first) to x(r.last)
+            if (b < 0 || a > size.width) continue
+            drawRect(colors.tertiary.copy(alpha = .28f), Offset(a, top), Size(b - a, room))
+            for (at in listOf(a, b)) drawRect(colors.tertiary, Offset(at - 1, top), Size(2f, room))
+        }
         val mark = s.span ?: s.markStart?.let { minOf(it, s.position)..maxOf(it, s.position) }
         if (mark != null) {
             val (a, b) = x(mark.first) to x(mark.last)

@@ -22,6 +22,7 @@ import net.maxeo.casadoc.photoedit.PhotoCommands
 import net.maxeo.casadoc.photoedit.Spot
 import net.maxeo.casadoc.retouch.Box
 import net.maxeo.casadoc.soundedit.SoundCommands
+import net.maxeo.casadoc.soundedit.SoundPauses
 import net.maxeo.casadoc.studio.VideoCommands
 import net.maxeo.casadoc.web.Guest
 import net.maxeo.casadoc.web.HttpProblem
@@ -107,6 +108,11 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
         "formats" to look { r, g -> seat(r.query["id"], g).let { s -> json(s.formats(r.query["light"] == "1", r.query["compact"] == "1") ?: throw HttpProblem(404)) } },
         "hear" to Route(change = false, quiet = true) { r, g, _ -> answered { hear(seat(r.query["id"], g), g, r) } },
         "wave" to look { r, g -> seat(r.query["id"], g).let { s -> image("application/octet-stream", s.wave(r.query["file"] ?: throw HttpProblem(400))) } },
+        "pauses" to look { r, g -> seat(r.query["id"], g).let { s ->
+            val floor = number(r.query["floor"]).toFloat().takeIf { it in SoundPauses.FLOOR } ?: throw HttpProblem(400)
+            val least = r.query["least"]?.toLongOrNull()?.takeIf { it in SoundPauses.LEAST } ?: throw HttpProblem(400)
+            json(s.pauses(r.query["piece"], floor, least) ?: throw HttpProblem(404))
+        } },
         "stream" to Route(change = false, quiet = true) { r, g, _ -> answered { stream(seat(r.query["id"], g), g) } },
         "open" to change(::open),
         "claim" to change { g, b -> json(JsonObject("given" to JsonBool(there { editing.claim(g, b, ::shelf) }))) },

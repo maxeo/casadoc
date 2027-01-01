@@ -54,4 +54,22 @@
     <string name="sound_record_use">Detener y usarla</string>
     <string name="sound_delete_title">¿Eliminar este trabajo a medias?</string>
     <string name="sound_delete_text">«%1$s» desaparece de la lista. El audio original y los archivos ya guardados se quedan donde están.</string>
+    <string name="sound_whole_detail">Lo que cambias aquí vale para todos los trozos. Los fundidos están al principio y al final.</string>
+    <string name="sound_mixed">Los trozos tienen ajustes distintos: el valor que cambies será igual para todos.</string>
+    <string name="sound_level">Volumen uniforme</string>
+    <string name="sound_level_detail">Sube las partes bajas y baja las fuertes, sin distorsionar</string>
+    <string name="sound_bass">Graves</string>
+    <string name="sound_mid">Medios</string>
+    <string name="sound_treble">Agudos</string>
+    <string name="sound_quiet">Silencio</string>
+    <string name="sound_quiet_add">Añadir un silencio</string>
+    <string name="sound_quiet_detail">Va donde está el indicador.</string>
+    <string name="sound_pauses">Quitar las pausas</string>
+    <string name="sound_pauses_hint">Los tramos marcados en la onda desaparecen. Entre una palabra y otra queda un momento de silencio.</string>
+    <string name="sound_pauses_floor">Es silencio por debajo de</string>
+    <string name="sound_pauses_least">Pausas de al menos</string>
+    <string name="sound_pauses_found">Pausas encontradas: %1$s · en total %2$s</string>
+    <string name="sound_pauses_none">Ninguna pausa es tan larga</string>
+    <string name="sound_pauses_wait">Espera: todavía se está leyendo la onda</string>
+    <string name="sound_pauses_done">Pausas quitadas: %1$s</string>
 </resources>

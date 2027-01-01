@@ -54,4 +54,22 @@
     <string name="sound_record_use">Stop and use it</string>
     <string name="sound_delete_title">Delete this unfinished work?</string>
     <string name="sound_delete_text">“%1$s” is removed from the list. The original audio and the files you already saved stay where they are.</string>
+    <string name="sound_whole_detail">What you change here applies to every piece. Fades are at the beginning and at the end.</string>
+    <string name="sound_mixed">The pieces are set differently: a value you change becomes the same for all.</string>
+    <string name="sound_level">Even volume</string>
+    <string name="sound_level_detail">Raises the quiet parts and lowers the loud ones, without distortion</string>
+    <string name="sound_bass">Bass</string>
+    <string name="sound_mid">Mids</string>
+    <string name="sound_treble">Treble</string>
+    <string name="sound_quiet">Silence</string>
+    <string name="sound_quiet_add">Add a silence</string>
+    <string name="sound_quiet_detail">It goes where the playhead is.</string>
+    <string name="sound_pauses">Remove pauses</string>
+    <string name="sound_pauses_hint">The stretches marked on the wave will go. A moment of silence stays between one word and the next.</string>
+    <string name="sound_pauses_floor">It is silence below</string>
+    <string name="sound_pauses_least">Pauses of at least</string>
+    <string name="sound_pauses_found">Pauses found: %1$s · %2$s in all</string>
+    <string name="sound_pauses_none">No pause is that long</string>
+    <string name="sound_pauses_wait">Wait: the wave is still being read</string>
+    <string name="sound_pauses_done">Pauses removed: %1$s</string>
 </resources>

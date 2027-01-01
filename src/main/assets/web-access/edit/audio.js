@@ -5,7 +5,7 @@ import { icon, button } from './icons.js'
 import { swap, slider, toggle, hint, part, chips, number, line, small, row } from './controls.js'
 import { add } from './adding.js'
 import { opened } from './open.js'
-import { deck, pieces, starts, length, chosen, play, stop, playing, seek, renewed, silent, speed, setSpeed, SPEEDS, repeating, setRepeat, toggle as listen } from './tape.js'
+import { deck, pieces, starts, long, length, chosen, play, stop, playing, seek, renewed, silent, speed, setSpeed, SPEEDS, repeating, setRepeat, toggle as listen } from './tape.js'
 import { Waves, clock, fetchWaves } from './wave.js'
 
 const SCORES = new Set(['mid', 'midi', 'imy', 'ota', 'xmf', 'mxmf', 'rtttl', 'rtx'])
@@ -19,6 +19,8 @@ let holding = false
 let late = false
 // quanti cambiamenti del pezzo sono in viaggio: lo stato che torna dal primo non deve riportare indietro il cursore che intanto è andato avanti
 let sent = 0
+/** Quali pause togliere, mentre si sceglie: `found` è null finché il telefono non risponde. */
+let gaps = null
 
 function build(box) {
   waves = new Waves()
@@ -94,6 +96,7 @@ deck.ended = () => {
 function draw(s) {
   if (!chosen()) deck.piece = null
   if (deck.span && deck.span[1] > length()) deck.span = null
+  if (gaps) look()
   renewed()
   fetchWaves(() => waves.paint())
   swap(parts.name, el('h2', { class: 'cut', title: s.title }, s.title), el('small', { class: 'dim num' }, clock(length(), false)))
@@ -117,7 +120,7 @@ function tools() {
   swap(parts.tools, sign('split', 'Split', 'split', split, { key: 'S', off }), sign('from', 'From', 'span_from', () => from(), { key: 'I', off, bare: true }), sign('to', 'To', 'span_to', () => to(), { key: 'O', off, bare: true }),
     deck.span && sign('keep', 'Range', 'keep_span', () => keep(), { off }), sign('copy', 'Copy', 'copy', () => copy(), { key: 'Ctrl+C', off }), sign('paste', 'Paste', 'paste', () => paste(), { key: 'Ctrl+V', off }),
     sign('remove', 'Trash', 'remove', () => remove(), { key: 'Delete', off }), some && sign('let-go', 'Close', 'let_go', () => letGo(), { key: 'Esc' }),
-    sign('add', 'Add', 'add_audio', e => addSounds(e.currentTarget), { off }),
+    sign('add', 'Add', 'add_audio', e => addSounds(e.currentTarget), { off }), sign('quiet', 'Apart', 'quiet_add', e => quiet(e.currentTarget), { off, bare: true }), sign('pauses', 'Cut', 'pauses', () => pausing(), { off, bare: true, on: !!gaps }),
     el('span', { class: 'grow' }), button(t('zoom_out'), () => waves.by(1 / 1.5), { sign: 'Minus', bare: true, key: '-', name: 'zoom-out' }), small('whole', t('whole'), () => waves.whole(), { kind: 'plain', key: '0' }), button(t('zoom_in'), () => waves.by(1.5), { sign: 'Add', bare: true, key: '+', name: 'zoom-in' }))
 }
 
@@ -170,41 +173,109 @@ function other(x, go = playing()) {
   edit.session.close().catch(() => {}).finally(() => location.reload())
 }
 
-// ---------------------------------------------------------------- a destra: il pezzo scelto
+// ---------------------------------------------------------------- a destra: il pezzo scelto, o tutto l'audio
 
 function side() {
   late = holding || sent > 0
   if (late || !edit.state) return
+  if (gaps) return choosing()
   const p = chosen()
   const all = pieces()
   const i = all.indexOf(p)
+  // di tutto l'audio si vedono i valori del primo pezzo, e le sfumature agli estremi
+  const some = all.filter(x => !x.quiet)
+  const one = p ?? some[0]
   const db = v => t('db', `${v > 0 ? '+' : ''}${number(v)}`)
   const seconds = v => t('seconds', number(v / 1e6, 1))
-  const set = (name, field) => ({ live: v => live(name, { piece: p.id, [field]: v }), done: v => {
+  const go = (name, values) => {
     sent++
-    run(name, { piece: p.id, [field]: v }).finally(() => --sent || late && side())
-  } })
-  const fade = (k, label, field) => slider(k, t(label), { to: limits('fades', field).to, value: p[field], step: 100_000, shown: seconds, ...set('fades', field) })
-  const gain = limits('volume', 'gain')
-  swap(parts.side, el('section', { class: 'panel', inert: locked() }, el('div', { class: 'head' }, icon('Wave'), el('h2', {}, p ? t('piece_of', i + 1, all.length) : deck.span ? t('span') : t('pieces'))),
+    run(name, { piece: p?.id, ...values }).finally(() => --sent || late && side())
+  }
+  const set = (name, field) => ({ live: v => live(name, { piece: p?.id, [field]: v }), done: v => go(name, { [field]: v }) })
+  const fade = (k, label, field) => slider(k, t(label), { to: limits('fades', field).to, value: (p ?? all.at(field === 'in' ? 0 : -1))[field], step: 100_000, shown: seconds, ...set('fades', field) })
+  const dial = (k, label, name, field, step, shown, zero = 0) => {
+    const { from, to } = limits(name, field)
+    return slider(k, t(label), { from, to, value: one[field], zero, step, shown, ...set(name, field) })
+  }
+  const flag = (k, field = k) => toggle(k, t(k), t(`${k}_detail`), one[field], on => run('filters', { piece: p?.id, [field]: on }))
+  const same = ['speed', 'gain', 'level', 'bass', 'mid', 'treble', 'clean', 'voice']
+  const settings = () => [
+    dial('pace', 'speed', 'speed', 'speed', 0.05, v => `${number(v, 2)}×`, 1), dial('volume', 'volume', 'volume', 'gain', 1, db), flag('level'),
+    dial('bass', 'bass', 'tone', 'bass', 1, db), dial('mid', 'mid', 'tone', 'mid', 1, db), dial('treble', 'treble', 'tone', 'treble', 1, db),
+    fade('fade-in', 'fade_in', 'in'), fade('fade-out', 'fade_out', 'out'), flag('clean'), flag('voice')]
+  swap(parts.side, el('section', { class: 'panel', inert: locked() }, el('div', { class: 'head' }, icon('Wave'), el('h2', {}, p ? t('piece_of', i + 1, all.length) : t(deck.span ? 'span' : 'whole_audio'))),
     el('div', { class: 'pan scroll', 'data-k': 'panel' }, ...(p ? [
-      hint(t('piece_source', edit.state.files[p.file]?.name ?? '', clock(p.start), clock(p.end))),
-      slider('volume', t('volume'), { from: gain.from, to: gain.to, value: p.gain, zero: 0, step: 1, shown: db, ...set('volume', 'gain') }),
-      fade('fade-in', 'fade_in', 'in'), fade('fade-out', 'fade_out', 'out'),
-      toggle('clean', t('clean'), t('clean_detail'), p.clean, clean => run('filters', { piece: p.id, clean })), toggle('voice', t('voice'), t('voice_detail'), p.voice, voice => run('filters', { piece: p.id, voice })),
+      ...(p.quiet ? [hint(t('quiet')), slider('length', t('duration'), { from: 100_000, to: Math.max(1e7, long(p)), value: long(p), zero: 1e6, step: 100_000, shown: seconds, done: v => go('trim', { end: p.start + v }) })]
+        : [hint(t('piece_source', edit.state.files[p.file]?.name ?? '', clock(p.start), clock(p.end))), ...settings()]),
       all.length > 1 && row(small('before', t('move_before'), () => run('move', { piece: p.id, index: i - 1 }), { off: i < 1 }), small('after', t('move_after'), () => run('move', { piece: p.id, index: i + 1 }), { off: i === all.length - 1 })),
       hint(t('hint_piece'))] : [
       deck.span && el('p', { class: 'num' }, `${clock(deck.span[0])} – ${clock(deck.span[1])} (${clock(deck.span[1] - deck.span[0])})`),
-      ...(deck.span ? [] : all.map((x, n) => line(`piece:${n}`, 'Wave', t('piece', n + 1), `${edit.state.files[x.file]?.name ?? ''} · ${clock(x.end - x.start)}`, () => {
+      ...(deck.span ? [] : [all.length > 1 && hint(t('whole_detail')), some.some(x => same.some(k => x[k] !== one[k])) && hint(t('mixed')), ...settings(), part(t('pieces')), ...all.map((x, n) => line(`piece:${n}`, x.quiet ? 'Apart' : 'Wave', t('piece', n + 1), `${x.quiet ? t('quiet') : edit.state.files[x.file]?.name ?? ''} · ${clock(long(x))}`, () => {
         deck.piece = x.id
         seek(starts()[n])
         deck.marked()
-      }))), hint(t('hint_sound'))]).filter(Boolean))))
+      }))]), hint(t('hint_sound'))]).filter(Boolean))))
 }
+
+// ---------------------------------------------------------------- le pause
+
+/** Comincia a scegliere quali pause togliere, del pezzo scelto o di tutto; o lascia perdere. */
+function pausing() {
+  gaps = gaps ? null : { floor: -40, least: 1e6, found: null, reading: false }
+  deck.gaps = []
+  deck.span = deck.from = null
+  deck.marked()
+  if (gaps) look()
+}
+let asked = 0
+const look = guard(async () => {
+  const mine = ++asked
+  const r = await edit.session.ask('pauses', { floor: gaps.floor, least: gaps.least, ...(chosen() && { piece: deck.piece }) })
+  if (!gaps || mine !== asked || !r) return
+  Object.assign(gaps, { found: r.spans, reading: r.reading })
+  deck.gaps = r.spans
+  found()
+  waves.paint()
+})
+let wishing = 0
+const wish = change => {
+  Object.assign(gaps, change)
+  clearTimeout(wishing)
+  wishing = setTimeout(() => gaps && look(), 120)
+}
+function found() {
+  const all = gaps.found ?? []
+  const note = parts.side.querySelector('[data-k=found]')
+  if (note) note.textContent = gaps.reading ? t('pauses_wait') : !gaps.found ? '' : all.length ? t('pauses_found', number(all.length), clock(all.reduce((n, [a, b]) => n + b - a, 0))) : t('pauses_none')
+  const go = parts.side.querySelector('[data-k=pauses-go]')
+  if (go) go.disabled = !all.length
+}
+function choosing() {
+  const [floor, least] = [limits('pauses', 'floor'), limits('pauses', 'least')]
+  swap(parts.side, el('section', { class: 'panel', inert: locked() }, el('div', { class: 'head' }, icon('Cut'), el('h2', {}, t('pauses'))), el('div', { class: 'pan scroll', 'data-k': 'pausing' },
+    hint(t('pauses_hint')),
+    slider('floor', t('pauses_floor'), { from: floor.from, to: floor.to, value: gaps.floor, zero: -40, step: 1, shown: v => t('db', number(v)), live: floor => wish({ floor }), done: floor => wish({ floor }) }),
+    slider('least', t('pauses_least'), { from: least.from, to: 5e6, value: gaps.least, zero: 1e6, step: 100_000, shown: v => t('seconds', number(v / 1e6, 1)), live: least => wish({ least }), done: least => wish({ least }) }),
+    el('p', { class: 'num', role: 'status', 'data-k': 'found' }),
+    row(small('pauses-no', t('cancel'), pausing, { kind: 'plain' }), small('pauses-go', t('remove'), unpause)))))
+  found()
+}
+const unpause = async () => {
+  const n = gaps.found.length
+  if (!await run('pauses', { floor: gaps.floor, least: gaps.least, ...(chosen() && { piece: deck.piece }) })) return
+  if (gaps) pausing()
+  say(t('pauses_done', number(n)))
+}
+/** Un silenzio dov'è il cursore. */
+const quiet = near => menu(near, [0.5, 1, 2, 3, 5, 10].map(s => ({ label: t('seconds', number(s, 1)), act: () => void run('silence', { at: deck.at, length: s * 1e6 }) })))
 
 // ---------------------------------------------------------------- i comandi
 
 const letGo = () => {
+  if (gaps) {
+    pausing()
+    return true
+  }
   if (!deck.span && !chosen() && deck.from == null) return false
   deck.piece = deck.span = deck.from = null
   deck.marked()

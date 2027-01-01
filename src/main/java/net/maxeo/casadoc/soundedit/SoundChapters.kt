@@ -19,7 +19,7 @@ object SoundChapters {
                 if (c.at >= x.end) break
                 if (last == x.file to n) continue
                 last = x.file to n
-                out += SoundChapter(p.starts[i] + maxOf(0, c.at - x.start), c.title)
+                out += SoundChapter(p.starts[i] + x.heard(maxOf(0, c.at - x.start)), c.title)
             }
             if (all.isEmpty()) last = null
         }

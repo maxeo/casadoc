@@ -107,6 +107,7 @@ class SoundDesk(private val app: CasadocApp) : SoundMedia {
     }
 
     override fun mark(file: File) = Drafts.mark(file)
+    override fun map(file: File) = maps.known(file)
 
     override fun chapters(file: File): List<SoundChapter> =
         if (FileTypes.extensionOf(file.name) in setOf("m4b", "m4a", "mp4")) Mp4.chapters(file).map { SoundChapter((it.start * 1_000_000).toLong(), it.title) } else emptyList()

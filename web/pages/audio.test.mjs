@@ -50,7 +50,7 @@ async function open({ change, files, width = 1440, height = 900 } = {}) {
         await page.waitForTimeout(15);
       }
     },
-    deck: () => page.evaluate(async () => { const { deck, playing, speed, repeating } = await import("/edit/tape.js"); return { at: deck.at, piece: deck.piece, span: deck.span, playing: playing(), speed: speed(), repeating: repeating() }; }),
+    deck: () => page.evaluate(async () => { const { deck, playing, speed, repeating } = await import("/edit/tape.js"); return { at: deck.at, piece: deck.piece, span: deck.span, gaps: deck.gaps, playing: playing(), speed: speed(), repeating: repeating() }; }),
     seek: (at) => page.evaluate(async (at) => (await import("/edit/tape.js")).seek(at), at),
     /** Il punto dell'onda grande dove sta l'istante [at], quando si vede tutto. */
     async spot(at) {
@@ -131,6 +131,54 @@ const tests = {
     const at = phone.project.pieces[1].end;
     const trim = await does("trim", () => drag(60 * S, 55 * S));
     near(trim.end, at - 5 * S);
+    // la velocità accorcia il pezzo, i toni no; tutto l'audio è quello che resta quando non si è scelto niente
+    const before = phone.length;
+    await does("speed", () => slide("pace", 10));
+    await p.until(async () => (await import("/edit/tape.js")).chosen()?.speed === 1.5);
+    assert.deepEqual(phone.project.pieces.map((x) => x.speed), [1, 1.5, 1]);
+    assert.ok(phone.length < before - 5 * S);
+    for (const name of ["bass", "mid", "treble"]) await does("tone", () => slide(name, -3));
+    await p.until(async () => (await import("/edit/tape.js")).chosen()?.treble === -3);
+    assert.deepEqual(["bass", "mid", "treble"].map((k) => phone.project.pieces[1][k]), [-3, -3, -3]);
+    await page.keyboard.press("Escape");
+    await page.locator("#ask, .inspector").getByText(T.mixed).waitFor();
+    const all = await does("filters", () => click("level"));
+    assert.deepEqual([all.piece, all.level, phone.project.pieces.every((x) => x.level)], [undefined, true, true]);
+    await does("speed", () => slide("pace", 0).then(() => page.keyboard.press("Home")));
+    await p.until(async () => (await import("/edit/tape.js")).pieces().every((x) => x.speed === 0.5));
+    await does("speed", () => slide("pace", 10));
+    await p.until(async () => (await import("/edit/tape.js")).pieces().every((x) => x.speed === 1));
+    await does("fades", () => slide("fade-out", 20));
+    await p.until(async () => (await import("/edit/tape.js")).pieces().at(-1).out === 2_000_000);
+    // un silenzio, e quanto dura
+    await p.seek(phone.length);
+    const still = phone.length;
+    await click("quiet");
+    assert.equal((await does("silence", () => menu("3"))).length, 3 * S);
+    assert.deepEqual([phone.length, phone.project.pieces.at(-1).quiet], [still + 3 * S, true]);
+    await tap(phone.length - S);
+    assert.equal(await k("pace").count(), 0);
+    await does("trim", () => slide("length", 10));
+    await p.until(async (to) => (await import("/edit/tape.js")).length() === to, still + 4 * S);
+    await does("remove", () => click("remove"));
+    // le pause: prima si vedono, poi se ne vanno in un passo
+    await click("pauses");
+    await p.until(async () => (await import("/edit/tape.js")).deck.gaps.length > 0);
+    const few = (await p.deck()).gaps.length;
+    const passi = phone.past.length;
+    await slide("least", 15);
+    await p.until(async (n) => (await import("/edit/tape.js")).deck.gaps.length < n, few);
+    const gone = (await p.deck()).gaps.reduce((n, [a, b]) => n + b - a, 0);
+    const whole = phone.length;
+    const order = await does("pauses", () => click("pauses-go"));
+    assert.deepEqual([order.floor, order.least, order.piece], [-40, 2.5 * S, undefined]);
+    near(phone.length, whole - gone, 2);
+    assert.deepEqual([phone.past.length, (await p.deck()).gaps], [passi + 1, []]);
+    await page.keyboard.press("Control+z");
+    await p.until(async (n) => (await import("/edit/tape.js")).length() === n, whole);
+    await click("pauses");
+    await page.keyboard.press("Escape");
+    assert.equal(await k("pausing").count(), 0);
     // un tratto: copia, incolla, togli, tieni
     await drag(5 * S, 15 * S);
     const copied = await does("copy", () => page.keyboard.press("Control+c"));

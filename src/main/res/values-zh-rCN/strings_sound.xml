@@ -54,4 +54,22 @@
     <string name="sound_record_use">停止并使用</string>
     <string name="sound_delete_title">删除这项未完成的工作？</string>
     <string name="sound_delete_text">“%1$s”将从列表中移除。原音频和已保存的文件仍保留在原处。</string>
+    <string name="sound_whole_detail">这里的更改适用于所有片段。淡入淡出在开头和结尾。</string>
+    <string name="sound_mixed">各片段的设置不同：更改的值将对所有片段相同。</string>
+    <string name="sound_level">均衡音量</string>
+    <string name="sound_level_detail">提高较轻的部分，降低较响的部分，不会失真</string>
+    <string name="sound_bass">低音</string>
+    <string name="sound_mid">中音</string>
+    <string name="sound_treble">高音</string>
+    <string name="sound_quiet">静音</string>
+    <string name="sound_quiet_add">添加静音</string>
+    <string name="sound_quiet_detail">插入到播放位置。</string>
+    <string name="sound_pauses">移除停顿</string>
+    <string name="sound_pauses_hint">波形上标出的部分将被移除。词与词之间会保留片刻静音。</string>
+    <string name="sound_pauses_floor">低于此值视为静音</string>
+    <string name="sound_pauses_least">停顿至少</string>
+    <string name="sound_pauses_found">找到停顿：%1$s · 共 %2$s</string>
+    <string name="sound_pauses_none">没有这么长的停顿</string>
+    <string name="sound_pauses_wait">请稍候：仍在读取波形</string>
+    <string name="sound_pauses_done">已移除停顿：%1$s</string>
 </resources>

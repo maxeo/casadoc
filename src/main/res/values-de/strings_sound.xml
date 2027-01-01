@@ -54,4 +54,22 @@
     <string name="sound_record_use">Stoppen und verwenden</string>
     <string name="sound_delete_title">Diese angefangene Arbeit löschen?</string>
     <string name="sound_delete_text">„%1$s“ verschwindet aus der Liste. Das Original und bereits gespeicherte Dateien bleiben, wo sie sind.</string>
+    <string name="sound_whole_detail">Was du hier änderst, gilt für alle Stücke. Die Blenden liegen am Anfang und am Ende.</string>
+    <string name="sound_mixed">Die Stücke sind unterschiedlich eingestellt: Ein geänderter Wert gilt dann für alle.</string>
+    <string name="sound_level">Gleichmäßige Lautstärke</string>
+    <string name="sound_level_detail">Hebt leise Stellen an und senkt laute ab, ohne zu verzerren</string>
+    <string name="sound_bass">Bässe</string>
+    <string name="sound_mid">Mitten</string>
+    <string name="sound_treble">Höhen</string>
+    <string name="sound_quiet">Stille</string>
+    <string name="sound_quiet_add">Stille einfügen</string>
+    <string name="sound_quiet_detail">Sie kommt dorthin, wo die Markierung steht.</string>
+    <string name="sound_pauses">Pausen entfernen</string>
+    <string name="sound_pauses_hint">Die auf der Welle markierten Stellen verschwinden. Zwischen den Wörtern bleibt ein Moment Stille.</string>
+    <string name="sound_pauses_floor">Stille ist unter</string>
+    <string name="sound_pauses_least">Pausen ab</string>
+    <string name="sound_pauses_found">Gefundene Pausen: %1$s · insgesamt %2$s</string>
+    <string name="sound_pauses_none">Keine Pause ist so lang</string>
+    <string name="sound_pauses_wait">Warte: Die Welle wird noch gelesen</string>
+    <string name="sound_pauses_done">Entfernte Pausen: %1$s</string>
 </resources>
