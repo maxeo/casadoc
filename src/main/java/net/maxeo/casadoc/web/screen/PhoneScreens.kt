@@ -62,16 +62,17 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
             private set
 
         // privato (nessun segnale di quelli pubblici): ci mette finestre solo chi l'ha creato, e non copia lo schermo vero
-        private val display: VirtualDisplay = app.getSystemService(DisplayManager::class.java)
+        private fun display(width: Int, height: Int, dpi: Int): VirtualDisplay = app.getSystemService(DisplayManager::class.java)
             .createVirtualDisplay("CasaDoc", width, height, dpi, frames.surface, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY)
-        val id = display.display.displayId
+        private var display = display(width, height, dpi)
+        val id get() = display.display.displayId
 
         var owner = owner(saved)
             private set
         val model = ViewModelProvider(owner)[AppViewModel::class.java]
         private val files = ViewModelProvider(owner)[FilesViewModel::class.java]
         private val apps = ViewModelProvider(owner)[AppsViewModel::class.java]
-        val input = ScreenInput(id, { owner.onBackPressedDispatcher.onBackPressed() }, { window.keyboard(it) }, ::copied)
+        val input = ScreenInput({ id }, { owner.onBackPressedDispatcher.onBackPressed() }, { window.keyboard(it) }, ::copied)
         var window = window()
             private set
         private var ended = false
@@ -97,10 +98,11 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
         }
 
         // come quando Android rifà un'attività: i modelli restano, e le schermate ritrovano quello che avevano salvato
-        private fun again() {
+        private fun again(meanwhile: () -> Unit = {}) {
             val saved = owner.save()
             window.end()
             owner.end()
+            meanwhile()
             owner = owner(saved)
             window = window()
         }
@@ -111,14 +113,21 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
             val new = Triple(width, height, dpi)
             if (new == size) return
             size = new
+            // prima di Android 12 una Presentation non segue il suo schermo, e quelle nuove riavrebbero le misure vecchie, tenute in memoria col suo
+            // numero: si chiuderebbero da sole, una dopo l'altra. Uno schermo nuovo ha un altro numero
+            if (Build.VERSION.SDK_INT < 31) return again {
+                display.release()
+                frames.close()
+                frames = ScreenFrames(width, height)
+                display = display(width, height, dpi)
+                ScreenBar.display = id
+            }
             // prima quelle vecchie: insieme potrebbero non starci
             display.surface = null
             frames.close()
             frames = ScreenFrames(width, height)
             display.surface = frames.surface
             display.resize(width, height, dpi)
-            // prima di Android 12 una Presentation non segue il suo schermo: si chiude da sola, anche un po' dopo, e allora la si rifà
-            if (Build.VERSION.SDK_INT < 31) again()
         }
 
         override fun copied(text: String) = tell("copied", JsonText(text))
@@ -187,6 +196,10 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
                 now.heard = SystemClock.elapsedRealtime()
                 try {
                     now.resize(width, height, dpi)
+                } catch (e: Exception) {
+                    AppLog.warning(TAG, LogEvent.WEB, e)
+                    end(End.AWAY)
+                    throw HttpProblem(503)
                 } catch (e: OutOfMemoryError) {
                     end(End.AWAY)
                     throw HttpProblem(503)

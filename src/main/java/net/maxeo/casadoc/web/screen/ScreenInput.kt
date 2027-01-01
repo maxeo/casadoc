@@ -27,7 +27,7 @@ import kotlin.coroutines.resume
  * Tocchi, tasti e testo del browser dentro le finestre dell'app che stanno sullo schermo [display]. Si danno alle finestre da dentro il processo:
  * nessun permesso, e niente può finire in un'altra app o sullo schermo vero. Dal thread principale.
  */
-internal class ScreenInput(private val display: Int, private val back: () -> Unit, /** Quanto copre la tastiera di chi guarda, in punti dal basso. */ private val keyboard: (Int) -> Unit, private val copied: (String) -> Unit) {
+internal class ScreenInput(private val display: () -> Int, private val back: () -> Unit, /** Quanto copre la tastiera di chi guarda, in punti dal basso. */ private val keyboard: (Int) -> Unit, private val copied: (String) -> Unit) {
     private var target: View? = null
     private var down = 0L
     // dal tempo del browser a quello di qui: conta solo la distanza fra un punto e l'altro, da cui nasce la velocità del lancio
@@ -36,7 +36,7 @@ internal class ScreenInput(private val display: Int, private val back: () -> Uni
     private val main = Handler(Looper.getMainLooper())
 
     /** Le finestre su quello schermo, dalla più in basso. */
-    fun windows(): List<View> = WindowInspector.getGlobalWindowViews().filter { it.isAttachedToWindow && it.visibility == View.VISIBLE && it.display?.displayId == display }
+    fun windows(): List<View> = WindowInspector.getGlobalWindowViews().filter { it.isAttachedToWindow && it.visibility == View.VISIBLE && it.display?.displayId == display() }
 
     private val View.flags get() = (layoutParams as? WindowManager.LayoutParams)?.flags ?: 0
     private fun View.at() = IntArray(2).also(::getLocationOnScreen)

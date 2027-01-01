@@ -85,7 +85,7 @@ class ScreenTest {
     private fun until(what: String, seconds: Int = 20, done: () -> Boolean) {
         val end = System.currentTimeMillis() + seconds * 1000
         while (!ask { done() }) {
-            if (System.currentTimeMillis() > end) throw AssertionError("non arriva: $what. Si vede: ${ask { if (screens.shown == null) null else said() }}")
+            if (System.currentTimeMillis() > end) throw AssertionError("non arriva: $what. Si vede: ${ask { if (screens.shown == null) null else "${said()} in ${windows().map { "${it.width}×${it.height}" }}" }}")
             Thread.sleep(50)
         }
     }
@@ -440,6 +440,7 @@ class ScreenTest {
             type("spesa")
             until("il testo") { model.query == "spesa" }
             // il menu del campo non offre quello che c'è nel telefono
+            until("scritto nel campo") { where("spesa") != null }
             tap(ask { where("spesa")!! }, 900)
             Thread.sleep(800)
             val paste = app.getString(android.R.string.paste)
