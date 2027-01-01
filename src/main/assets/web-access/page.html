@@ -7,28 +7,35 @@
 <title>CasaDoc</title>
 <link rel="icon" href="/icon.svg">
 <link rel="stylesheet" href="/page.css">
-<script src="/page.js" defer></script>
+<script src="/page.js" type="module"></script>
 </head>
 <body>
 <noscript>CasaDoc: JavaScript</noscript>
 <main id="door" hidden></main>
 <div id="site" hidden>
-<header>
-<div class="brand"><img src="/icon.svg" alt="" width="32" height="32"><strong>CasaDoc</strong></div>
-<nav id="parts"></nav>
-<form id="find" role="search"><input id="query" type="search" maxlength="200" autocomplete="off"></form>
-<button id="leave" class="plain" type="button"></button>
+<header class="top">
+<div class="brand"><img src="/icon.svg" alt="" width="30" height="30"><span>CasaDoc</span></div>
+<form id="find" role="search"><input id="query" class="txt" type="search" maxlength="200" autocomplete="off"><kbd aria-hidden="true">Ctrl+K</kbd></form>
+<div id="leave"></div>
 </header>
-<div id="bar"><ol id="trail"></ol><div id="tools"></div></div>
-<p id="note" role="status" hidden></p>
-<div id="chosen" hidden></div>
-<ul id="items"></ul>
-<p id="empty" hidden></p>
-</div>
-<section id="queue" hidden></section>
+<div id="lost" role="alert" hidden></div>
+<main id="main">
+<nav id="places" class="scroll"></nav>
+<section id="middle">
+<div id="trail"></div>
+<div id="bar"></div>
+<div id="list" class="scroll"></div>
+<section id="ups" hidden></section>
 <div id="drop" hidden></div>
-<dialog id="view"></dialog>
+</section>
+<aside id="detail" class="scroll"></aside>
+</main>
+<footer id="foot"></footer>
+</div>
+<dialog id="look"></dialog>
 <dialog id="ask"></dialog>
+<div id="menu" role="menu" hidden></div>
+<div id="toast" role="status" hidden></div>
 <input id="files" type="file" multiple hidden>
 <input id="folder" type="file" webkitdirectory hidden>
 <div id="live" role="status" class="unseen"></div>

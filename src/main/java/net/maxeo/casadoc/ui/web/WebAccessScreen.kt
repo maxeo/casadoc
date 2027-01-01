@@ -148,7 +148,6 @@ private fun On(web: WebAccess, s: WebAccess.State, scan: () -> Unit) {
 
 @Composable
 private fun Ways(web: WebAccess, s: WebAccess.State) {
-    var opening by remember { mutableStateOf(false) }
     var writing by remember { mutableStateOf(false) }
     SectionTitle(stringResource(R.string.web_entry), Modifier.padding(start = 4.dp, top = 12.dp))
     Panel(Modifier.fillMaxWidth()) {
@@ -159,12 +158,10 @@ private fun Ways(web: WebAccess, s: WebAccess.State) {
                 SelectionContainer(Modifier.weight(1f)) { Text(s.password.orEmpty(), fontFamily = FontFamily.Monospace) }
                 TextButton({ writing = true }) { Text(stringResource(R.string.web_password_change)) }
             }
-            Way(R.string.web_entry_open, R.string.web_entry_open_note, s.entry == Entry.OPEN) { if (s.entry != Entry.OPEN) opening = true }
+            Way(R.string.web_entry_open, R.string.web_entry_open_note, s.entry == Entry.OPEN) { web.choose(Entry.OPEN) }
             if (s.guests.isNotEmpty()) Text(stringResource(R.string.web_change_clears), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
     }
-    if (opening) ConfirmDialog(stringResource(R.string.web_entry_open), stringResource(R.string.web_open_warning), stringResource(R.string.web_continue_open), danger = true, { opening = false },
-        stringResource(R.string.web_set_password) to { web.choose(Entry.PASSWORD) }) { web.choose(Entry.OPEN) }
     if (writing) PasswordDialog(web) { writing = false }
 }
 

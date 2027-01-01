@@ -2,9 +2,12 @@ package net.maxeo.casadoc.web
 
 import net.maxeo.casadoc.backup.Backups
 import net.maxeo.casadoc.files.Progress
+import java.io.EOFException
 import java.io.File
+import java.io.FileOutputStream
 import java.io.FilterInputStream
 import java.io.InputStream
+import java.security.MessageDigest
 import java.text.Normalizer
 import java.util.Locale
 import java.util.concurrent.CancellationException
@@ -20,6 +23,9 @@ class Item(
     /** Un documento CasaDoc, di cui si legge il testo. */
     val document: Boolean = false,
 )
+
+/** Un posto a cui andare con un tocco; [star] è fra i preferiti dell'app, con [total] è una memoria intera, di cui [free] byte sono liberi. */
+class Spot(val at: String, val name: String, val star: Boolean = false, val total: Long = 0, val free: Long = 0)
 
 /** Una cartella aperta: [trail] sono quelle da attraversare, dalla cima fino a lei. Con [more] non è tutto. */
 class Opened(val trail: List<Pair<String, String>>, val items: List<Item>, val more: Boolean = false)
@@ -101,8 +107,26 @@ private val IGNORED = Regex("[\\p{Cc}\\p{Cf}\\u034F\\u115F\\u1160\\u17B4\\u17B5\
 /** Il nome di una copia di sicurezza, anche travestito o con altro in fondo. */
 internal fun namedBackup(name: String) = Backups.EXTENSION in folded(name)
 
-/** Com'è andata un'operazione su più cose: quante fatte, e perché la prima che non è riuscita no. */
-class Done(val done: Int, val problem: String? = null)
+/** Disfa quello che si è fatto: anche lui passa da tutti i controlli. */
+internal typealias Undo = (Progress, Passage) -> Done
+
+/** Com'è andata un'operazione su più cose: quante fatte, perché la prima che non è riuscita no, e come si annulla. */
+class Done(val done: Int, val problem: String? = null, internal val undo: Undo? = null)
+
+/** Un file arrivato: il nome che ha preso e dove sta; [undo] è null se c'era già tale e quale. */
+class Landed internal constructor(val at: String, val name: String, internal val undo: Undo?)
+
+/** Un documento CasaDoc aperto: il testo e, con un [Item.at] per ognuno, le registrazioni e gli allegati. */
+class Note(val title: String, val text: String, val canEdit: Boolean, val items: List<Item>)
+
+/** Una voce del cestino; [from] è la cartella da cui viene, come si legge. */
+class Binned(val at: String, val name: String, val folder: Boolean, val size: Long, val deleted: Long, val from: String)
+
+/** Il cestino; con [locked] ci sono anche voci protette dal blocco, che si vedono solo dal telefono. */
+class Bin(val items: List<Binned>, val locked: Boolean = false)
+
+/** L'impronta che dice se un file è ancora quello che si è letto. */
+internal fun digest(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
 /**
  * Una delle due parti che si vedono dal browser. Quello che riceve viene dalla rete: ogni [Item.at] si ricontrolla da capo, e quello che non
@@ -114,6 +138,9 @@ interface Shelf {
 
     fun open(at: String): Opened
 
+    /** Le memorie e le cartelle da tenere a portata di mano. */
+    fun spots(): List<Spot> = emptyList()
+
     /** Per nome, in tutta la parte. */
     fun search(query: String, progress: Progress): Opened
 
@@ -123,14 +150,14 @@ interface Shelf {
     /** I posti che dicono di chi è [at], come [Served.origins]. */
     fun origins(at: String): List<File>
 
-    /** Il testo di un documento CasaDoc, o null se [at] è un file. */
-    fun text(at: String): String?
+    /** Un documento CasaDoc, o null se [at] è un file. */
+    fun note(at: String): Note?
 
     fun pack(ats: List<String>): Pack
 
     /** Una cartella nuova; con [free] prende un nome libero, se no un nome già preso è un errore. Dà dove sta. */
     fun folder(at: String, name: String, free: Boolean): String
-    fun rename(at: String, name: String)
+    fun rename(at: String, name: String): Done
 
     /** Sposta o copia; un nome già preso prende un numero, non si sovrascrive e non si unisce niente. */
     fun transfer(ats: List<String>, to: String, move: Boolean, progress: Progress, passage: Passage): Done
@@ -138,11 +165,47 @@ interface Shelf {
     /** Nel Cestino, mai per sempre. */
     fun trash(ats: List<String>, progress: Progress): Done
 
+    fun bin(): Bin
+
+    /** Rimette dov'erano delle voci del Cestino. */
+    fun restore(ats: List<String>, progress: Progress): Done
+
     /** Lancia se in [at] non ci stanno [size] byte. */
     fun room(at: String, size: Long)
 
-    /** Un file nuovo da [input], che ne ha [size]; dà il nome che ha preso. Se si interrompe non resta niente. */
-    fun receive(at: String, name: String, size: Long, modified: Long?, input: InputStream): String
+    /** Quello che in [at] ha già il nome che prenderebbe un file, o una cartella, [name]; null se è libero. */
+    fun child(at: String, name: String, folder: Boolean): Item?
+
+    /** Un file nascosto da riempire con calma, che diventerà [name] in [at]: poi [land], o [drop]. */
+    fun part(at: String, name: String, size: Long): File
+
+    /** [part] è intero: prende il suo nome, o uno libero. Con [replace] il file che lo aveva va nel Cestino. */
+    fun land(at: String, name: String, part: File, modified: Long?, replace: Boolean): Landed
+    fun drop(part: File)
+
+    /** Un file nuovo da [input], che ne ha [size]. Se si interrompe non resta niente; [sure] può ancora fermare tutto prima che abbia un nome. */
+    fun receive(at: String, name: String, size: Long, modified: Long?, input: InputStream, sure: () -> Unit = {}): Landed {
+        val part = part(at, name, size)
+        try {
+            FileOutputStream(part).use { out ->
+                if (input.copyTo(out, 256 * 1024) != size) throw EOFException()
+                out.fd.sync()
+            }
+            sure()
+            return land(at, name, part, modified, false)
+        } finally {
+            drop(part)
+        }
+    }
+
+    /** I byte di un file, o del testo di un documento, da modificare. */
+    fun read(at: String, limit: Int): ByteArray
+
+    /** Mette [bytes] al posto di quelli di impronta [expected]; falso, senza toccare niente, se intanto sono cambiati. */
+    fun write(at: String, bytes: ByteArray, expected: String): Boolean
+
+    /** Un altro come [at], accanto a lui e col nome suo o uno libero, con dentro [bytes]. */
+    fun beside(at: String, bytes: ByteArray): Landed
 
     companion object {
         /** Quanti risultati si mandano al massimo. */

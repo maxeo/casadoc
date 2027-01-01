@@ -260,7 +260,7 @@ private fun pageColors(): String {
  * Le frasi della pagina nella lingua dell'app; [label] è il nome del campo per TalkBack. Le chiavi di «phrases» sono quelle di CodeMirror
  * (`$` è il suo segnaposto) e, in italiano, quelle di web/src/casadoc-editor.ts.
  */
-private fun pageWords(label: String): String = JSONObject().put("lang", Texts.current.locale.toLanguageTag()).put("label", label).put("empty", tr(R.string.edit_write_here)).put("phrases", JSONObject(PHRASES.mapValues { tr(it.value) })).toString()
+internal fun pageWords(label: String): String = JSONObject().put("lang", Texts.current.locale.toLanguageTag()).put("label", label).put("empty", tr(R.string.edit_write_here)).put("phrases", JSONObject(PHRASES.mapValues { tr(it.value) })).toString()
 
 private val PHRASES = mapOf(
     "Find" to R.string.edit_find, "Replace" to R.string.edit_replace_with, "next" to R.string.edit_find_next, "previous" to R.string.edit_find_previous,
