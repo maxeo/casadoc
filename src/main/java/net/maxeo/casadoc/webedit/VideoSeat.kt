@@ -206,6 +206,8 @@ class VideoSeat(
         if (project.clips.isEmpty()) throw FileProblem(UiText(R.string.studio_export_failed))
         if (project.media.any { !it.isFile }) throw FileProblem(UiText(R.string.studio_missing_export))
         if (format !in offered(project)) throw HttpProblem(400)
+        // il file prende il nome del montaggio
+        if (unseen(project.name.ifBlank { "Video" })) throw FileProblem(UiText(R.string.web_name_reserved, project.name.take(60)))
         val made = now {
             app.files.alongside(UiText(if (format.group == SaveGroup.VIDEO) R.string.studio_exporting else R.string.saveas_saving), { _, _ -> }) { shown ->
                 withContext(Dispatchers.IO) {

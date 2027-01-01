@@ -53,7 +53,6 @@ import net.maxeo.casadoc.retouch.RetouchPhoto
 import net.maxeo.casadoc.ui.files.PhoneStorage
 import net.maxeo.casadoc.web.Guest
 import net.maxeo.casadoc.web.HttpProblem
-import net.maxeo.casadoc.web.namedBackup
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.IntBuffer
@@ -230,7 +229,7 @@ class PhotoSeat(
         val name = how["name"]?.let { n -> n.text?.trim()?.takeIf { it.isNotEmpty() && it.length <= 200 } ?: throw HttpProblem(400) }
         // il nome diventa quello di un file: le stesse regole di quando se ne rinomina uno
         name?.let { FileNames.problem(it)?.let { why -> throw FileProblem(why) } }
-        if (name?.startsWith('.') == true || name != null && namedBackup(name)) throw FileProblem(UiText(R.string.web_name_reserved, name.take(60)))
+        if (name != null && unseen(name)) throw FileProblem(UiText(R.string.web_name_reserved, name.take(60)))
         val (project, info) = runBlocking {
             withContext(Dispatchers.Main) {
                 if (writing) throw FileProblem(UiText(R.string.files_busy))
