@@ -53,7 +53,6 @@ import net.maxeo.casadoc.retouch.RetouchPhoto
 import net.maxeo.casadoc.ui.files.PhoneStorage
 import net.maxeo.casadoc.web.Guest
 import net.maxeo.casadoc.web.HttpProblem
-import net.maxeo.casadoc.web.namedBackup
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.IntBuffer
@@ -68,10 +67,7 @@ internal fun PhotoPlace.key(): String? = if (path != null) "file:$path" else ite
 /** Un'immagine a livelli aperta in un browser. */
 class PhotoSeat(
     private val app: CasadocApp, id: String, guest: Guest, clock: () -> Long, private val lens: PhotoLens,
-    /** Il file che il browser chiama così; bloccante, e lancia se non c'è o non si può. */
-    private val fileAt: (String) -> File,
-    /** Come il browser chiama quel posto; bloccante, null se da lì non si raggiunge. */
-    private val atOf: (PhotoPlace) -> String?,
+    private val reach: Reach,
     make: (PhotoHost) -> PhotoWork,
 ) : Seat(id, guest, app.scope, clock), PhotoHost, PhotoWatcher {
     private val desk = app.photoDesk
@@ -80,6 +76,9 @@ class PhotoSeat(
         it.watch(this)
     }
     override val keys get() = work.keys()
+    private val places get() = listOfNotNull(work.info.origin.takeIf { !it.nowhere }, work.info.target)
+    override val using get() = places.mapNotNull(desk::fileOf) + work.info.added.map { it.file }
+    override fun lost() = places.any { p -> desk.fileOf(p)?.let(reach::stays) != true } || work.info.added.any { !reach.stays(it.file) }
 
     // ---------------------------------------------------------------- quello che si vede
 
@@ -131,7 +130,7 @@ class PhotoSeat(
         return {
             mapOf("kind" to JsonText("photo"), "draft" to JsonText(work.id), "title" to JsonText(info.title), "undo" to JsonBool(undo), "redo" to JsonBool(redo), "changed" to JsonBool(info.changed),
                 "format" to info.format?.let { JsonText(it.name) }, "over" to JsonBool(info.format != null && info.target != null), "lost" to JsonArray(info.lost.map { JsonText(it.name) }).takeIf { info.lost.isNotEmpty() },
-                "at" to (info.target ?: info.origin).let(atOf)?.let(::JsonText), "cutout" to JsonBool(cutout),
+                "at" to (info.target ?: info.origin).let(reach::at)?.let(::JsonText), "cutout" to JsonBool(cutout),
                 "selected" to selected?.let(::JsonText), "project" to ProjectJson.write(project))
         }
     }
@@ -216,7 +215,10 @@ class PhotoSeat(
 
     override fun keep(w: PhotoWork) = desk.keep(w)
     override suspend fun <T> waiting(label: UiText, block: () -> T): T = withContext(Dispatchers.IO) { block() }
-    override fun <T> reading(name: String, use: (File, String) -> T): T = fileAt(name).let { use(it, it.nameWithoutExtension) }
+    override fun <T> reading(name: String, use: (File, String) -> T): T = reach.file(name).let {
+        desk.taking(work, it)
+        use(it, it.nameWithoutExtension)
+    }
     override fun bring(w: PhotoWork, file: File): PixelRef = PhotoFiles.bring(app, RetouchPhoto.open(app, file), w.store, w.project.wide, Progress())
     override fun cut(w: PhotoWork, p: PhotoProject, layer: String, tap: CutTap, near: Boolean) = app.cutouts.cut(w, p, layer, tap, near)
 
@@ -230,7 +232,7 @@ class PhotoSeat(
         val name = how["name"]?.let { n -> n.text?.trim()?.takeIf { it.isNotEmpty() && it.length <= 200 } ?: throw HttpProblem(400) }
         // il nome diventa quello di un file: le stesse regole di quando se ne rinomina uno
         name?.let { FileNames.problem(it)?.let { why -> throw FileProblem(why) } }
-        if (name?.startsWith('.') == true || name != null && namedBackup(name)) throw FileProblem(UiText(R.string.web_name_reserved, name.take(60)))
+        if (name != null && unseen(name)) throw FileProblem(UiText(R.string.web_name_reserved, name.take(60)))
         val (project, info) = runBlocking {
             withContext(Dispatchers.Main) {
                 if (writing) throw FileProblem(UiText(R.string.files_busy))
@@ -256,7 +258,7 @@ class PhotoSeat(
                     app.changed()
                 }
             }
-            return Saved(desk.fileOf(place)?.name.orEmpty(), atOf(place))
+            return Saved(desk.fileOf(place)?.name.orEmpty(), reach.at(place))
         } finally {
             writing = false
         }
@@ -282,15 +284,14 @@ class PhotoSeat(
     }
 
     override suspend fun close(keep: Boolean) {
-        val lost = gone != null
         // finché si sta scrivendo un file i punti servono
         while (writing) delay(100)
         if (passed || !work.open) return
-        if (!lost) work.settle()
+        if (!dropped) work.settle()
         rest()
         finish(UiText(R.string.edit_closed))
         // senza niente di cambiato non c'è niente da riprendere
-        desk.leave(work, keep && !lost && work.info.changed)
+        desk.leave(work, keep && !dropped && work.info.changed)
         desk.flush()
     }
 

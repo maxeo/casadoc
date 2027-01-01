@@ -123,7 +123,7 @@ class EditSiteTest {
         override suspend fun claim(guest: Guest, what: JsonObject, shelf: (String) -> Shelf) = what["at"].text!!.let { at -> editors.claim(setOf("file:${shelf(at).serve(at).source.path}"), guest.name) } != Editors.Claim.Refused
         override suspend fun close(seat: Seat, keep: Boolean) { seat.close(keep); seats -= seat.id; editors.leave(seat) }
         override fun seat(id: String) = seats[id]
-        override fun unfinished() = JsonObject("photos" to JsonArray(emptyList()))
+        override fun unfinished(shelf: (String) -> Shelf) = JsonObject("photos" to JsonArray(emptyList()))
         override fun forget(files: Collection<File>) = seats.values.filter { s -> s.origins.any { it in files } }.forEach { it.forget() }
     }
 

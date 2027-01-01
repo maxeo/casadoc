@@ -12,8 +12,13 @@ import androidx.test.platform.app.InstrumentationRegistry
 import net.maxeo.casadoc.studio.DuckCurves
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.video.Clip
+import net.maxeo.casadoc.video.HiddenZone
+import net.maxeo.casadoc.video.PairPoint
 import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.VideoProject
+import net.maxeo.casadoc.video.ZoneKey
+import net.maxeo.casadoc.video.ZoneKind
+import net.maxeo.casadoc.video.ZoneShape
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -142,6 +147,14 @@ class MontageFilmTest {
         assertEquals(11 * s / 5, part.from)
         near("lampi dal mezzo", listOf(3 * s), flashes(rest, part.offset), 40_000)
         near("bip dal mezzo", listOf(3 * s), heard(rest, part.offset), 25_000)
+    }
+
+    /** Le zone nascoste ci sono anche mentre va: il bianco coperto per intero non si vede mai. */
+    @Test fun hiddenZonesStayHidden() {
+        val zone = HiddenZone("z", 0, 3 * s / 2, ZoneKind.COVER, ZoneShape.RECTANGLE, listOf(PairPoint(1f, 1f)), listOf(ZoneKey(0, .5f, .5f)))
+        val p = project().let { p -> p.copy(clips = p.clips.map { if (it.id == "b") it.copy(zones = listOf(zone)) else it }) }
+        val f = film(p, 0)
+        near("lampi coperti", emptyList(), flashes(written("coperto.mp4", f), f.offset), 0)
     }
 
     /** Senza un file si vede il resto, e dove mancava è nero. */
