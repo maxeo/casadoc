@@ -573,12 +573,18 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     /** I documenti che stanno in quelle cartelle e nelle loro sottocartelle. */
     fun documentsIn(chosen: Set<String>): Set<String> = documents.orEmpty().filter { d -> folders.way(d.folder).any { it.id in chosen } }.map { it.id }.toSet()
 
+    /** Da un browser il casadoc in cui il telefono sta registrando non si sposta e non se ne fanno copie: lo dice, e dà vero. */
+    internal fun taping(documents: Collection<String>, chosen: Collection<String> = emptyList()): Boolean {
+        val id = app.recordings.state.value?.document.takeIf { viewer != null } ?: return false
+        return (id in documents || id in documentsIn(chosen.toSet())).also { if (it) say(UiText(R.string.library_stop_recording_first)) }
+    }
+
     fun moveTo(target: String?, documents: List<String>, moved: List<String> = emptyList()) =
-        task(UiText(R.string.library_moved_to, (folders[target]?.name ?: tr(R.string.common_documents)).take(55))) { withContext(Dispatchers.IO) { library.moveTo(target, documents, moved) } }
+        if (taping(documents, moved)) null else task(UiText(R.string.library_moved_to, (folders[target]?.name ?: tr(R.string.common_documents)).take(55))) { withContext(Dispatchers.IO) { library.moveTo(target, documents, moved) } }
 
     /** Lo stesso, in una cartella che nasce ora in [parent]. */
     fun moveToNew(name: String, parent: String?, documents: List<String>, moved: List<String>) =
-        task(UiText(R.string.library_moved_to, name.take(55))) { withContext(Dispatchers.IO) { library.moveTo(library.createFolder(name, parent), documents, moved) } }
+        if (taping(documents, moved)) null else task(UiText(R.string.library_moved_to, name.take(55))) { withContext(Dispatchers.IO) { library.moveTo(library.createFolder(name, parent), documents, moved) } }
 
     /** Una nota nuova: si scrive subito, e il titolo, se si vuole, dal foglio. Chi esce senza scrivere niente non la trova. */
     private fun createNote(title: String) = task {
@@ -1348,7 +1354,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     fun saveTo(target: SavePlace?) {
         val (document, option, v) = saved.get<ArrayList<String>>(SAVE) ?: return
         saved[SAVE] = null
-        if (target == null) return
+        if (target == null || taping(listOf(document))) return
         task {
             val o = withContext(Dispatchers.IO) { ShareOptions.find(library, document, DialogueVersion.valueOf(v), option) }
                 ?: throw CasadocException(UiText(R.string.library_file_to_save_gone))

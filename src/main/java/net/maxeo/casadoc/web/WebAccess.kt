@@ -230,7 +230,7 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
 
     private fun serve(place: LocalAddress, port: Int): Running {
         val host = "${place.address.hostAddress}:$port"
-        val shelves = listOf(DocumentShelf(app.library, ::held, ::documentsChanged) { app.lock.on && app.lock.isLocked(it) }, phone())
+        val shelves = listOf(DocumentShelf(app.library, ::held, ::documentsChanged, { app.lock.on && app.lock.isLocked(it) }) { app.recordings.state.value?.document == it }, phone())
         val site = WebSite({ host }, access, shelves, { entry }, scans, { name -> app.assets.open("web-access/$name").use { it.readBytes() } },
             ::webTexts, ::code, ::picture, SystemClock::elapsedRealtime, uploads, Frames({ asset("viewer/$it") }, { asset("editor/$it") }, { asset("web-access/frame/$it")!! }), { pageWords(tr(R.string.common_text)) }, ::leaves,
             screens, EditSite(app.browserEditing, shelves, SystemClock::elapsedRealtime))

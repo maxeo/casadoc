@@ -30,7 +30,7 @@ class ScreenSourcesTest {
     }
 
     @Test fun thePassIsMadeOnlyByTheWindowsOfThePhone() {
-        assertEquals(listOf("MainActivity.kt", "ui/Reserved.kt", "widget/WidgetActivity.kt"), using("""(?<![\w.])Reserved\("""))
+        assertEquals(listOf("MainActivity.kt", "widget/WidgetActivity.kt", "widget/WidgetReceiver.kt"), using("""(?<![\w.])Reserved\("""))
         assertEquals(listOf("MainActivity.kt"), using("""LocalReserved provides"""))
         // né un'attività finta, da cui farlo nascere
         assertEquals(emptyList<String>(), sources.filterKeys { it.startsWith("web/") }.filterValues { "LocalActivity provides" in it || Regex(""":\s*(Component)?Activity\(""").containsMatchIn(it) }.keys.toList())
@@ -45,7 +45,11 @@ class ScreenSourcesTest {
             assertTrue(file, Regex("""class ${file.substringAfterLast('/').removeSuffix(".kt")}\([^{]*\breserved: Reserved\b""").containsMatchIn(sources.getValue(file)))
         // il servizio lo accende solo Recordings
         assertEquals(listOf("audio/RecordingService.kt", "audio/Recordings.kt"), using("""RecordingService::class"""))
-        assertTrue(Regex("""fun start\([^{]*\breserved: Reserved\b""").containsMatchIn(sources.getValue("audio/Recordings.kt")))
+        // e ogni comando lo chiede, non solo il primo: riprendere una registrazione in pausa riaccende il microfono
+        val recordings = sources.getValue("audio/Recordings.kt").substringBefore("// ---------------------------------------------------------------- dal servizio")
+        val commands = Regex("""\n    (?:suspend )?fun (\w+)\(([^{=]*)""").findAll(recordings).associate { it.groupValues[1] to it.groupValues[2] }
+        assertEquals(setOf("start", "togglePause", "stop", "named"), commands.keys)
+        for ((name, asked) in commands) assertTrue(name, "reserved: Reserved" in asked)
     }
 
     /** Ogni chiave della cassaforte nasce in OpenVault, che prima chiede se lo schermo è acceso. */

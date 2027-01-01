@@ -26,9 +26,9 @@ class RecordingDeviceTest {
         val activity = instrumentation.startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val before = app.library.list().map { it.id }.toSet()
         record(activity, "First")
-        val stall = stall { app.recordings.stop() }
+        val stall = stall { app.recordings.stop(Reserved(activity)) }
         record(activity, "Second")
-        app.recordings.stop()
+        app.recordings.stop(Reserved(activity))
         wait("two recordings") { app.library.list().count { it.id !in before } == 2 }
         val seconds = app.library.list().filter { it.id !in before }.map { OggFile.repair(app.library.file(it.id)!!)!! }
         assertTrue("$seconds", seconds.all { it in 1.5..8.0 })

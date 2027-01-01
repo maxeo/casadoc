@@ -35,6 +35,8 @@ class DocumentShelf(
     private val changed: () -> Unit,
     /** Se una voce del Cestino è protetta dal blocco: si vede solo dal telefono, che prima chiede di sbloccare. */
     private val locked: (String) -> Boolean = { false },
+    /** Se sul telefono si sta registrando in quel casadoc: finché non si ferma non se ne fanno copie. */
+    private val recording: (String) -> Boolean = { false },
 ) : Shelf {
     override val top get() = TOP
 
@@ -75,6 +77,7 @@ class DocumentShelf(
     private fun served(d: DocumentSummary): Served = served(d.id, d.file?.name ?: Library.realName(d.title + CasadocFormat.EXTENSION), d.size, d.changed, d.file, d.kind)
 
     private fun served(id: String, name: String, size: Long, modified: Long, file: File?, kind: String): Served = when {
+        file == null && recording(id) -> throw CasadocException(UiText(R.string.library_stop_recording_first))
         file != null -> Served(name, file.length(), modified, file, homes(id))
         kind.isEmpty() -> throw CasadocException(UiText(R.string.library_bundle_damaged))
         else -> Served(name, size, modified, library.fileIn(id, CasadocFormat.MANIFEST).parentFile!!, homes(id)) { library.writeCasadoc(id, it, null, name) }
