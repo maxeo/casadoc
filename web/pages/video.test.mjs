@@ -804,14 +804,14 @@ const tests = {
   },
 
   async "mosso un cursore da tastiera, lo Spazio fa partire il video"() {
-    const p = await open();
+    const p = await open({ film: true });
     await p.ready();
     await p.choose("uno");
     const range = p.page.locator("#editor input[type=range]:visible").first();
     await range.focus();
     await p.page.keyboard.press("ArrowRight");
     await p.page.keyboard.press("Space");
-    await p.until(async () => (await import("/edit/bench.js")).bench.view.mode !== "still");
+    await p.until(async () => (await import("/edit/bench.js")).bench.view.mode === "playing");
     await p.end();
   },
 
