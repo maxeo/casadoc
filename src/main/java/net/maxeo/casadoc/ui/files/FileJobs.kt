@@ -35,17 +35,22 @@ import net.maxeo.casadoc.l10n.trCount
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.ui.Notice
+import net.maxeo.casadoc.ui.Viewer
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.IOException
 import java.util.concurrent.CancellationException
 
-/** L'operazione in corso; [total] è 0 finché non si sa quanto manca. Con [secret] parla di documenti protetti: a blocco chiuso non si dice di chi. */
-data class FileJob(val label: UiText, val name: String = "", val done: Long = 0, val total: Long = 0, val secret: Boolean = false) {
+/**
+ * L'operazione in corso; [total] è 0 finché non si sa quanto manca. Con [secret] parla di documenti protetti: a blocco chiuso non si dice di chi.
+ * Con [elsewhere] l'ha avviata un'altra finestra ([WindowJobs]): si vede che c'è, e non si può fermare.
+ */
+data class FileJob(val label: UiText, val name: String = "", val done: Long = 0, val total: Long = 0, val secret: Boolean = false, val elsewhere: Boolean = false,
+                   /** Da quale finestra è partita: null è il telefono. */ internal val by: Viewer? = null) {
     val fraction: Float? get() = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else null
 }
 
 /** Un nome già presente, che aspetta una risposta. */
-class Question(val conflict: Conflict, val many: Boolean) {
+class Question(val conflict: Conflict, val many: Boolean, internal val by: Viewer?) {
     internal val answer = CompletableDeferred<Answer?>()
 
     fun reply(a: Answer?) {
@@ -53,7 +58,10 @@ class Question(val conflict: Conflict, val many: Boolean) {
     }
 }
 
-/** Le operazioni lunghe sui file, una alla volta: vivono con l'app, non con la schermata, e [FileService] le tiene in primo piano. */
+/**
+ * Le operazioni lunghe sui file, una alla volta: vivono con l'app, non con la schermata, e [FileService] le tiene in primo piano. Le schermate e i
+ * loro modelli passano da [WindowJobs], che sa di chi sono.
+ */
 class FileJobs(private val app: CasadocApp) {
     val state = MutableStateFlow<FileJob?>(null)
     val question = MutableStateFlow<Question?>(null)
@@ -64,18 +72,18 @@ class FileJobs(private val app: CasadocApp) {
     private val _messages = Channel<Notice>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
 
-    /** Gli stessi per chi guarda da un browser. Di quello che è protetto non sa mai di chi si parla. */
-    val away = MutableSharedFlow<Notice>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    /** Quelli di chi guarda da un browser, ognuno col suo. Di quello che è protetto non sa mai di chi si parla. */
+    internal val away = MutableSharedFlow<Pair<Viewer, Notice>>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private var progress: Progress? = null
 
     fun say(message: UiText) = say(Notice(message))
 
-    fun say(notice: Notice) = say(notice, notice)
+    fun say(notice: Notice, by: Viewer? = null) = say(notice, notice, by)
 
-    // [bare] è quello che si dice a blocco chiuso
-    private fun say(notice: Notice, bare: Notice) {
-        _messages.trySend(if (app.lock.engaged) bare else notice)
-        away.tryEmit(if (app.lock.on) bare else notice)
+    // [bare] è quello che si dice a blocco chiuso. Lo legge solo la finestra che l'ha chiesto: ci può essere un «Annulla»
+    private fun say(notice: Notice, bare: Notice, by: Viewer?) {
+        if (by == null) _messages.trySend(if (app.lock.engaged) bare else notice)
+        else away.tryEmit(by to if (app.lock.on) bare else notice)
     }
 
     fun changed() {
@@ -88,18 +96,18 @@ class FileJobs(private val app: CasadocApp) {
     }
 
     /** Fa [block] su un altro thread; quello che dà è l'avviso finale. Dice di no se ce n'è già una in corso. */
-    fun start(label: UiText, secret: Boolean = false, block: (Progress) -> Notice?) {
-        if (state.value != null) return say(UiText(R.string.files_busy))
+    fun start(label: UiText, secret: Boolean = false, by: Viewer? = null, block: (Progress) -> Notice?) {
+        if (state.value != null) return say(Notice(UiText(R.string.files_busy)), by)
         var shown = 0L
         val own = Progress { done, total, name ->
             val now = System.nanoTime()
             if (now - shown > 100_000_000) {
                 shown = now
-                state.value = FileJob(label, name, done, total, secret)
+                state.value = FileJob(label, name, done, total, secret, by = by)
             }
         }
         progress = own
-        state.value = FileJob(label, secret = secret)
+        state.value = FileJob(label, secret = secret, by = by)
         app.scope.launch {
             // un'operazione che finisce subito non merita una notifica
             val service = launch {
@@ -107,9 +115,9 @@ class FileJobs(private val app: CasadocApp) {
                 FileService.start(app)
             }
             try {
-                withContext(Dispatchers.IO) { block(own) }?.let { say(it, if (secret) Notice(UiText(R.string.common_done)) else it) }
+                withContext(Dispatchers.IO) { block(own) }?.let { say(it, if (secret) Notice(UiText(R.string.common_done)) else it, by) }
             } catch (e: CancellationException) {
-                say(UiText(R.string.common_cancelled))
+                say(Notice(UiText(R.string.common_cancelled)), by)
             } catch (e: Exception) {
                 when (e) {
                     is BackupException -> AppLog.error("CasadocBackup", LogEvent.BACKUP, e)
@@ -117,7 +125,7 @@ class FileJobs(private val app: CasadocApp) {
                     is IOException -> AppLog.error("CasadocFiles", LogEvent.FILE_IO, e)
                 }
                 val why = Notice(explain(e))
-                say(why, if (secret) Notice(UiText(R.string.files_failed)) else why)
+                say(why, if (secret) Notice(UiText(R.string.files_failed)) else why, by)
             } finally {
                 service.cancel()
                 question.value = null
@@ -132,7 +140,7 @@ class FileJobs(private val app: CasadocApp) {
      * Fa [block], che mostra da sé com'è andata, e intanto lo tiene vivo come le operazioni di qui: servizio, notifica e «Annulla».
      * Se ce n'è già una in corso l'app la tiene viva lei. Dal thread principale; [show] arriva da quello del lavoro.
      */
-    suspend fun <T> alongside(label: UiText, show: (done: Long, total: Long) -> Unit, block: suspend (Progress) -> T): T = coroutineScope {
+    suspend fun <T> alongside(label: UiText, show: (done: Long, total: Long) -> Unit, by: Viewer? = null, block: suspend (Progress) -> T): T = coroutineScope {
         val free = state.value == null
         var shown = 0L
         val own = Progress { done, total, _ ->
@@ -140,12 +148,12 @@ class FileJobs(private val app: CasadocApp) {
             val now = System.nanoTime()
             if (free && now - shown > 100_000_000) {
                 shown = now
-                state.value = FileJob(label, "", done, total, secret = true)
+                state.value = FileJob(label, "", done, total, secret = true, by = by)
             }
         }
         if (!free) return@coroutineScope block(own)
         progress = own
-        state.value = FileJob(label, secret = true)
+        state.value = FileJob(label, secret = true, by = by)
         val service = launch {
             delay(700)
             FileService.start(app)
@@ -161,7 +169,7 @@ class FileJobs(private val app: CasadocApp) {
 
     /** Chiede che cosa fare, dal thread dell'operazione, che intanto aspetta. */
     fun ask(conflict: Conflict, many: Boolean): Answer? {
-        val q = Question(conflict, many)
+        val q = Question(conflict, many, state.value?.by)
         question.value = q
         return runBlocking { q.answer.await() }.also { question.value = null }
     }

@@ -736,8 +736,8 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost, Holder {
         if (saving) return
         s.settle()
         val project = s.project
-        if (app.files.state.value == null) saving = true
-        app.files.start(UiText(R.string.retouch_saving_photo)) { progress ->
+        if (!model.jobs.busy) saving = true
+        model.jobs.start(UiText(R.string.retouch_saving_photo)) { progress ->
             try {
                 desk.write(s.work, project, choice, progress) { temp ->
                     val (place, message) = put(temp, choice, progress)

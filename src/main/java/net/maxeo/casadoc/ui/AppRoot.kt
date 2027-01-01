@@ -128,7 +128,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, res
     LaunchedEffect(owner) {
         // solo quando si vede: mentre si sceglie un posto gli avvisi li mostra il selettore
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            merge(model.messages, if (reserved != null) files.jobs.messages else files.jobs.away, model.vaultItems.transfers.notices).collectLatest { n ->
+            merge(model.messages, files.jobs.messages, model.vaultItems.transfers.notices).collectLatest { n ->
                 // coprirebbe il pulsante per andare avanti; com'è andata con gli esempi lo dice già la pagina
                 if (model.intro != null) return@collectLatest
                 if (n.videoExport && n.file != null) {

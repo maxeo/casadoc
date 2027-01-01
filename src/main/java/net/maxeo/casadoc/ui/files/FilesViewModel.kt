@@ -69,7 +69,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class FilesViewModel @JvmOverloads constructor(application: Application, private val saved: SavedStateHandle, val choice: Choosing? = null, private val viewer: Viewer? = null) : AndroidViewModel(application) {
     private val app = application as CasadocApp
-    val jobs = app.files
+    val jobs = WindowJobs(app.files, viewer, viewModelScope)
     val lock = WindowLock(app.lock, viewer)
     private val storage = PhoneStorage(application)
 
@@ -227,7 +227,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
             withContext(Dispatchers.IO) {
                 volumes = if (granted) storage.volumes() else emptyList()
                 if (choice == null) for (v in volumes) {
-                    if (jobs.state.value == null && getApplication<CasadocApp>().webOrNull?.busy != true) FileOperations.clean(v.root)
+                    if (!jobs.busy && getApplication<CasadocApp>().webOrNull?.busy != true) FileOperations.clean(v.root)
                     Trash(v.root).tidy(getApplication<CasadocApp>().settings.keepTrash)
                 }
             }
@@ -892,7 +892,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     private fun transfer(c: Clipboard, to: Place): Boolean {
         val folder = (to as? Place.Folder)?.file
         val move = c.mode == PasteMode.MOVE
-        val refused = if (jobs.state.value != null) R.string.files_busy
+        val refused = if (jobs.busy) R.string.files_busy
         else if (move && c.from == null && folder != null && c.files.all { it.parentFile == folder }) R.string.files_already_here else null
         if (refused != null) {
             jobs.say(UiText(refused))
@@ -999,7 +999,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     // pochi si fanno in un attimo, con tanti si vede a che punto si è e si può annullare
     private fun several(count: Int, label: UiText, secret: Boolean = false, block: (Progress) -> UiText?) {
         if (count <= FEW) return quick { block(Progress()) }
-        if (jobs.state.value == null) selected = emptySet()
+        if (!jobs.busy) selected = emptySet()
         jobs.start(label, secret) { progress -> block(progress)?.let(::Notice) }
     }
 

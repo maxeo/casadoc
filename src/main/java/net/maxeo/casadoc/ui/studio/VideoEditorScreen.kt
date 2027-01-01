@@ -451,10 +451,10 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
                 }
             }
             // l'esportazione in corso, da seguire e fermare senza uscire
-            val job by model.app.files.state.collectAsState()
+            val job by model.jobs.state.collectAsState()
             // gli avvisi stanno sopra la barra, non sui suoi pulsanti
             if (!watching) Column(Modifier.onSizeChanged { raised.value = with(density) { it.height.toDp() } }) {
-                job?.let { JobCard(it, model.app.files::cancel, Modifier) }
+                job?.let { JobCard(it, model.jobs::cancel, Modifier) }
                 val reviewed = voice.reviewed
                 if (voice.open) VoiceBar(voice, ::record)
                 else if (reviewed != null) VoiceReviewBar(voice, reviewed, preview.playing, { replay(reviewed) }) {

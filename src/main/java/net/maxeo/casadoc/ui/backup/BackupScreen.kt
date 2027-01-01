@@ -74,7 +74,7 @@ fun Reserved.BackupScreen(model: AppViewModel) {
     val backups = model.backups
     val close = backups::close
     BackHandler(onBack = close)
-    val job by model.app.files.state.collectAsState()
+    val job by model.jobs.state.collectAsState()
     val pick = rememberFilePicker(PickKind.FILES, multiple = false) { uris -> uris.firstOrNull()?.let { backups.check(it, null) } }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().imePadding()) {
@@ -90,7 +90,7 @@ fun Reserved.BackupScreen(model: AppViewModel) {
                 NewBackup(model, idle = job == null)
                 if (!restoreFirst) Restoring(pick, idle = job == null)
             }
-            job?.let { JobCard(it, model.app.files::cancel, Modifier.navigationBarsPadding()) }
+            job?.let { JobCard(it, model.jobs::cancel, Modifier.navigationBarsPadding()) }
         }
     }
     backups.closed?.let { PasswordDialog(it, { backups.closed = null }) { p -> backups.check(it.uri, p) } }

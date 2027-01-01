@@ -196,12 +196,12 @@ class CollageMaking(private val model: AppViewModel, private val saved: SavedSta
     /** Salva il collage come foto nuova: un JPEG, senza la posizione né gli altri dati delle foto di partenza. */
     fun save() {
         val s = session ?: return
-        if (busy || app.files.state.value != null) return model.say(UiText(R.string.files_busy))
+        if (busy || model.jobs.busy) return model.say(UiText(R.string.files_busy))
         s.settle()
         val (look, names, title) = Triple(s.look, names(s), title)
         busy = true
         saving = true
-        app.files.start(UiText(R.string.retouch_saving_photo)) { progress ->
+        model.jobs.start(UiText(R.string.retouch_saving_photo)) { progress ->
             val work = WorkFiles.fresh("collage")
             try {
                 if (!work.isDirectory && !work.mkdirs()) throw FileProblem(FileOperations.NO_SPACE)

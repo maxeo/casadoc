@@ -44,7 +44,7 @@ internal fun IntroSamples(model: AppViewModel) {
     val colors = MaterialTheme.colorScheme
     Text(stringResource(R.string.samples_source, sizeText(samples.pack.size)), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
     val folder = samples.folder
-    val job by model.app.files.state.collectAsState()
+    val job by model.jobs.state.collectAsState()
     // lo stato cambia da solo mentre si guarda: chi non vede lo sente
     Column(Modifier.fillMaxWidth().padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
         when {
@@ -58,7 +58,7 @@ internal fun IntroSamples(model: AppViewModel) {
                 }
             }
             samples.running -> {
-                job?.let { Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium) { JobCard(it, model.app.files::cancel, Modifier) } }
+                job?.let { Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium) { JobCard(it, model.jobs::cancel, Modifier) } }
                 Text(stringResource(R.string.samples_go_on), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
             }
             samples.failure != null -> {

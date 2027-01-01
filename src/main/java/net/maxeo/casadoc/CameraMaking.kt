@@ -473,7 +473,7 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         progress = 0f
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
         return try {
-            app.files.alongside(UiText(R.string.cam_saving), { done, total -> handler.post { progress = done.toFloat() / total.coerceAtLeast(1) } }) {
+            model.jobs.alongside(UiText(R.string.cam_saving), { done, total -> handler.post { progress = done.toFloat() / total.coerceAtLeast(1) } }) {
                 operation = it
                 withContext(Dispatchers.IO) { block(it) }
             }

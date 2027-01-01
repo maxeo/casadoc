@@ -1,5 +1,6 @@
 package net.maxeo.casadoc
 
+import net.maxeo.casadoc.ui.files.WindowJobs
 import android.app.Application
 import android.content.Intent
 import android.graphics.Bitmap
@@ -136,6 +137,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
 
     val lock = WindowLock(app.lock, viewer)
     internal val drafts = WindowDrafts(app, viewer)
+    val jobs = WindowJobs(app.files, viewer, viewModelScope)
 
     // tutti, anche quelli bloccati, e quali lo sono: chi mostra qualcosa passa da [documents] e [folders]
     private var all by mutableStateOf<List<DocumentSummary>?>(null)
@@ -628,7 +630,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     val editing = FileEditing(app, saved, drafts, viewModelScope, ::say)
     val office = OfficeEditing(app, saved, drafts, viewModelScope, ::say, editing)
     val photoPdf = PhotoPdfMaking(app, saved, drafts, viewModelScope, ::say)
-    val converting = ConvertMaking(app, saved)
+    val converting = ConvertMaking(app, jobs, saved)
     val camera = CameraMaking(this, saved)
     val templates = TemplateMaking(this, saved)
     val bundles = Bundling(this)

@@ -215,8 +215,8 @@ class Retouching(private val model: AppViewModel) {
     private fun save(target: RetouchTarget, label: UiText, make: (Progress) -> Pair<Any, UiText>) {
         if (saving) return
         // ce n'è un'altra in corso: lo dice lui
-        if (app.files.state.value == null) saving = true
-        app.files.start(label) { progress ->
+        if (!model.jobs.busy) saving = true
+        model.jobs.start(label) { progress ->
             try {
                 val (made, message) = make(progress)
                 app.scope.launch(Dispatchers.Main) { show(target, made) }

@@ -127,12 +127,12 @@ class ProjectImporting(private val model: AppViewModel) {
     /** Crea il montaggio, come le altre operazioni sui file: va avanti anche uscendo dall'app, e si annulla. Poi lo apre, se intanto non si fa altro. */
     fun make() {
         val f = found ?: return
-        if (app.files.state.value != null) return model.say(UiText(R.string.files_busy))
+        if (model.jobs.busy) return model.say(UiText(R.string.files_busy))
         found = null
         val studio = model.studio
         // da lì si vede a che punto è
         if (studio.open == null) model.videoEditor.listOpen = true
-        app.files.start(UiText(R.string.projectimport_making, f.name)) { progress ->
+        model.jobs.start(UiText(R.string.projectimport_making, f.name)) { progress ->
             try {
                 val media = ExchangeMedia(app)
                 val volume = Environment.getExternalStorageDirectory()
@@ -150,6 +150,6 @@ class ProjectImporting(private val model: AppViewModel) {
         if (made.notes.isNotEmpty() || made.missing.isNotEmpty() || made.unreadable.isNotEmpty()) reports[made.project.id] = made
         val studio = model.studio
         if (studio.open == null && studio.camera == null && !model.busy && model.videoEditor.listOpen) studio.open = made.project.id
-        else app.files.say(Notice(UiText(R.string.projectimport_made, made.project.name)))
+        else model.jobs.say(Notice(UiText(R.string.projectimport_made, made.project.name)))
     }
 }

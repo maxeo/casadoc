@@ -118,10 +118,10 @@ internal fun CutoutPanel(model: AppViewModel, session: PhotoSession) {
 private fun Missing(model: AppViewModel, cutouts: Cutouts) {
     // la domanda arriva da sola la prima volta; a dire di no resta il pulsante
     var asking by rememberSaveable { mutableStateOf(!cutouts.running && cutouts.failure == null) }
-    val job by model.app.files.state.collectAsState()
+    val job by model.jobs.state.collectAsState()
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
         val failure = cutouts.failure
-        if (cutouts.running) job?.let { Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium) { JobCard(it, model.app.files::cancel, Modifier) } }
+        if (cutouts.running) job?.let { Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium) { JobCard(it, model.jobs::cancel, Modifier) } }
         else {
             Text(failure?.toString() ?: stringResource(R.string.cutout_ask_text, sizeText(cutouts.weight)), Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.bodyLarge, color = if (failure != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
             Button({ if (failure != null) cutouts.download() else asking = true }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(if (failure != null) R.string.common_retry else R.string.cutout_download)) }

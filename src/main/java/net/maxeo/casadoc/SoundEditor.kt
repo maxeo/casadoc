@@ -226,8 +226,8 @@ class SoundEditor(private val model: AppViewModel) : SoundHost, Holder {
         s.work.settle()
         val project = s.project
         // se c'è già un lavoro in corso lo dice lui, e qui non si aspetta niente
-        if (app.files.state.value == null) saving = true
-        app.files.start(UiText(R.string.saveas_saving)) { progress ->
+        if (!model.jobs.busy) saving = true
+        model.jobs.start(UiText(R.string.saveas_saving)) { progress ->
             try {
                 val place = desk.save(s.work, project, format, name?.let(Library::cleanTitle), progress)
                 app.scope.launch(Dispatchers.Main) {
