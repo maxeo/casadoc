@@ -9,33 +9,47 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.files.FileProblem
+import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonBool
 import net.maxeo.casadoc.format.JsonNumber
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.JsonValue
+import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.studio.Copied
 import net.maxeo.casadoc.studio.DuckCurves
 import net.maxeo.casadoc.studio.MontageCover
+import net.maxeo.casadoc.studio.MontageExport
 import net.maxeo.casadoc.studio.MontageHost
 import net.maxeo.casadoc.studio.MontageMedia
 import net.maxeo.casadoc.studio.MontageWatcher
 import net.maxeo.casadoc.studio.MontageWork
+import net.maxeo.casadoc.studio.SaveEstimate
 import net.maxeo.casadoc.studio.SourceMedia
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.studio.VideoCommands
+import net.maxeo.casadoc.studio.abilities
+import net.maxeo.casadoc.ui.studio.label
 import net.maxeo.casadoc.video.ProjectNames
+import net.maxeo.casadoc.video.SaveAbilities
+import net.maxeo.casadoc.video.SaveChoice
+import net.maxeo.casadoc.video.SaveFormat
+import net.maxeo.casadoc.video.SaveGroup
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
+import net.maxeo.casadoc.video.heard
 import net.maxeo.casadoc.web.Guest
 import net.maxeo.casadoc.web.HttpProblem
 import java.io.ByteArrayOutputStream
 import java.io.File
+import kotlin.math.roundToInt
 
 /** I nomi di un montaggio: se è un Video CasaDoc è anche una voce di Documenti. */
 internal fun MontageWork.keys(): Set<String> = setOf("project:${project.id}") + listOfNotNull("item:${project.id}".takeIf { document })
@@ -45,6 +59,8 @@ class VideoSeat(
     private val app: CasadocApp, id: String, guest: Guest, clock: () -> Long,
     /** Il file che il browser chiama così; bloccante, e lancia se non c'è o non si può. */
     private val fileAt: (String) -> File,
+    /** Come il browser chiama un file del telefono; bloccante, null se da lì non si raggiunge. */
+    private val atOf: (File) -> String?,
     make: (MontageHost) -> MontageWork,
 ) : Seat(id, guest, app.scope, clock), MontageHost, MontageWatcher {
     private val desk = app.montageDesk
@@ -138,6 +154,75 @@ class VideoSeat(
         val info = runCatching { sources.info(f) }.getOrNull()
         return JsonObject("name" to JsonText(name), "photo" to JsonBool(photo), "length" to JsonNumber(sources.length(f)).takeIf { !photo }, "audio" to JsonBool(info?.audio == true),
             "width" to info?.shown?.let { JsonNumber(it.first.toLong()) }, "height" to info?.shown?.let { JsonNumber(it.second.toLong()) })
+    }
+
+    private val reading = Any()
+
+    override fun frame(file: String, at: Long, side: Int): ByteArray? {
+        val f = now { work.project.files.find { VideoCommands.tag(it) == file } }?.takeIf { it.isFile } ?: return null
+        val (long, ratio) = side.coerceIn(32, 640) to (sources.aspect(f) ?: return null)
+        val (w, h) = if (ratio >= 1) long to (long / ratio).roundToInt().coerceAtLeast(1) else (long * ratio).roundToInt().coerceAtLeast(1) to long
+        // uno per volta: ognuno apre un decodificatore
+        val b = synchronized(reading) { if (gone != null) null else Sources.frame(f, at, w, h) } ?: return null
+        return ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
+    }
+
+    private fun <T> now(block: suspend () -> T): T = runBlocking { withContext(Dispatchers.Main) {
+        gone?.let { throw SeatGone(it) }
+        block()
+    } }
+
+    // ---------------------------------------------------------------- esportare
+
+    /** I formati di questo telefono per il montaggio [p]; un Video CasaDoc nuovo si fa solo dal telefono. */
+    private fun offered(p: VideoProject) = p.heard(sources::audio).let { heard -> SaveGroup.entries.flatMap { abilities.formats(it, heard, document = true) } }.filter { SaveAbilities.fits(it, p) }
+
+    override fun formats(light: Boolean, compact: Boolean): JsonObject {
+        val p = now { work.project }
+        val missing = p.clips.isEmpty() || p.media.any { !it.isFile }
+        return JsonObject("missing" to JsonBool(missing), "formats" to JsonArray(if (missing) emptyList() else offered(p).map { f ->
+            val e = SaveEstimate.of(app, p, SaveChoice(f, light, compact), sources)
+            JsonObject("name" to JsonText(f.name), "group" to JsonText(f.group.name), "extension" to JsonText(f.extension), "possible" to JsonBool(e.possible), "bytes" to JsonNumber(e.bytes),
+                "width" to e.plan?.let { JsonNumber((e.shrunk?.first ?: it.width).toLong()) }, "height" to e.plan?.let { JsonNumber((e.shrunk?.second ?: it.height).toLong()) },
+                "plain" to e.plan?.let { JsonBool(it.plainCut) }, "sdr" to e.plan?.let { JsonBool(it.losesHdr) },
+                "losses" to e.exchange?.let { x -> JsonArray(x.losses.map { JsonObject("name" to JsonText(UiText(it.kind.label).toString()), "count" to JsonNumber(it.count.toLong())) }) })
+        }))
+    }
+
+    /** Il file nuovo va dove lo mette il telefono, e intanto lì si vede a che punto è. */
+    override fun save(how: JsonObject, progress: Progress): Saved? {
+        // i passi si salvano da soli: qui si esporta
+        if (how["format"] == null) return null
+        fun yes(name: String) = (how[name] as? JsonBool)?.value == true
+        val format = SaveFormat.entries.find { it.name == how["format"].text } ?: throw HttpProblem(400)
+        val choice = SaveChoice(format, yes("light"), yes("compact"))
+        val project = now {
+            if (app.files.state.value != null) throw FileProblem(UiText(R.string.files_busy))
+            work.settle()
+            // un decodificatore in meno da dividere
+            film?.close()
+            work.project
+        }
+        if (project.clips.isEmpty()) throw FileProblem(UiText(R.string.studio_export_failed))
+        if (project.media.any { !it.isFile }) throw FileProblem(UiText(R.string.studio_missing_export))
+        if (format !in offered(project)) throw HttpProblem(400)
+        val made = now {
+            app.files.alongside(UiText(if (format.group == SaveGroup.VIDEO) R.string.studio_exporting else R.string.saveas_saving), { _, _ -> }) { shown ->
+                withContext(Dispatchers.IO) {
+                    // chi annulla può stare al telefono o al browser
+                    val both = Progress { done, total, name ->
+                        shown.step(done, total, name)
+                        progress.step(done, total, name)
+                    }
+                    app.made.using {
+                        if (format.group == SaveGroup.PROJECT) SaveEstimate.writeProject(app, project, format, both)
+                        else MontageExport(app, Sources(app), project, choice.light, format = format, codec = abilities.codec(choice)).run(both)
+                    }
+                }
+            }
+        }
+        app.files.changed()
+        return Saved(made.name, atOf(made))
     }
 
     // ---------------------------------------------------------------- modificare

@@ -228,6 +228,8 @@ class EditSiteTest {
         assertEquals(404, status("selection"))
         assertEquals(400, status("point", "x" to "1"))
         assertEquals(400, status("sample", "kind" to "boh"))
+        assertEquals(400, status("frame", "file" to "a", "at" to "-1"))
+        assertEquals(404, status("formats"))
         assertEquals("una foto senza niente da dire", 404, status("bars", "layer" to "a"))
         assertEquals(400, status("texts", "kind" to "boh"))
         assertEquals(200, status("texts", "kind" to "photo"))
@@ -399,7 +401,7 @@ class EditSiteTest {
     }
 
     private companion object {
-        val READS = listOf("commands", "texts", "unfinished", "state", "picture", "selection", "point", "bars", "sample", "stream")
+        val READS = listOf("commands", "texts", "unfinished", "state", "picture", "selection", "point", "bars", "sample", "frame", "formats", "stream")
         val CHANGES = listOf("open", "claim", "answer", "do", "step", "view", "watch", "reached", "save", "close")
     }
 }

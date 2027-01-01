@@ -19,6 +19,8 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.IntBuffer
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -45,6 +47,24 @@ class PhotoLens {
     fun ask(owner: Any, look: Look, done: (Shot) -> Unit) {
         val first = synchronized(wishes) { wishes.put(owner) { draw(look, done) } == null }
         if (first) hand.execute { synchronized(wishes) { wishes.remove(owner) }?.invoke() }
+    }
+
+    /** Disegna [look] e lo dà a [use], aspettando il proprio turno: con la grafica già pronta è molto più svelto che da capo. Null se [alive] dice di no. Bloccante. */
+    fun <T> now(look: Look, alive: () -> Boolean, use: (Bitmap) -> T): T? = try {
+        hand.submit(Callable {
+            fun once() = if (alive()) use(drawn(look).first) else null
+            try {
+                once()
+            } catch (e: Exception) {
+                failed(e)
+                once()
+            } catch (e: OutOfMemoryError) {
+                failed(IOException(e.toString()))
+                once()
+            }
+        }).get()
+    } catch (e: ExecutionException) {
+        throw IOException(e.cause)
     }
 
     /** [store] non si usa più: si lascia la memoria che occupava. Torna quando è fatto. */
@@ -79,6 +99,14 @@ class PhotoLens {
     }
 
     private fun shoot(l: Look): Shot {
+        val (b, box) = drawn(l)
+        return Shot(packed(b, l.quality), b.width, b.height, box)
+    }
+
+    /** L'immagine [b] in JPEG; dov'è trasparente si vedono gli scacchi. */
+    fun packed(b: Bitmap, quality: Int): ByteArray = ByteArrayOutputStream(1 shl 18).also { (if (b.hasAlpha()) checked(b) else b).compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
+
+    private fun drawn(l: Look): Pair<Bitmap, Box> {
         if (drawing !== l.store) {
             drop()
             egl = Egl()
@@ -116,9 +144,7 @@ class PhotoLens {
             RetouchPhoto.multiply(all)
             b.copyPixelsFromBuffer(IntBuffer.wrap(all))
         }
-        val out = ByteArrayOutputStream(1 shl 18)
-        (if (clear) checked(b) else b).compress(Bitmap.CompressFormat.JPEG, l.quality, out)
-        return Shot(out.toByteArray(), w, h, Box(x / zoom, y / zoom, (x + w) / zoom, (y + h) / zoom))
+        return b to Box(x / zoom, y / zoom, (x + w) / zoom, (y + h) / zoom)
     }
 
     /** Un JPEG non ha trasparenza: sotto si vedono gli stessi scacchi dell'app. */

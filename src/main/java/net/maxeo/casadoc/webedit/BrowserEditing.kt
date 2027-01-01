@@ -189,7 +189,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
             }
             Triple(p, projects.isDocument(p.id), projects.names(p.id))
         }
-        return VideoSeat(app, newId(), guest, SystemClock::elapsedRealtime, fileAt(shelf)) { host -> MontageWork(host, project, document).also { it.names = names } }
+        return VideoSeat(app, newId(), guest, SystemClock::elapsedRealtime, fileAt(shelf), { atOf(shelf)(PhotoPlace(it.path, AppOutside(app).volumeOf(it).path)) }) { host -> MontageWork(host, project, document).also { it.names = names } }
     }
 
     private fun newId() = UUID.randomUUID().toString()
@@ -214,7 +214,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
             is Editors.Claim.Given -> {
                 val seat = when (val work = c.work) {
                     is PhotoWork -> PhotoSeat(app, newId(), guest, SystemClock::elapsedRealtime, lens, fileAt(shelf), atOf(shelf)) { work }
-                    is MontageWork -> VideoSeat(app, newId(), guest, SystemClock::elapsedRealtime, fileAt(shelf)) { work }
+                    is MontageWork -> VideoSeat(app, newId(), guest, SystemClock::elapsedRealtime, fileAt(shelf), { atOf(shelf)(PhotoPlace(it.path, AppOutside(app).volumeOf(it).path)) }) { work }
                     else -> return false
                 }
                 seat.origins = w.origins
