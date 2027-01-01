@@ -22,8 +22,13 @@ internal class ScreenFrames(val width: Int, val height: Int) : AutoCloseable {
     // per primi: se la memoria non basta non resta niente da chiudere
     private var now = IntArray(width * height)
     private var before = IntArray(width * height)
-    private val thread = HandlerThread("screen-frames").also { it.start() }
     private val reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 3)
+    private val thread = try {
+        HandlerThread("screen-frames").also { it.start() }
+    } catch (e: Throwable) {
+        reader.close()
+        throw e
+    }
     val surface = reader.surface!!
     private val lock = ReentrantLock()
     private val changed = lock.newCondition()

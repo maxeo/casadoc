@@ -4,8 +4,10 @@ import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Debug
 import android.os.ParcelFileDescriptor
 import android.provider.Settings
@@ -388,6 +390,35 @@ class ScreenTest {
         assertTrue("schermi chiusi ancora in memoria", closed.count { it.get() != null } <= 2)
         assertTrue("$more MB in più", more < 25)
         assertEquals(0, ask { android.view.inspector.WindowInspector.getGlobalWindowViews().count { it.display?.displayId != 0 } })
+    }
+
+    /** Un pezzo che non nasce (qui, uno stato salvato che non si legge) non lascia niente di acceso, e dopo si riapre. */
+    @Test fun aHalfMadeScreenLeavesNothing() {
+        fun displays() = app.getSystemService(DisplayManager::class.java).displays.count { it.name == "CasaDoc" }
+        open()
+        assertEquals(1, displays())
+        screens.stop(guest)
+        until("spento") { displays() == 0 }
+        val threads = Thread.getAllStackTraces().keys.size
+        repeat(5) {
+            val left = screens.javaClass.getDeclaredField("left").also { f -> f.isAccessible = true }
+            start()
+            screens.stop(guest)
+            ask { spoil((left.get(screens) as Pair<*, *>).second as Bundle) }
+            assertEquals(503, (runCatching { start() }.exceptionOrNull() as HttpProblem).status)
+            assertFalse(ScreenBar.on)
+            assertNull(ScreenBar.display)
+        }
+        Thread.sleep(1000)
+        assertEquals("schermi rimasti accesi", 0, displays())
+        val now = Thread.getAllStackTraces().keys.size
+        assertTrue("fili $threads, poi $now", now < threads + 5)
+        open()
+    }
+
+    private fun spoil(b: Bundle) {
+        for (k in b.keySet()) @Suppress("DEPRECATION") (b.get(k) as? Bundle)?.let(::spoil)
+        b.putInt("collage", 1)
     }
 
     // ---------------------------------------------------------------- le porte

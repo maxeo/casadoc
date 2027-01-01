@@ -51,31 +51,31 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
     private enum class End(val word: String) { TAKEN("taken"), PHONE("phone"), AWAY("away") }
 
     /** Lo schermo aperto e quello che ci sta sopra. Dal thread principale, tranne quello che serve a mandare le immagini. */
-    internal inner class Shown(val guest: Guest, width: Int, height: Int, dpi: Int, saved: Bundle?) : Viewer {
+    internal inner class Shown(val guest: Guest, width: Int, height: Int, dpi: Int, saved: Bundle?, /** Come liberare quello che è già nato, se il resto non riesce. */ undo: MutableList<() -> Unit>) : Viewer {
         override val name get() = guest.name
         // ogni immagine ha la sua risposta, e da fermo gliene si chiede una ogni pochi secondi
         override val here get() = guest.inside && SystemClock.elapsedRealtime() - heard < QUIET
 
         private val main = Handler(Looper.getMainLooper())
-        private val store = ViewModelStore()
-        @Volatile var frames = ScreenFrames(width, height)
+        private val store = ViewModelStore().also { undo += it::clear }
+        @Volatile var frames = ScreenFrames(width, height).also { undo += it::close }
             private set
 
         // privato (nessun segnale di quelli pubblici): ci mette finestre solo chi l'ha creato, e non copia lo schermo vero
         private fun display(width: Int, height: Int, dpi: Int): VirtualDisplay = app.getSystemService(DisplayManager::class.java)
             .createVirtualDisplay("CasaDoc", width, height, dpi, frames.surface, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY)
-        private var display = display(width, height, dpi)
+        private var display = display(width, height, dpi).also { undo += it::release }
         val id get() = display.display.displayId
 
-        var owner = owner(saved)
+        var owner = owner(saved).also { undo += it::end }
             private set
         val model = ViewModelProvider(owner)[AppViewModel::class.java]
         private val files = ViewModelProvider(owner)[FilesViewModel::class.java]
         private val apps = ViewModelProvider(owner)[AppsViewModel::class.java]
         val input = ScreenInput({ id }, { owner.onBackPressedDispatcher.onBackPressed() }, { window.keyboard(it) }, ::copied)
-        var window = window()
-            private set
         private var ended = false
+        var window = window { undo += it::end }
+            private set
 
         /** Quello che la pagina deve sapere, fuori dalle immagini. */
         val news = ConcurrentLinkedQueue<Pair<String, JsonValue>>()
@@ -91,9 +91,10 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
 
         private fun owner(saved: Bundle?) = ScreenOwner(app, this, store, saved) { tell("left", JsonBool(true)) }
 
-        private fun window(): ScreenWindow {
+        private fun window(born: (ScreenWindow) -> Unit = {}): ScreenWindow {
             lateinit var w: ScreenWindow
             w = ScreenWindow(app, owner, display.display, this, { main.post { if (!ended && window === w) again() } }, ::look) { CasadocTheme { LockGate(model, null) { AppRoot(model, files, apps, null) } } }
+            born(w)
             return w.also { it.show() }
         }
 
@@ -160,17 +161,18 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
             tell("selecting", JsonBool(selecting))
         }
 
-        /** Spegne tutto; dà quello che serve per ritrovarlo com'era. */
-        fun close(): Bundle {
-            val saved = owner.save()
+        /** Spegne tutto, anche se qualcosa si era già rotto; dà quello che serve per ritrovarlo com'era. */
+        fun close(): Bundle? {
+            val saved = runCatching { owner.save() }.getOrNull()
             ended = true
-            window.end()
-            owner.end()
-            store.clear()
-            display.release()
-            frames.close()
+            free(listOf(window::end, owner::end, store::clear, { display.release() }, { frames.close() }))
             return saved
         }
+    }
+
+    // uno che non riesce non ferma gli altri
+    private fun free(steps: List<() -> Unit>) {
+        for (step in steps) runCatching(step).onFailure { AppLog.warning(TAG, LogEvent.WEB, it) }
     }
 
     @Volatile internal var shown: Shown? = null
@@ -216,22 +218,27 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
     private fun open(guest: Guest, width: Int, height: Int, dpi: Int) {
         // prima il divieto, poi le chiavi via: fra i due non se ne può aprire un'altra
         ScreenBar.on = true
+        val undo = ArrayList<() -> Unit>()
         try {
             app.vault.close()
-            val s = Shown(guest, width, height, dpi, left?.takeIf { it.first === guest }?.second)
+            val s = Shown(guest, width, height, dpi, left?.takeIf { it.first === guest }?.second, undo)
             ScreenBar.display = s.id
             shown = s
             watching = app.scope.launch { watch(s) }
         } catch (e: Exception) {
             // ci sono telefoni che non lasciano creare uno schermo: resta la pagina
             AppLog.warning(TAG, LogEvent.WEB, e)
-            ScreenBar.on = false
             throw HttpProblem(503)
         } catch (e: OutOfMemoryError) {
-            ScreenBar.on = false
             throw HttpProblem(503)
         } finally {
             left = null
+            // nato a metà, per qualunque motivo: non ne resta niente
+            if (shown == null) {
+                free(undo.asReversed())
+                ScreenBar.display = null
+                ScreenBar.on = false
+            }
         }
         changed()
     }
@@ -256,7 +263,7 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
         watching?.cancel()
         watching = null
         val saved = s.close()
-        if (s.guest.inside) left = s.guest to saved
+        if (s.guest.inside && saved != null) left = s.guest to saved
         ScreenBar.display = null
         ScreenBar.on = false
         changed()
