@@ -37,6 +37,7 @@ import net.maxeo.casadoc.Tool
 import net.maxeo.casadoc.VideoEditor
 import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.ConfirmDialog
 import net.maxeo.casadoc.ui.IconAction
@@ -85,6 +86,8 @@ private fun ProjectsScreen(model: AppViewModel) {
     var creating by rememberSaveable { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<VideoProject?>(null) }
     var deleting by remember { mutableStateOf<VideoProject?>(null) }
+    // un progetto aperto in un browser si salva da lì: cambiargli nome o eliminarlo qui si perderebbe
+    fun free(p: VideoProject, block: () -> Unit) = model.app.editors.browser("project:${p.id}")?.let { model.say(UiText(R.string.edit_held, it.browser.orEmpty())) } ?: block()
     val sources = remember { Sources(context.applicationContext) }
     val rows = rememberLazyListState()
     fun duplicate(p: VideoProject) {
@@ -126,7 +129,7 @@ private fun ProjectsScreen(model: AppViewModel) {
             if (list != null && list.isEmpty()) Text(stringResource(R.string.studio_projects_empty), Modifier.padding(24.dp), style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyColumn(Modifier.fillMaxWidth().weight(1f), rows, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(list.orEmpty(), key = { it.id }) { p -> ProjectRow(p, { studio.open = p.id }, { renaming = p }, { editor.saveAs(p.id) }, { duplicate(p) }, { deleting = p }) }
+                items(list.orEmpty(), key = { it.id }) { p -> ProjectRow(p, { studio.open = p.id }, { free(p) { renaming = p } }, { editor.saveAs(p.id) }, { duplicate(p) }, { free(p) { deleting = p } }) }
             }
             // l'esportazione in corso, da seguire e fermare anche da qui
             val job by model.app.files.state.collectAsState()

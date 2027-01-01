@@ -43,6 +43,8 @@ import net.maxeo.casadoc.studio.MontageWork
 import net.maxeo.casadoc.studio.SourceMedia
 import net.maxeo.casadoc.studio.VideoCommands
 import net.maxeo.casadoc.studio.VideoOrder
+import net.maxeo.casadoc.webedit.Holder
+import net.maxeo.casadoc.webedit.keys
 
 /**
  * Il progetto aperto nell'editor del telefono: quello che si vede di [work], che è la sessione vera, e quello che riguarda solo lo schermo (dove si è, che cosa è scelto). Si
@@ -181,7 +183,7 @@ class EditorSession(private val owner: VideoEditor, val work: MontageWork, posit
 }
 
 /** L'editor video: quale progetto è aperto e come si ritrova dopo che Android ha chiuso l'app. */
-class VideoEditor(private val model: AppViewModel) : MontageHost {
+class VideoEditor(private val model: AppViewModel) : MontageHost, Holder {
     private val app = model.app
     private val studio get() = model.studio
     private val prefs = app.getSharedPreferences("video-editor", 0)
@@ -223,6 +225,23 @@ class VideoEditor(private val model: AppViewModel) : MontageHost {
             return
         }
         if (session?.project?.id == id) return
+        val given = adopted?.takeIf { it.project.id == id }
+        adopted = null
+        if (given == null && app.editors.browser("project:$id") != null) {
+            // lo si sta modificando da un browser: si riapre solo se chi è qui vuole continuare lui
+            drop()
+            studio.open = null
+            return model.fromBrowser("project:$id") { work ->
+                adopted = work as? MontageWork
+                studio.open = id
+            }
+        }
+        if (given != null) {
+            given.host = this
+            prefs.edit().putString(OPEN, id).apply()
+            session = EditorSession(this, given, 0)
+            return
+        }
         opening = true
         try {
             val (p, document, names) = withContext(Dispatchers.IO) { Triple(studio.projects.load(id), studio.projects.isDocument(id), studio.projects.names(id)) }
@@ -239,6 +258,30 @@ class VideoEditor(private val model: AppViewModel) : MontageHost {
         } finally {
             opening = false
         }
+    }
+
+    // passato da un browser: lo prende [follow], che è chi apre
+    private var adopted: MontageWork? = null
+
+    override val browser: String? get() = null
+
+    override fun holds(keys: Set<String>) = session?.work?.keys()?.any { it in keys } ?: listOfNotNull(studio.open, studio.camera?.id).any { "project:$it" in keys || "item:$it" in keys }
+
+    override suspend fun asked(by: String): Boolean = session?.let { model.hands(by, it.project.name) } == true
+
+    override suspend fun release(to: String?): Any? {
+        val s = session ?: return null
+        val id = s.project.id
+        // la fotocamera sta per aggiungerci una ripresa, o l'editor di foto una foto
+        if (studio.camera != null || model.photoEditor.session?.info?.origin?.clip?.project == id) return null
+        s.settle()
+        remember(s.position)
+        s.hide()
+        session = null
+        studio.open = null
+        prefs.edit().remove(OPEN).apply()
+        app.montageDesk.flush()
+        return s.work
     }
 
     /** Rilegge il progetto, cambiato da fuori (la fotocamera); i passi fatti restano. */

@@ -105,4 +105,20 @@
     <string name="web_page_letters">Usar também as teclas de uma só letra</string>
     <string name="web_page_items">Itens: %1$d</string>
     <string name="web_page_free">%1$s livres de %2$s</string>
+    <string name="edit_take_title">Está sendo editado no navegador</string>
+    <string name="edit_take_text">Está aberto em %1$s. Se você continuar aqui, não será mais possível editar por lá. As alterações já feitas são mantidas.</string>
+    <string name="edit_take_here">Continuar aqui</string>
+    <string name="edit_asks_title">%1$s quer continuar editando</string>
+    <string name="edit_asks_text">Se você passar o controle, “%1$s” será fechado aqui e a edição continuará no navegador. As alterações já feitas são mantidas.</string>
+    <string name="edit_give">Passar o controle</string>
+    <string name="edit_keep">Não</string>
+    <string name="edit_held">Está aberto em %1$s: feche por lá primeiro.</string>
+    <string name="edit_busy">Não é possível passar agora: espere terminar o que está sendo feito.</string>
+    <string name="edit_now_phone">Agora está sendo editado no celular.</string>
+    <string name="edit_now_browser">Agora está sendo editado em %1$s.</string>
+    <string name="edit_closed">Esta sessão foi encerrada: abra o arquivo de novo.</string>
+    <string name="edit_not_here">Este arquivo não pode ser editado daqui.</string>
+    <string name="edit_save_as">Primeiro escolha em que formato salvar.</string>
+    <string name="edit_saves_itself">Uma montagem é salva automaticamente.</string>
+    <string name="edit_too_many">Há arquivos demais abertos para edição no navegador: feche um.</string>
 </resources>

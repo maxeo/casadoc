@@ -25,6 +25,7 @@ import net.maxeo.casadoc.photoedit.CutTap
 import net.maxeo.casadoc.photoedit.LayerFiles
 import net.maxeo.casadoc.photoedit.Art
 import net.maxeo.casadoc.photoedit.DraftInfo
+import net.maxeo.casadoc.photoedit.Drafts
 import net.maxeo.casadoc.photoedit.Edits
 import net.maxeo.casadoc.photoedit.Layer
 import net.maxeo.casadoc.photoedit.Made
@@ -65,6 +66,9 @@ import net.maxeo.casadoc.video.Spot as ProjectSpot
 import net.maxeo.casadoc.video.PatchEdits
 import net.maxeo.casadoc.video.ZoneEdits
 import net.maxeo.casadoc.video.poseOf
+import net.maxeo.casadoc.webedit.Holder
+import net.maxeo.casadoc.webedit.key
+import net.maxeo.casadoc.webedit.keys
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.CoroutineContext
@@ -210,7 +214,7 @@ class PhotoSession(private val owner: PhotoEditor, val work: PhotoWork) : PhotoW
 }
 
 /** L'editor avanzato: che cosa è aperto, come si ritrova dopo che Android ha chiuso l'app, e come si salva. */
-class PhotoEditor(private val model: AppViewModel) : PhotoHost {
+class PhotoEditor(private val model: AppViewModel) : PhotoHost, Holder {
     private val app = model.app
     private val library = app.library
     private val desk = app.photoDesk
@@ -243,7 +247,7 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost {
         opening = model.task {
             val found = withContext(Dispatchers.IO) { drafts.load(id) }
             if (found == null) return@task forget(id)
-            if (found.second.origin.path == null && app.lock.engaged) return@task
+            if (found.second.origin.path == null && app.lock.engaged || app.editors.browser("draft:$id") != null) return@task
             if (landing == null) back(id, found.first, found.second)
         }
     }
@@ -258,7 +262,7 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost {
     }
 
     /** Il ritocco veloce [e] continua qui: ritaglio e colori restano da cambiare. Con [cutout] si comincia scontornando. */
-    fun open(e: PhotoEditing, with: List<Uri> = emptyList(), cutout: Boolean = false, then: ((PhotoSession) -> Unit)? = null) = ready {
+    fun open(e: PhotoEditing, with: List<Uri> = emptyList(), cutout: Boolean = false, then: ((PhotoSession) -> Unit)? = null) = ready(place(e.target)) {
         val retouch = e.now
         begin(UiText(R.string.retouch_opening), copy = true) { store, folder, progress ->
             val ref = PhotoFiles.bring(app, e.photo, store, e.photo.wide, progress, e.points(retouch))
@@ -295,7 +299,7 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost {
     }
 
     /** Un file coi suoi livelli. */
-    fun open(target: RetouchTarget, with: List<Uri> = emptyList()) = ready {
+    fun open(target: RetouchTarget, with: List<Uri> = emptyList()) = ready(place(target)) {
         begin(UiText(R.string.photoedit_opening_layers), copy = false) { store, _, progress ->
             desk.layered(target.file, target.item.title, place(target), !model.retouching.passing(target), store, progress)
         }
@@ -350,7 +354,7 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost {
             model.videoEditor.flush()
             // è già nel montaggio ma non ancora sul disco: la sua bozza serve ancora
             if (landing != null) return@task model.say(UiText(R.string.studio_not_saved))
-            ready(open)
+            ready(block = open)
         }
     }
 
@@ -395,16 +399,73 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost {
         else if (ProjectPlace.spot(file, base) is ProjectSpot.Phone) PhotoPlace(file.path, AppOutside(app).volumeOf(file).path, clip = clip) else PhotoPlace(null, clip = clip)
     }
 
-    /** Se c'è una modifica rimasta a metà prima si chiede che farne. */
-    private fun ready(block: () -> Unit) {
+    /**
+     * Se c'è una modifica rimasta a metà prima si chiede che farne; quella di [place] anche se è stata cominciata da un browser. Se [place] un browser lo sta
+     * modificando adesso, si può continuare qui da dov'è.
+     */
+    private fun ready(place: PhotoPlace? = null, block: () -> Unit) {
         if (session != null || opening?.isActive == true) return
-        val id = prefs.getString(OPEN, null)
-        if (id != null && File(drafts.folder(id), "project.json").isFile) unfinished = id to block else block()
+        val key = place?.key()
+        model.fromBrowser(key) { work ->
+            if (work is PhotoWork) return@fromBrowser adopt(work)
+            val id = prefs.getString(OPEN, null)?.takeIf { File(drafts.folder(it), Drafts.FILE).isFile && app.editors.browser("draft:$it") == null }
+            if (id != null || key == null) {
+                coming = setOfNotNull(key)
+                if (id != null) unfinished = id to block else block()
+                return@fromBrowser
+            }
+            opening = model.task {
+                val left = withContext(Dispatchers.IO) { drafts.all() }.entries.firstOrNull { (_, d) -> d.first.changed && d.first.origin.clip == null && (d.first.origin.key() == key || d.first.target?.key() == key) }?.key
+                opening = null
+                coming = setOf(key)
+                if (left != null) unfinished = left to block else block()
+            }
+        }
+    }
+
+    // quello che si sta aprendo, finché la sessione non c'è
+    private var coming = emptySet<String>()
+
+    // ---------------------------------------------------------------- fra il telefono e un browser
+
+    override val browser: String? get() = null
+
+    override fun holds(keys: Set<String>) = session?.work?.keys()?.any { it in keys } ?: (opening?.isActive == true && coming.any { it in keys })
+
+    override suspend fun asked(by: String): Boolean {
+        val s = session ?: return false
+        return s.info.origin.clip == null && model.hands(by, s.info.title)
+    }
+
+    override suspend fun release(to: String?): Any? {
+        val s = session ?: return null
+        // la foto di un montaggio torna lì, e una che si sta salvando si lascia finire
+        if (saving || s.waiting.isNotEmpty() || s.info.origin.clip != null) return null
+        s.settle()
+        session = null
+        s.hide()
+        warn = false
+        endExport()
+        prefs.edit().remove(OPEN).apply()
+        desk.flush()
+        return s.work
+    }
+
+    /** Continua qui quello che si stava facendo in un browser, passi da annullare compresi. */
+    private fun adopt(work: PhotoWork) {
+        if (session != null) {
+            desk.leave(work, keep = true)
+            return
+        }
+        work.host = this
+        prefs.edit().putString(OPEN, work.id).apply()
+        session = PhotoSession(this, work)
     }
 
     fun resume() {
         val id = unfinished?.first ?: return
         unfinished = null
+        if (app.editors.browser("draft:$id") != null) return model.fromBrowser("draft:$id") { if (it is PhotoWork) adopt(it) }
         opening = model.task {
             val found = withContext(Dispatchers.IO) { drafts.load(id) } ?: return@task forget(id).also { model.say(UiText(R.string.photo_damaged)) }
             if (found.second.origin.path == null && app.lock.engaged && !app.lock.ask()) return@task
@@ -415,6 +476,8 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost {
     fun discard() {
         val (id, next) = unfinished ?: return
         unfinished = null
+        // intanto l'ha ripresa un browser: non si butta da sotto le sue mani
+        if (app.editors.browser("draft:$id") != null) return next()
         forget(id)
         next()
     }
@@ -607,6 +670,7 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost {
         val id = prefs.getString(OPEN, null) ?: return
         if (landing != null || session != null) return
         model.task {
+            if (app.editors.browser("draft:$id") != null) return@task
             val info = withContext(Dispatchers.IO) { drafts.load(id) }?.second ?: return@task
             // se il pezzo non c'è più lo si dirà riprendendo la bozza, non qui
             if (info.ready != null && info.origin.clip?.project == project && landing == null && session == null) land(id, info)

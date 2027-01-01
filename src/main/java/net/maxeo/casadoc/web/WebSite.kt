@@ -28,6 +28,7 @@ import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.view.Readers
 import net.maxeo.casadoc.view.UnreadableException
 import net.maxeo.casadoc.view.text.TextFile
+import net.maxeo.casadoc.webedit.Routes
 import java.io.File
 import java.io.FilterInputStream
 import java.io.IOException
@@ -69,6 +70,8 @@ class WebSite(
     private val words: () -> String = { "{}" },
     /** Le pagine di un PDF; null se non si apre. */
     private val leaves: (File) -> Leaves? = { null },
+    /** Le strade degli editor: passano dagli stessi controlli di queste. */
+    private val more: Routes? = null,
 ) {
     private val inner = InnerShelf(clock)
     private val openings = Openings(host, frames, clock)
@@ -106,6 +109,7 @@ class WebSite(
         for (p in sending) p.forget(files)
         openings.forget(files)
         inner.forget(files)
+        more?.forget(files)
         // uno ZIP non ancora chiesto potrebbe contenerli
         zips.clear()
     }
@@ -171,7 +175,9 @@ class WebSite(
         "/api/leaf" -> inside(r) { g -> leaf(r, g) }
         "/api/edit" -> change(r) { g -> edit(g, body(r)) }
         "/api/save" -> change(r) { _ -> body(r, MAX_SAVE).let { b -> json(Edits.save(shelf(b.word("at")), b.word("at"), b)) } }
-        else -> throw HttpProblem(404)
+        else -> more?.find(r.path)?.let { way ->
+            if (way.change) change(r) { g -> way.serve(r, g, body(r)) } else if (way.quiet) read(r) { way.serve(r, known(r), JsonObject()) } else inside(r) { g -> way.serve(r, g, JsonObject()) }
+        } ?: throw HttpProblem(404)
     }
 
     private fun answered(r: HttpRequest, block: () -> HttpResponse): HttpResponse = try {
