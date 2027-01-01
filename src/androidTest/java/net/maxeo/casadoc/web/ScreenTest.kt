@@ -166,7 +166,7 @@ class ScreenTest {
     @Test fun thePhoneKeepsItsFocus() {
         app.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         Thread.sleep(2000)
-        fun focus() = shell("dumpsys window").lines().filter { "mCurrentFocus" in it || "mTopFocusedDisplayId" in it }.map { it.trim() }.distinct()
+        fun focus() = shell("dumpsys window").lines().filter { "mCurrentFocus" in it || "mTopFocusedDisplayId" in it }.map { it.trim() }.filter { "=null" !in it }.distinct()
         val before = focus()
         open()
         press(text(Section.TOOLS.label))
@@ -182,6 +182,7 @@ class ScreenTest {
     }
 
     @Test fun typing() {
+        note("Spesa")
         open()
         press(text(R.string.library_search))
         until("un campo aperto", 10) { screens.shown!!.input.editing }
@@ -265,6 +266,7 @@ class ScreenTest {
         ask { app.changed() }
         open()
         ask { model.openEntry(id) }
+        press(text(R.string.common_edit))
         until("l'editor", 30) { web() != null }
         Thread.sleep(2500)
         val page = ask { web()!! }
@@ -273,7 +275,7 @@ class ScreenTest {
         until("si scrive") { screens.shown!!.input.editing }
         type("casa ".repeat(80))
         Thread.sleep(800)
-        val word = ask { js(page, "(()=>{const s=getSelection(),n=s.anchorNode,r=document.createRange();r.setStart(n,20);r.setEnd(n,24);const b=r.getBoundingClientRect();return (b.left+b.width/2)+','+(b.top+b.height/2)})()") }
+        val word = ask { js(page, "(()=>{const w=document.createTreeWalker(document.body,4);let n;while((n=w.nextNode())&&!n.data.includes('casa casa casa casa casa casa'));const r=document.createRange();r.setStart(n,20);r.setEnd(n,24);const b=r.getBoundingClientRect();return (b.left+b.width/2)+','+(b.top+b.height/2)})()") }
         val (x, y) = word.await().trim('"').split(',').map { it.toFloat() * ask { page.resources.displayMetrics.density } }
         tap(ask { IntArray(2).also(page::getLocationOnScreen).let { Offset(it[0] + x, it[1] + y) } }, 900)
         until("una parola scelta") { screens.shown!!.window.selecting }
@@ -314,10 +316,11 @@ class ScreenTest {
         watch(answers = false)
         until("spento per silenzio", 20) { screens.shown == null }
         assertFalse(ScreenBar.on)
-        // chi guarda e risponde resta, anche quando non si muove niente
+        // chi guarda e risponde resta, anche quando non si muove niente: gli si chiede ogni cinque secondi
+        ask { screens.silence = 12_000 }
         start()
         watch()
-        Thread.sleep(14_000)
+        Thread.sleep(25_000)
         assertNotNull("chi risponde resta", ask { screens.shown })
     }
 
@@ -402,6 +405,7 @@ class ScreenTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             val clipboard = app.getSystemService(ClipboardManager::class.java)
             scenario.onActivity { clipboard.setPrimaryClip(ClipData.newPlainText("prova", "segreto del telefono")) }
+            note("Spesa")
             open()
             press(text(R.string.library_search))
             until("un campo aperto", 10) { screens.shown!!.input.editing }
@@ -436,6 +440,8 @@ class ScreenTest {
             app.lock.unlock()
             app.changed()
         }
+        // mettere un blocco spegne «Dal computer», e quindi anche questo
+        Thread.sleep(1500)
         open()
         until("quello libero") { said().any { "Fuori" in it } }
         assertFalse(ask { said().any { "Dentro la chiusa" in it } })
@@ -448,6 +454,9 @@ class ScreenTest {
             app.lock.choose(LockScope.APP, emptySet())
             app.lock.unlock()
         }
+        until("si spegne") { screens.shown == null }
+        Thread.sleep(1000)
+        open(0)
         until("tutta chiusa") { text(R.string.screen_locked) in said() && said().none { "Fuori" in it } }
     }
 
