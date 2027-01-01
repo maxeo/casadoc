@@ -544,14 +544,21 @@ class Library(
     internal val trash get() = File(root, "trash")
     internal val restored get() = File(root, "restored")
 
-    /** Toglie il documento dalla libreria senza buttarlo: resta com'è, con la cartella in cui stava, finché non lo si ripristina o elimina. */
-    fun trash(id: String) = locked {
+    /**
+     * Toglie il documento dalla libreria senza buttarlo: resta com'è, con la cartella in cui stava, finché non lo si ripristina o elimina. Con
+     * [copyOf] è la versione di prima di quel documento, e se ne va con lui quando entra in cassaforte.
+     */
+    fun trash(id: String, copyOf: String? = null) = locked {
         if (!present(id)) return@locked
         trash.mkdirs()
+        if (copyOf != null) write(File(home(id), INFO), info(id).copy(copyOf = copyOf).bytes())
         // prima la data, poi lo spostamento: fermandosi in mezzo il documento è ancora nella libreria
         write(File(home(id), DELETED), now().toInstant().toEpochMilli().toString().toByteArray())
         move(home(id), File(trash, id))
     }
+
+    /** Le voci del cestino che sono versioni di prima di [id]. */
+    internal fun copiesOf(id: String): List<File> = locked { trash.listFiles().orEmpty().filter { readInfo(File(it, INFO))?.copyOf == id } }
 
     /** I documenti e le cartelle nel cestino, dall'ultimo eliminato. */
     fun trashed(): List<TrashedEntry> = locked {
@@ -600,6 +607,8 @@ class Library(
         step()
         move(home, home(id))
         File(home(id), DELETED).delete()
+        // chi la rimette fra i documenti la vuole tenere: da qui è un documento come gli altri
+        info(id).let { if (it.copyOf != null) write(File(home(id), INFO), it.copy(copyOf = null).bytes()) }
         settle(listOf(id))
         null
     }
@@ -1040,10 +1049,10 @@ class Library(
     }
 
     // edited: diverso dall'ultima copia importata o esportata; touched: diverso da come è arrivato; created: quando è nato qui, dalla 0.4.9;
-    // item: solo nel cestino, da quale casadoc viene (ItemTrash.kt). Sta qui e non in un file suo: chi non lo conosce, come una versione di prima, vede un file normale
-    internal data class Info(val changed: Long, val digests: List<String>, val edited: Boolean, val touched: Boolean, val folder: String? = null, val created: Long? = null, val item: JsonObject? = null) {
+    // copyOf: solo nel cestino, di quale documento è la versione di prima; item: solo nel cestino, da quale casadoc viene (ItemTrash.kt). Sta qui e non in un file suo: chi non lo conosce, come una versione di prima, vede un file normale
+    internal data class Info(val changed: Long, val digests: List<String>, val edited: Boolean, val touched: Boolean, val folder: String? = null, val created: Long? = null, val item: JsonObject? = null, val copyOf: String? = null) {
         fun bytes() = Json.write(JsonObject("changed" to JsonNumber(changed), "digests" to JsonArray(digests.map(::JsonText)),
-            "edited" to JsonBool(edited), "touched" to JsonBool(touched), "folder" to folder?.let(::JsonText), "created" to created?.let { JsonNumber(it) }, "item" to item)).toByteArray()
+            "edited" to JsonBool(edited), "touched" to JsonBool(touched), "folder" to folder?.let(::JsonText), "created" to created?.let { JsonNumber(it) }, "item" to item, "copy_of" to copyOf?.let(::JsonText))).toByteArray()
     }
 
     /** La cartella scritta in `info.json` di [home], anche se non c'è più; null se è in cima, o se il file non si legge e allora [broken]. */
@@ -1060,7 +1069,7 @@ class Library(
     internal fun readInfo(file: File): Info? = try {
         val o = Json.parse(String(stored(file))) as JsonObject
         Info((o["changed"] as JsonNumber).raw.toLong(), (o["digests"] as JsonArray).items.mapNotNull { it.text }, (o["edited"] as JsonBool).value, (o["touched"] as JsonBool).value, o["folder"].text,
-            (o["created"] as? JsonNumber)?.raw?.toLongOrNull(), o["item"] as? JsonObject)
+            (o["created"] as? JsonNumber)?.raw?.toLongOrNull(), o["item"] as? JsonObject, o["copy_of"].text)
     } catch (e: Exception) {
         null
     }
