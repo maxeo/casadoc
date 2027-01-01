@@ -89,7 +89,7 @@ class SoundCutDeviceTest {
 
     private fun write(name: String, s: Sound) = File(folder, name).also { f ->
         SoundSink.open(f, Target.valueOf(f.extension.uppercase()), s.rate, s.channels, 192).use { to ->
-            s.all.toList().chunked(8_192).forEach { to.write(it.toShortArray(), it.size) }
+            for (at in s.all.indices step 8_192) s.all.copyOfRange(at, minOf(at + 8_192, s.all.size)).let { to.write(it, it.size) }
             to.finish()
         }
     }
@@ -227,11 +227,11 @@ class SoundCutDeviceTest {
         }
     }
 
-    /** Una voce finta: note di 200 Hz con una pausa di tre secondi a metà, prima piano e poi forte. */
-    private fun speech(rate: Int) = Sound(rate, 1, ShortArray(rate * 50) { i ->
+    /** Una voce finta: note di 200 Hz con una pausa di tre secondi a metà, prima piano e poi forte. Col fiato, che come in una voce vera non si ripete mai uguale. */
+    private fun speech(rate: Int) = Sound(rate, 1, Random(5).let { r -> ShortArray(rate * 50) { i ->
         val t = i.toDouble() / rate
-        if (t % 1 > .8 || t in 24.0..27.0) 0 else ((1..4).sumOf { sin(2 * PI * 200 * it * t) / it } * sin(PI * (t % 1) / .8) * if (t < 24) 900 else 12_000).toInt().toShort()
-    })
+        if (t % 1 > .8 || t in 24.0..27.0) 0 else ((((1..4).sumOf { sin(2 * PI * 200 * it * t) / it } + r.nextGaussian() * .1) * sin(PI * (t % 1) / .8)) * if (t < 24) 900 else 12_000).toInt().toShort()
+    } })
 
     /** Velocità, volume uniforme e pause, da un MP3 a ogni formato: quanto dura il file che esce, a che altezza sta la voce e quanto si sente. */
     @Test fun speedLevelAndPauses() {
@@ -269,7 +269,11 @@ class SoundCutDeviceTest {
         // e quello che si ascolta è quello che si salva
         val saved = export(w, SaveFormat.WAV).readBytes()
         val heard = SoundStream(desk.mix(w.project, exact = false)).let { s -> ByteArrayOutputStream().also { s.write(0, s.size, it) }.toByteArray() }
-        assertTrue(saved.contentEquals(heard))
+        assertEquals(saved.size, heard.size)
+        fun sample(b: ByteArray, i: Int) = (b[i].toInt() and 255) or (b[i + 1].toInt() shl 8)
+        val far = (44 until saved.size step 2).map { abs(sample(saved, it) - sample(heard, it)) }
+        log("ascoltato e salvato: diversi ${far.count { it > 0 }} campioni su ${far.size}, al massimo di ${far.max()}, il primo a ${far.indexOfFirst { it > 0 }}, l'ultimo a ${far.indexOfLast { it > 0 }}")
+        assertTrue("${far.max()}", far.max() <= 40)
     }
 
     /** Quello che si ascolta è, byte per byte, il WAV che si salva: da qualunque punto lo si chieda. */

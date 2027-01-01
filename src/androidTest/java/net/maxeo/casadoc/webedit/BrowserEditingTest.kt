@@ -552,7 +552,9 @@ class BrowserEditingTest : BrowserTest() {
         main { model.soundEditor.create(files) }
         until("i due audio") { model.soundEditor.session?.project?.pieces?.size == 2 }
         assertEquals(15_000_000L, main { model.soundEditor.session!!.project.length })
-        until("la bozza") { left().size == 1 }
+        // si chiede da qui: sul thread principale Android non fa usare la rete
+        val end = System.currentTimeMillis() + 20_000
+        while (left().size != 1 && System.currentTimeMillis() < end) Thread.sleep(50)
         val draft = left().single()["draft"].text!!
         fun drop() = p.send("/api/edit/drop", "{\"draft\":\"$draft\"}").first
         assertEquals("il telefono ce l'ha aperto", 409, drop())
