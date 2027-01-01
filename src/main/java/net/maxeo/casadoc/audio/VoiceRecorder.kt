@@ -11,11 +11,13 @@ import net.maxeo.casadoc.developer.roomLeft
 import net.maxeo.casadoc.format.CasadocReader
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.video.VoiceClock
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.math.abs
 
@@ -23,7 +25,7 @@ import kotlin.math.abs
  * Registra la voce in [file] (AAC, un canale, 48 kHz) mentre si guarda un montaggio, dicendo a [clock] quando è entrato ogni campione: per questo non basta
  * MediaRecorder. Il microfono è quello che sceglie Android. Se deve fermarsi da sé chiama [onStop], su un altro thread; il file si chiude con [finish].
  */
-class VoiceRecorder(private val file: File, private val clock: VoiceClock, private val onStop: (Stop) -> Unit) {
+class VoiceRecorder(@Suppress("UNUSED_PARAMETER") reserved: Reserved, private val file: File, private val clock: VoiceClock, private val onStop: (Stop) -> Unit) {
     /** Perché si è fermata: il microfono è passato a un'altra app o a una chiamata, manca lo spazio, o un errore. */
     enum class Stop { TAKEN, SPACE, FAILED }
 
@@ -66,6 +68,7 @@ class VoiceRecorder(private val file: File, private val clock: VoiceClock, priva
             return false
         }
         record.registerAudioRecordingCallback(Executor { it.run() }, watch)
+        open.incrementAndGet()
         worker = thread(name = "voice", priority = Thread.MAX_PRIORITY) { run(record) }
         if (heard.await(3, TimeUnit.SECONDS)) return true
         finish()
@@ -115,6 +118,7 @@ class VoiceRecorder(private val file: File, private val clock: VoiceClock, priva
         } finally {
             runCatching { record.unregisterAudioRecordingCallback(watch) }
             record.release()
+            open.decrementAndGet()
         }
     }
 
@@ -135,6 +139,11 @@ class VoiceRecorder(private val file: File, private val clock: VoiceClock, priva
         private const val TAG = "CasadocVoice"
         const val RATE = 48_000
         private const val BIT_RATE = 128_000
+
+        private val open = AtomicInteger()
+
+        /** Una ha il microfono, da qualunque editor. */
+        val running get() = open.get() > 0
 
         /** Di quanto il codificatore AAC di Android sposta avanti il suono, in µs: 2048 campioni. Lo controlla VoiceDeviceTest. */
         const val DELAY = 2048 * 1_000_000L / RATE

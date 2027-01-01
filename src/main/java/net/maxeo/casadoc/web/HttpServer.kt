@@ -109,6 +109,8 @@ class HttpServer(
     private val limits: HttpLimits = HttpLimits(),
     /** Da dove ci si può collegare. */
     private val allowed: (InetAddress) -> Boolean = { true },
+    /** Le strade che può chiedere anche una cornice chiusa, che come origine dice `null`: si leggono e basta, e non si affidano ai biscotti. */
+    private val framed: (String) -> Boolean = { false },
     private val handle: (HttpRequest) -> HttpResponse,
 ) : AutoCloseable {
     private val listening = ServerSocket()
@@ -327,7 +329,8 @@ class HttpServer(
                 if (old != null) if (name.lowercase() in SINGLE) throw HttpProblem(400) else headers[name.lowercase()] = if (name.equals("cookie", true)) "$old; $value" else "$old, $value"
             }
             if (headers["host"] != host) throw HttpProblem(if (headers["host"] == null) 400 else 421)
-            if (headers["origin"].let { it != null && it != "http://$host" }) throw HttpProblem(403)
+            val path = decode(target.substringBefore('?'), false)
+            if (headers["origin"].let { it != null && it != "http://$host" && !(it == "null" && method == "GET" && framed(path)) }) throw HttpProblem(403)
             if (method !in METHODS) throw HttpProblem(405)
             // i browser mandano sempre la lunghezza; due modi di dire dove finisce il corpo sono un modo per confondere
             if ("transfer-encoding" in headers) throw HttpProblem(501)
@@ -336,7 +339,6 @@ class HttpServer(
             if (!target.startsWith("/")) throw HttpProblem(400)
             val waits = headers["expect"].equals("100-continue", true)
             val body = HttpBody(input, length, { if (waits) output.now("HTTP/1.1 100 Continue\r\n\r\n".toByteArray()) }, { within(limits.stall) }, { within(null) })
-            val path = decode(target.substringBefore('?'), false)
             val query = HashMap<String, String>()
             for (pair in target.substringAfter('?', "").split('&')) if (pair.isNotEmpty()) {
                 if (query.put(decode(pair.substringBefore('='), true), decode(pair.substringAfter('=', ""), true)) != null) throw HttpProblem(400)

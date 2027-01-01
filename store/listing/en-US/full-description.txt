@@ -1,4 +1,4 @@
-CasaDoc is a file manager with the viewers built in. Browse the folders on your phone, tap a file and it opens right there, with no need to look for another app. No account and no ads.
+CasaDoc is a file manager with the viewers built in. Tap a file and it opens right there, with no need for another app. No account and no ads.
 
 FILE MANAGER
 • Internal storage and SD cards, favorites, recent files, categories
@@ -10,7 +10,7 @@ FILE MANAGER
 • Converts documents, photos, books, tables, video, audio and archives to other formats
 
 INSTALLED APPS
-• Permissions, last use and space taken by each app; find the ones you have not used for a long time
+• Permissions, last use and space taken by each app
 • Save an app's APK, and see what an APK contains before installing it
 
 PDF
@@ -19,7 +19,7 @@ PDF
 • Add text, check marks and highlights; rotate, move and delete pages
 • Merge, split, compress, add or remove a password
 • Always saves a copy: the original is left untouched
-• Recognizes the text in scans on your phone: Latin alphabet, Chinese, Japanese and Korean
+• Recognizes the text in scans: Latin alphabet, Chinese, Japanese and Korean
 
 DOCUMENTS AND BOOKS
 • DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP
@@ -34,6 +34,7 @@ PHOTOS, VIDEO AND AUDIO
 • Make a PDF from photos, scans and other PDFs
 • Video with adjustable speed, subtitles, audio tracks and picture-in-picture
 • Audio with chapters, lyrics and sleep timer, also with the screen off
+• Audio editor: cuts, speed, volume, background music
 
 PHOTO EDITOR
 • Quick retouch, or an advanced editor with layers, masks and selections
@@ -53,7 +54,7 @@ CAMERA AND VIDEO EDITOR
 
 READ ALOUD
 • Reads PDFs, documents, books and emails with the voices installed on your phone
-• Highlights the word being read; saves the reading to an audio file
+• Highlights the word being read; saves to an audio file
 
 YOUR DOCUMENTS
 • A private library organized in folders, separate from the rest of your phone
@@ -64,15 +65,16 @@ YOUR DOCUMENTS
 • Home screen widgets
 
 COMPUTER AND SERVERS
-• Your phone's files in a computer's browser, on the same network, if you turn it on
+• From a computer's browser, on the same network and if you turn it on: open files, upload folders, edit photos, videos and audio
+• From another phone or tablet, the whole app in the browser
 • Windows and NAS network folders (SMB), SFTP, WebDAV, Nextcloud and S3 storage
 
 PERMISSIONS, ASKED ONLY WHEN NEEDED
-• All files access: for the file manager. Without it you can still open files from other apps and use your library
-• Installed apps and usage data: for the Apps screen and to work out the space taken
-• Installing packages: to install an APK that you open
+• All files access: for the file manager. Without it you can still open files from other apps
+• Installed apps and usage data: for the Apps screen and space taken
+• Installing packages: for APKs that you open
 • Camera: only while the camera screen is open
 • Microphone: for what you record and for the audio level on the camera screen
 • Notifications: for audio controls and the progress of operations
 
-Nothing you open, write or record reaches us. Files leave your phone only when you share them, copy them to your server or let a computer in.
+Nothing you open, write or record reaches us. Files leave your phone only when you share them, copy them to your server or let a device in.

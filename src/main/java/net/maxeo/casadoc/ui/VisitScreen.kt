@@ -103,7 +103,7 @@ private val PALETTE = listOf(0xFF138275, 0xFFA44C79, 0xFF525CB1, 0xFFA65D14, 0xF
 fun VisitScreen(model: AppViewModel, session: DocumentSession, d: Document) {
     val visit = d.visit!!
     val audio = d.manifest.audio
-    val player = model.app.player
+    val player = model.sound.player
     val state by player.state.collectAsState()
     var stream by rememberSaveable { mutableIntStateOf(0) }
     val recording = audio.getOrNull(stream)

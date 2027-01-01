@@ -21,6 +21,14 @@ npm ci
 npm run check && npm run build && npm test   # the tests use the installed Chrome
 ```
 
+The pages that edit photos, videos and sounds in a browser are plain modules in `src/main/assets/web-access/edit`, with nothing to build. Their tests use the
+installed Chrome and a made-up phone (`web/pages/phone.mjs`) that reads commands, limits and texts from the Kotlin sources, and fail if a command
+has no place in the page:
+
+```bash
+cd web && npm run pages
+```
+
 To look at a viewer without a phone, open files in the real page with
 `./gradlew testDebugUnitTest --tests '*PreviewTest' "-Ppreview=/path/a.docx;/path/b.docx"`: screenshots go to `build/preview/`. It needs Python
 with Playwright (`PREVIEW_PYTHON`) and Edge.
@@ -158,7 +166,9 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 | `view/` | the readers: from a file to a page |
 | `code/` | QR codes and barcodes without Android: from an image to the codes in it (`CodeReader`; how the image is prepared is in `CodePrep`, where a code may be in `CodeSpots`), what they say and how to write them |
 | `cloud/` | remote folders: the `RemoteStore` contract and one folder per service (WebDAV, S3, SFTP, SMB) |
-| `web/`, `ui/web/` | “From your computer”: a small HTTP server without Android (`HttpServer`), who gets in (`Access`), the addresses (`WebSite`), what is reached (`Shelf`: documents and phone), the switch and its service (`WebAccess`, `WebService`). The page is in `assets/web-access/` |
+| `web/`, `ui/web/` | “From your computer”: a small HTTP server without Android (`HttpServer`), who gets in (`Access`), the addresses (`WebSite`), what is reached (`Shelf`: documents and phone; `InnerShelf`: what was taken out of an archive), files that arrive in pieces (`Uploads`), files opened in the page (`Openings`), saving texts and tables (`Edits`), the switch and its service (`WebAccess`, `WebService`). The page is in `assets/web-access/`: plain modules, `page.js` starts them. `web/screen/` is the whole app on another phone's screen: a private virtual display with a `Presentation`, sent as JPEG strips (`ScreenFrames`), with touches and keys coming back (`ScreenInput`) |
+| `soundedit/`, `ui/soundedit/` | cutting a sound: pieces of files one after the other (`SoundProject`, `SoundEdits`), the samples they make (`SoundMix`, with 5 ms joins), heard as a WAV that is never written (`SoundStream`, for the app and the browser) and saved as a new file (`SoundExport`, `SoundTags`). `SoundMap` is the waveform of a file, with marks to find a sample again in an MP3 or AAC. `SoundDesk` opens, keeps drafts and saves |
+| `commands/`, `webedit/` | what can be done in the photo, video and sound editors, as named commands with limits (`PhotoCommands`, `VideoCommands`, `SoundCommands`), and the same editors from the browser: sessions (`PhotoSeat`, `VideoSeat`, `SoundSeat`), who holds a file (`Editors`), addresses (`EditSite`), pictures (`PhotoLens`, `Channel`). A new command must also be declared in `BrowserCommands` and given a place in the page (`assets/web-access/edit`: `shell.js` is shared, `photo.js` is the photo editor, `audio.js` the sound editor; files and texts are listed in `EditAssets` and `EditTexts`) |
 | `media/`, `audio/`, `photo/`, `pdf/`, `ocr/` | video, sound and read aloud, image decoders, PDF, text recognition |
 | `vision/` | what a picture shows, without UI, found on the phone: `FaceFinder` gives the faces. LiteRT runs the models of `assets/vision/`, on the processor only; `tools/vision/yunet.py` makes the one for faces. `CutoutEngine` finds the thing tapped in a photo, with a model that is not in the app: `CutoutModel` holds its address, size and SHA-256, `tools/vision/cutout.py` packs it |
 | `camera/` | Camera2 sessions, recording with MediaRecorder, microphone levels and publishing videos to MediaStore |
@@ -195,7 +205,15 @@ Rules that hold everywhere:
   `Shelf`, which checks every path again after resolving links; the vault, the app's own folders and settings are in none. Backups never
   come out: a renamed one shows in the phone's list, but its first bytes give it away. Names are compared only through `folded`, because the
   phone's storage ignores case and may ignore invisible characters. Whatever reads a document for a while holds a `Passage`, which stops it
-  when the document enters the vault. Every change needs the session's sign and our own `Origin`. After touching `web/`, run its unit tests and `WebAccessTest` on an emulator.
+  when the document enters the vault. Every change needs the session's sign and our own `Origin`. The readers and the text editor run in a
+  sandboxed frame of no origin: it has no cookie and no sign, only a ticket that reads the one file it shows (`Openings`), and the page treats its
+  messages as untrusted. An upload stays in the work folder until it is whole, and never takes a name that is already there unless the user chose to replace it. After touching `web/`, run its unit tests and `WebAccessTest` on an emulator.
+- **The app in a browser has no pass.** With “Use the app” the same screens also run for someone far away, who must never reach the vault, the
+  settings, the backups, “From your computer”, the camera or the microphone. Those pieces are `Reserved.Something()`: they can be drawn only with a
+  `Reserved`, and only a window of the phone makes one. Camera and microphone ask for it too. While the screen is open no `OpenVault` can be
+  born (`ScreenBar`). A model knows who is looking from its `viewer`, null on the phone: ask `model.lock`, never `app.lock`, whether something is
+  locked, and copy with `copyText`. Dialogs and sheets come from `ui/window`, never from Material or Android, because that screen has no activity to
+  hang them on. `ScreenSourcesTest` holds the closed lists; after touching any of this run `ScreenTest` on an emulator, before and after Android 12.
 - **Files are not trusted.** Whatever comes from a file goes through `Html.text`, `Html.attribute` or `Html.link`; scripts in a file never run;
   rows, images and depth have limits. A broken file gives an `UnreadableException` with a clear message, never a crash.
 - **Nothing is half written.** Files are written aside and take their name only when complete.
@@ -240,8 +258,8 @@ The animated guides (Tools → Guides) are fake CasaDoc screens with a finger th
    HTML, each action changes the state. Draw what the real screen shows, with the app's names: `k.w('files_move')` and `k.n(key, count)` take
    them from the resources, `k.top`, `k.row`, `k.nav`… are the parts every screen has, `k.d` the sample data of `tools/screenshots/texts.py`.
    Elements that can be touched carry `data-a` (action), `data-v` (value), `data-h` (action on long press) and `data-t` (name for the steps).
-2. A guide is data, in `guides/<topic>.js`: `guide(id, { topic, screen, icon, steps })`, with 3 to 8 steps made with `tap`, `hold`, `type`,
-   `drag` and `scroll`: the target (`T(name)` or `A(action)`), the action and its value. `names` fills the placeholders of the sentence with
+2. A guide is data, in `guides/<topic>.js`: `guide(id, { topic, screen, icon, steps })`, with 3 to 8 steps made with `tap`, `click` (a tap
+   with the mouse, for the pages seen from a computer), `hold`, `type`, `drag` and `scroll`: the target (`T(name)` or `A(action)`), the action and its value. `names` fills the placeholders of the sentence with
    the names of buttons: a key, or `k => k.w(key, value)` for a name with a placeholder of its own; `endNames` does the same for the last one.
 3. The texts go in `strings_guides*.xml` in every language: `guide_<id>`, `guide_<id>_detail`, `guide_<id>_1`… one per step, `guide_<id>_end`.
 4. A line in `ui/guides/Guides.kt`, with where «Try it now» leads.

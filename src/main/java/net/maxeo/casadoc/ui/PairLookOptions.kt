@@ -33,15 +33,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import net.maxeo.casadoc.R
-import net.maxeo.casadoc.video.Framing
-import net.maxeo.casadoc.video.PairBorder
-import net.maxeo.casadoc.video.PairLayout
-import net.maxeo.casadoc.video.PairLook
-import net.maxeo.casadoc.video.PairShape
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.roundToInt
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.video.Framing
+import net.maxeo.casadoc.video.PairBorder
+import net.maxeo.casadoc.video.PairGeometry
+import net.maxeo.casadoc.video.PairLayout
+import net.maxeo.casadoc.video.PairLook
+import net.maxeo.casadoc.video.PairShape
 
 @Composable
 internal fun PairLookOptions(
@@ -109,11 +110,33 @@ internal fun PairShapes(look: PairLook, choose: ((PairLook) -> PairLook) -> Unit
         })
     }
 
-private fun percent(value: Float) = "${(value * 100).roundToInt()} %"
+internal fun percent(value: Float) = "${(value * 100).roundToInt()} %"
 
 @Composable
 private fun PairHeading(id: Int) =
     Text(stringResource(id), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+
+/**
+ * La parte che si vede di ogni ripresa, [names] di quella sotto e di quella sopra: quanto è ingrandita e, dove ha spazio, dove si sposta. I cursori vanno da un bordo
+ * all'altro; senza spazio non ci sono. [shapes] è la forma delle due riprese, in un video di forma [aspect].
+ */
+@Composable
+internal fun PairShots(look: PairLook, aspect: Float, shapes: List<Float>, names: List<String>, adjust: (PairLook) -> Unit, finish: () -> Unit) {
+    val geometry = PairGeometry(aspect)
+    for (i in 0..1) {
+        val rect = geometry.slot(look, i) ?: continue
+        val framing = look.framing(i)
+        val window = geometry.window(rect, shapes[i], framing)
+        fun to(x: Float = framing.x, y: Float = framing.y, zoom: Float = framing.zoom) = adjust(look.withFraming(i, Framing(x, y, zoom)))
+        Text(names[i], Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+        PairSlider(R.string.webedit_video_zoom, framing.zoom, 1f..4f, { to(zoom = it) }, finish, "%.1f×".format(framing.zoom))
+        if (window.width < ROOM) (window.width / 2..1 - window.width / 2).let { PairSlider(R.string.studio_shape_horizontal, window.x, it, { x -> to(x = x) }, finish, percent((window.x - it.start) / (it.endInclusive - it.start))) }
+        if (window.height < ROOM) (window.height / 2..1 - window.height / 2).let { PairSlider(R.string.studio_shape_vertical, window.y, it, { y -> to(y = y) }, finish, percent((window.y - it.start) / (it.endInclusive - it.start))) }
+    }
+}
+
+/** Meno di così e di una ripresa c'è altro da vedere. */
+private const val ROOM = .999f
 
 @Composable
 private fun PairSlider(label: Int, value: Float, range: ClosedFloatingPointRange<Float>, change: (Float) -> Unit, finish: () -> Unit, spoken: String? = null) {

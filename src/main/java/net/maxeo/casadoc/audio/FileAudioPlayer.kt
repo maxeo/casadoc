@@ -75,7 +75,7 @@ data class FileAudioState(
  * ([FilePlaybackService]). Le registrazioni dei documenti restano di [AudioPlayer]: i due si passano il focus audio, quindi ne
  * suona sempre uno solo. Si usa dal thread principale.
  */
-class FileAudioPlayer(private val context: Context, private val scope: CoroutineScope, private val positions: Positions) : Player.Listener {
+class FileAudioPlayer(private val context: Context, private val scope: CoroutineScope, private val positions: Positions, private val away: Away? = null) : Player.Listener {
     private val _state = MutableStateFlow(FileAudioState())
     val state: StateFlow<FileAudioState> = _state.asStateFlow()
 
@@ -112,10 +112,10 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
             p.addListener(this@FileAudioPlayer)
             p.setMediaItems(items, contents.indexOf(content), (from * 1000).toLong())
             p.setPlaybackSpeed(_state.value.speed)
-            session = MediaSession.Builder(context, QuietPlayer(context, p, { outside.open }) { _state.value.content?.let(::nameOf) }).setId("files").setSessionActivity(MainActivity.pending(context)).setMediaButtonPreferences(buttons(contents.size > 1)).build()
+            if (away == null) session = MediaSession.Builder(context, QuietPlayer(context, p, { outside.open }) { _state.value.content?.let(::nameOf) }).setId("files").setSessionActivity(MainActivity.pending(context)).setMediaButtonPreferences(buttons(contents.size > 1)).build()
             p.prepare()
             // il servizio si avvia adesso, che l'app è davanti: poi pensa da solo a mettersi in primo piano quando suona
-            try {
+            if (away == null) try {
                 context.startService(Intent(context, FilePlaybackService::class.java))
             } catch (e: IllegalStateException) {
                 AppLog.warning(TAG, LogEvent.PLAYBACK_START, e)
@@ -126,7 +126,7 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
                     if (p.isPlaying) remember()
                 }
             }
-            if (wantsPlay) p.play()
+            if (wantsPlay) go(p)
             wantsPlay = false
         }
     }
@@ -158,7 +158,11 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
     private fun play() {
         val p = player ?: return
         if (p.playbackState == Player.STATE_ENDED) p.seekTo(p.currentMediaItemIndex, 0)
-        p.play()
+        go(p)
+    }
+
+    private fun go(p: Player) {
+        if (away?.mayPlay?.invoke() != false) p.play()
     }
 
     fun pause() {
@@ -179,7 +183,7 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
         remember()
         p.seekTo(index, 0)
         p.prepare()
-        p.play()
+        go(p)
     }
 
     /** Al secondo [seconds] del file [index] della coda, senza cambiare se suona o no. */
@@ -232,8 +236,9 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
         player?.removeListener(this)
         player?.release()
         player = null
-        context.stopService(Intent(context, FilePlaybackService::class.java))
+        if (away == null) context.stopService(Intent(context, FilePlaybackService::class.java))
         _state.value = FileAudioState(speed = _state.value.speed)
+        (context.applicationContext as CasadocApp).traces.released()
     }
 
     // solo i file lunghi si riprendono da dove si era: una canzone no
@@ -265,7 +270,7 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
     }
 
     override fun onEvents(p: Player, events: Player.Events) {
-        if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) (context.applicationContext as CasadocApp).widgets.listening.moved()
+        if (away == null && events.contains(Player.EVENT_POSITION_DISCONTINUITY)) (context.applicationContext as CasadocApp).widgets.listening.moved()
         if (!events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_AVAILABLE_COMMANDS_CHANGED)) return
         val s = _state.value
         _state.value = s.copy(duration = if (p.duration == C.TIME_UNSET) 0.0 else p.duration / 1000.0, seekable = p.isCurrentMediaItemSeekable)

@@ -12,6 +12,9 @@
     <string name="zones_draw_free">동영상에서 가릴 대상의 둘레를 손가락으로 그리세요.</string>
     <string name="zones_center">가운데에 놓기</string>
     <string name="zones_follow">조금씩 앞으로 가면서 영역이 어긋나면 옮기세요. 수정한 곳 사이에서는 저절로 움직입니다.</string>
+    <string name="zones_apply_all">영역 전체</string>
+    <string name="zones_apply_here">이 지점</string>
+    <string name="zones_apply_hint">변경은 영역 전체에 적용됩니다. 움직이는 것을 따라가려면 앞으로 가서 ‘이 지점’을 선택하세요.</string>
     <string name="zones_outside">이 프레임에는 영역이 없습니다.</string>
     <string name="zones_turn_left">왼쪽으로 돌리기</string>
     <string name="zones_turn_right">오른쪽으로 돌리기</string>

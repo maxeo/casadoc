@@ -1,8 +1,8 @@
 package net.maxeo.casadoc
 
+import net.maxeo.casadoc.photoedit.PhotoWork
 import android.app.ActivityManager
 import android.net.ConnectivityManager
-import android.net.Uri
 import com.google.ai.edge.litert.LiteRtException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -10,31 +10,22 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.l10n.UiText
-import net.maxeo.casadoc.l10n.tr
-import net.maxeo.casadoc.photoedit.Blur
 import net.maxeo.casadoc.photoedit.Cut
 import net.maxeo.casadoc.photoedit.CutTap
 import net.maxeo.casadoc.photoedit.Cutting
 import net.maxeo.casadoc.photoedit.Edits
-import net.maxeo.casadoc.photoedit.Layer
 import net.maxeo.casadoc.photoedit.PhotoProject
-import net.maxeo.casadoc.photoedit.Picture
 import net.maxeo.casadoc.photoedit.PixelStore
-import net.maxeo.casadoc.photoedit.Spot
 import net.maxeo.casadoc.photoedit.gl.Painter
-import net.maxeo.casadoc.ui.photoedit.Trace
 import net.maxeo.casadoc.vision.CutoutDamaged
 import net.maxeo.casadoc.vision.CutoutEngine
 import net.maxeo.casadoc.vision.CutoutModel
-import net.maxeo.casadoc.vision.Dot
 
 /**
  * «Scontorna»: lo scaricamento del modello, solo se lo si chiede, e i tocchi sulla foto. Alla rete si chiede quel file e basta: la foto si guarda sul
  * telefono, in memoria. Il modello resta aperto solo mentre lo si usa.
  */
-class Cutouts(private val model: AppViewModel) {
-    private val app = model.app
-    private val editor get() = model.photoEditor
+class Cutouts(private val app: CasadocApp) {
     private val state = app.cutout
     private val files = state.files
     val present get() = state.present
@@ -57,14 +48,12 @@ class Cutouts(private val model: AppViewModel) {
     }
 
     /** Toglie il modello dal telefono: se serve ancora si riscarica. */
-    fun remove() {
-        model.task(UiText(R.string.cutout_removed)) {
-            withContext(editor.painter) {
-                close()
-                files.remove()
-            }
-            state.gone()
+    suspend fun remove() {
+        withContext(PhotoWork.painter) {
+            close()
+            files.remove()
         }
+        state.gone()
     }
 
     // ---------------------------------------------------------------- i tocchi
@@ -76,25 +65,9 @@ class Cutouts(private val model: AppViewModel) {
     private var store: PixelStore? = null
     private var resting: Job? = null
 
-    /** Il soggetto al centro, per chi non può toccare la foto. */
-    fun middle() {
-        val p = editor.session?.project ?: return
-        tap(Spot(p.width / 2.0, p.height / 2.0), true, 1.0, true)
-    }
-
-    /** Un tocco nel punto [at] dell'immagine: quello che c'è lì si tiene, o si toglie; con [near] va bene anche lì intorno. */
-    fun tap(at: Spot, keep: Boolean, radius: Double, near: Boolean = false) {
-        val s = editor.session ?: return
-        val p = s.project
-        if (!present || at.x !in 0.0..p.width.toDouble() || at.y !in 0.0..p.height.toDouble()) return
-        val l = Cutting.target(p, s.selected) ?: return model.say(UiText(R.string.photoedit_choose_picture))
-        if (l.locked) return model.say(UiText(R.string.photoedit_locked_detail))
-        if (!keep && l.mask == null) return model.say(UiText(R.string.cutout_tap))
-        val tap = CutTap(Dot((at.x / p.width).toFloat(), (at.y / p.height).toFloat()), keep)
-        editor.turn(PhotoSession.Waiting(Trace.Line(listOf(at), radius), null), { it.selected = l.id }) { now, project -> cut(now, project, l.id, tap, near) }
-    }
-
-    private fun cut(s: PhotoSession, p: PhotoProject, id: String, tap: CutTap, near: Boolean): PhotoProject {
+    /** Il tocco [tap] sul livello [id]: quello che c'è lì si tiene, o si toglie; con [near] va bene anche lì intorno. Bloccante, sul thread dei pennelli. */
+    internal fun cut(s: PhotoWork, p: PhotoProject, id: String, tap: CutTap, near: Boolean): PhotoProject {
+        if (!present) throw FileProblem(UiText(R.string.cutout_failed))
         val l = p.find(id) ?: return p
         if (store !== s.store) {
             cuts.clear()
@@ -138,7 +111,7 @@ class Cutouts(private val model: AppViewModel) {
         } catch (e: LinkageError) {
             throw FileProblem(UiText(R.string.cutout_failed))
         } finally {
-            resting = app.scope.launch(editor.painter) {
+            resting = app.scope.launch(PhotoWork.painter) {
                 delay(REST)
                 close()
             }
@@ -157,33 +130,8 @@ class Cutouts(private val model: AppViewModel) {
     /** Si è posato lo strumento: il modello si chiude. */
     internal fun rest() {
         resting?.cancel()
-        resting = app.scope.launch(editor.painter) { close() }
+        resting = app.scope.launch(PhotoWork.painter) { close() }
     }
-
-    // ---------------------------------------------------------------- lo sfondo
-
-    private fun behind(make: (PhotoSession, PhotoProject, Layer) -> Layer?) {
-        val s = editor.session ?: return
-        val l = Cutting.target(s.project, s.selected) ?: return model.say(UiText(R.string.photoedit_choose_picture))
-        editor.turn(PhotoSession.Waiting(null, null), { it.selected = l.id }) { now, p -> p.find(l.id)?.let { Cutting.put(p, l.id, make(now, p, it)) } ?: p }
-    }
-
-    fun clear() = behind { _, _, _ -> null }
-
-    fun color(color: Int) = behind { s, p, l -> Cutting.color(s.store, p, l.id, tr(R.string.cutout_backdrop), color) }
-
-    fun blur() = behind { s, p, l -> Painter(s.store).use { Cutting.blurred(s.store, p, l.id, tr(R.string.cutout_backdrop), Cutting.BLUR, it) } }
-
-    /** Un'altra foto dietro al soggetto. */
-    fun photo(uri: Uri) = editor.bring(uri) { s, found ->
-        val ref = (found.content as Picture).pixels
-        val l = Cutting.target(s.project, s.selected) ?: return@bring
-        s.step(Cutting.put(s.project, l.id, Cutting.photo(s.project, l.id, tr(R.string.cutout_backdrop), ref)))
-        s.selected = l.id
-    }
-
-    /** Quanto è sfocato lo sfondo. */
-    fun soften(session: PhotoSession, layer: String, radius: Float) = session.adjust(layer, true, Blur(radius))
 
     private companion object {
         /** Quanti insiemi di tocchi si ricordano, per annullare e continuare da lì. */

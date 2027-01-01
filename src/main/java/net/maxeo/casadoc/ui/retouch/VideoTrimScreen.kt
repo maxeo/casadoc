@@ -129,6 +129,7 @@ internal fun VideoTrimScreen(model: AppViewModel, editing: VideoEditing) = Casad
     }
     fun play() {
         if (playing) return player.pause()
+        if (!model.sound.mayPlay()) return
         player.seekTo(editing.range.start / 1000)
         player.play()
     }
@@ -177,7 +178,7 @@ internal fun VideoTrimScreen(model: AppViewModel, editing: VideoEditing) = Casad
             }
         }
     }
-    if (saving) SavingDialog(stringResource(R.string.retouch_saving_video), stringResource(R.string.retouch_saving_hint))
+    if (saving) SavingDialog(model.jobs, stringResource(R.string.retouch_saving_video), stringResource(R.string.retouch_saving_hint))
     if (leaving) LeaveDialog({ leaving = false }) { model.retouching.close() }
 }
 

@@ -22,6 +22,7 @@ import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.studio.SaveEstimate
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.studio.abilities
+import net.maxeo.casadoc.ui.window.ModalBottomSheet
 import net.maxeo.casadoc.video.SaveAbilities
 import net.maxeo.casadoc.video.SaveChoice
 import net.maxeo.casadoc.video.SaveFormat
@@ -48,7 +49,7 @@ private val SaveFormat.label get() = when (this) {
     else -> null
 }
 
-private val SaveFormat.detail get() = when (this) {
+internal val SaveFormat.detail get() = when (this) {
     SaveFormat.MP4 -> R.string.saveas_mp4_detail
     SaveFormat.MP4_SMALL -> R.string.saveas_mp4_small_detail
     SaveFormat.MKV -> R.string.saveas_mkv_detail
@@ -65,7 +66,7 @@ private val SaveFormat.detail get() = when (this) {
     SaveFormat.OTIO -> R.string.saveas_otio_detail
 }
 
-private val LossKind.label get() = when (this) {
+internal val LossKind.label get() = when (this) {
     LossKind.EFFECTS -> R.string.saveas_loss_effects
     LossKind.COLORS -> R.string.saveas_loss_colors
     LossKind.GREEN_SCREEN -> R.string.saveas_loss_green_screen

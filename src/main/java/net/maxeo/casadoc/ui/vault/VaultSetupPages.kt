@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.VaultFlow
 import net.maxeo.casadoc.VaultFlow.Ask
 import net.maxeo.casadoc.l10n.UiText
@@ -25,7 +26,7 @@ import net.maxeo.casadoc.vault.VaultSetup.Step
 
 /** I passi per fare una cassaforte, o solo il suo codice. */
 @Composable
-internal fun SetupPage(flow: VaultFlow, setup: VaultSetup, activity: Activity) = when (setup.step) {
+internal fun Reserved.SetupPage(flow: VaultFlow, setup: VaultSetup, activity: Activity) = when (setup.step) {
     Step.WHAT -> WhatPage(flow, setup)
     Step.LEVEL -> VaultPage(flow, stringResource(R.string.vault_choose_level), { MainButton(stringResource(R.string.vault_next), onClick = setup::next) }) {
         Lead(stringResource(R.string.vault_choose_level_lead))
@@ -43,7 +44,7 @@ internal fun SetupPage(flow: VaultFlow, setup: VaultSetup, activity: Activity) =
 }
 
 @Composable
-private fun WhatPage(flow: VaultFlow, setup: VaultSetup) = VaultPage(flow, stringResource(R.string.vault_title), {
+private fun Reserved.WhatPage(flow: VaultFlow, setup: VaultSetup) = VaultPage(flow, stringResource(R.string.vault_title), {
     MainButton(stringResource(R.string.vault_next), onClick = setup::next)
     QuietButton(stringResource(R.string.vault_not_now), onClick = flow::leave)
 }) {
@@ -55,7 +56,7 @@ private fun WhatPage(flow: VaultFlow, setup: VaultSetup) = VaultPage(flow, strin
 }
 
 @Composable
-private fun CodePage(flow: VaultFlow, setup: VaultSetup) = VaultPage(flow, stringResource(R.string.vault_code), {
+private fun Reserved.CodePage(flow: VaultFlow, setup: VaultSetup) = VaultPage(flow, stringResource(R.string.vault_code), {
     MainButton(stringResource(R.string.vault_code_create), Icons.Key, !flow.busy, setup::makeCode)
     QuietButton(stringResource(R.string.vault_without_code), !flow.busy, setup::refuse)
 }) {
@@ -68,7 +69,7 @@ private fun CodePage(flow: VaultFlow, setup: VaultSetup) = VaultPage(flow, strin
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ShowPage(flow: VaultFlow, setup: VaultSetup, activity: Activity) = VaultPage(flow, stringResource(R.string.vault_show_title), {
+private fun Reserved.ShowPage(flow: VaultFlow, setup: VaultSetup, activity: Activity) = VaultPage(flow, stringResource(R.string.vault_show_title), {
     MainButton(stringResource(R.string.vault_show_kept), enabled = !flow.busy, onClick = setup::next)
 }) {
     val code = setup.code ?: return@VaultPage
@@ -83,7 +84,7 @@ private fun ShowPage(flow: VaultFlow, setup: VaultSetup, activity: Activity) = V
 }
 
 @Composable
-private fun CheckPage(flow: VaultFlow, setup: VaultSetup, activity: Activity) {
+private fun Reserved.CheckPage(flow: VaultFlow, setup: VaultSetup, activity: Activity) {
     val verify = { flow.verifyGroups(activity) }
     VaultPage(flow, stringResource(R.string.vault_check_title), {
         MainButton(stringResource(R.string.vault_check), enabled = !flow.busy, onClick = verify)
@@ -97,7 +98,7 @@ private fun CheckPage(flow: VaultFlow, setup: VaultSetup, activity: Activity) {
 }
 
 @Composable
-private fun ReadyPage(flow: VaultFlow, setup: VaultSetup) = VaultPage(flow, null, {
+private fun Reserved.ReadyPage(flow: VaultFlow, setup: VaultSetup) = VaultPage(flow, null, {
     MainButton(stringResource(R.string.vault_open_it), onClick = flow::showItems)
     QuietButton(stringResource(R.string.vault_ready_back), onClick = flow::leave)
 }) {

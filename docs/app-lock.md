@@ -34,6 +34,7 @@ Every way to reach a document, and what stops it while the lock is closed. A new
 | picture in picture | the video goes on; going back to the app asks to unlock |
 | search inside the files of the phone | only files of the phone: the library is in the app's private folder, and `.casadoc` files and backups are never read. Whole app: `LockGate` hides results and excerpts, also coming back from the recent apps; the index is still kept up to date |
 | the page on the local network ([`web/`](../src/main/java/net/maxeo/casadoc/web)) | its screen, turning it on and letting a device in wait for the unlock. Once on it stays on when the lock closes, and whoever was let in also sees what is locked: the screen says so. Setting a lock turns it off |
+| the whole app on another phone's screen ([`web/screen/`](../src/main/java/net/maxeo/casadoc/web/screen)) | always shut, even while the phone is unlocked, and it can't be unlocked from there (`WindowLock`). Opening it closes the vault, which stays shut on the phone too until that screen closes |
 | documents opened or shared in another app before closing | out of reach: Android's grant ends with that app |
 
 Code outside the screens, such as widgets, asks `AppLock.isLocked(id)` off the main thread and never shows a document for which it is true,

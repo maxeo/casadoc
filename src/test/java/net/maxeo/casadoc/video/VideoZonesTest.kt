@@ -45,6 +45,18 @@ class VideoZonesTest {
         near(.6f, z.at(3 * s).x)
     }
 
+    /** Spostata tutta, ogni correzione fa lo stesso passo; guardata in quell'istante è dove la si è messa. */
+    @Test fun theWholeZoneMovesTogether() {
+        val z = zone().moved(ZoneKey(2 * s, .5f, .5f, 3f, 55f))
+        assertEquals(listOf(s, 3 * s), z.keys.map { it.at })
+        z.at(2 * s).let { near(.5f, it.x); near(.5f, it.y); near(3f, it.scale); near(55f, it.turn) }
+        z.keys[0].let { near(.3f, it.x); near(.3f, it.y); near(2f, it.scale); near(10f, it.turn) }
+        z.keys[1].let { near(.7f, it.x); near(.7f, it.y); near(4f, it.scale); near(100f, it.turn) }
+        // ridisegnata, la forma è nuova dappertutto
+        val drawn = zone().moved(ZoneKey(s, .2f, .4f, points = listOf(PairPoint(.3f, .3f))))
+        for (at in listOf(s, 3 * s)) assertEquals(listOf(PairPoint(.3f, .3f)), drawn.at(at).points)
+    }
+
     /** Da 359 a 1 sono due gradi, non trecentocinquantotto. */
     @Test fun turningGoesTheShortWay() {
         fun half(a: Float, b: Float) = zone(keys = arrayOf(ZoneKey(0, .5f, .5f, turn = a), ZoneKey(2 * s, .5f, .5f, turn = b))).at(s).turn
@@ -199,6 +211,7 @@ class VideoZonesTest {
             "NaN" to { it.replace("\"x\":0.2", "\"x\":\"NaN\"") }, "troppo grande" to { it.replace("\"x\":0.2", "\"x\":1e99") }, "fuori" to { it.replace("\"x\":0.2", "\"x\":7") },
             "scala zero" to { it.replace("\"scale\":2.0", "\"scale\":0") }, "schiacciata" to { it.replace("\"points\":[0.1,0.2]", "\"points\":[0,0.2]") }, "un punto" to { it.replace("\"points\":[0.1,0.2]", "\"points\":[0.1]") },
             "stesso istante" to { it.replace("\"at\":3000000", "\"at\":1000000") }, "rovescia" to { it.replace("\"end\":4000000,\"kind\"", "\"end\":-1,\"kind\"") },
+            "senza punti" to { it.replace("\"points\":[0.1,0.2]", "\"points\":[]") }, "libera senza punti" to { it.replace("\"OVAL\"", "\"FREE\"").replace("\"points\":[0.1,0.2]", "\"points\":[]") },
             "non un elenco" to { it.replace("\"zones\":[", "\"zones\":3,\"x\":[") }, "non un oggetto" to { it.replace("\"zones\":[", "\"zones\":[7,") },
         )
         for ((name, change) in bad) {

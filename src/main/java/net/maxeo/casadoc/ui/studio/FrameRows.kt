@@ -19,7 +19,14 @@ import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.SheetRow
+import net.maxeo.casadoc.ui.window.AlertDialog
 import net.maxeo.casadoc.video.PatchEdits
+import net.maxeo.casadoc.studio.VideoCommands.PIECE
+import net.maxeo.casadoc.studio.VideoCommands.PATCH
+import net.maxeo.casadoc.studio.VideoCommands.END
+import net.maxeo.casadoc.studio.VideoCommands.TIME
+import net.maxeo.casadoc.studio.VideoCommands.BY
+import net.maxeo.casadoc.studio.VideoCommands
 
 /** Solo per le riprese, di A o di un'altra traccia: il fotogramma sotto l'indicatore si ritocca nell'editor avanzato, e i ritocchi già fatti si cambiano. */
 @Composable
@@ -50,7 +57,7 @@ internal fun FrameSheet(sheet: Sheet.Frame, s: EditorSession, photos: PhotoEdito
     // il fotogramma sotto l'indicatore può essere cominciato un po' prima; si cerca quando si preme, se no può essere ancora quello di dov'era l'indicatore
     fun cut(end: Boolean) = here?.let { time -> scope.launch {
         val f = withContext(Dispatchers.IO) { sources.frameAt(piece.file, time) }
-        s.step(if (end) PatchEdits.bounds(s.project, sheet.clip, sheet.patch, end = PatchEdits.until(f)) else PatchEdits.bounds(s.project, sheet.clip, sheet.patch, start = f))
+        s.run(VideoCommands.patchEdge(PIECE of sheet.clip, PATCH of sheet.patch, END of end, TIME of if (end) PatchEdits.until(f) else f))
     } }
     if (shown != null) for (end in listOf(false, true)) {
         val name = stringResource(if (end) R.string.video_frame_end else R.string.video_frame_start)
@@ -60,7 +67,7 @@ internal fun FrameSheet(sheet: Sheet.Frame, s: EditorSession, photos: PhotoEdito
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 for (more in listOf(false, true)) {
                     val amount = (if (more) "+" else "−") + stringResource(R.string.studio_seconds, Formats.decimal(STEP / 1_000_000.0))
-                    OutlinedButton({ s.step(PatchEdits.nudge(s.project, sheet.clip, sheet.patch, end, if (more) STEP else -STEP)) },
+                    OutlinedButton({ s.run(VideoCommands.patchNudge(PIECE of sheet.clip, PATCH of sheet.patch, END of end, BY of if (more) STEP else -STEP)) },
                         Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$name $amount" }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text(amount) }
                 }
                 OutlinedButton({ cut(end) }, Modifier.heightIn(min = 48.dp), enabled = here != null, contentPadding = PaddingValues(horizontal = 12.dp)) { Text(stringResource(if (end) R.string.zones_to else R.string.zones_from)) }
@@ -73,7 +80,7 @@ internal fun FrameSheet(sheet: Sheet.Frame, s: EditorSession, photos: PhotoEdito
     }
     SheetRow(Icons.Trash, stringResource(R.string.video_frame_remove)) {
         close()
-        s.step(PatchEdits.remove(s.project, sheet.clip, sheet.patch))
+        s.run(VideoCommands.removePatch(PIECE of sheet.clip, PATCH of sheet.patch))
     }
 }
 

@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import net.maxeo.casadoc.ui.window.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -86,7 +86,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import net.maxeo.casadoc.ui.photoedit.Sample
 import net.maxeo.casadoc.ui.photoedit.SampleRow
-import net.maxeo.casadoc.ui.photoedit.label
+import net.maxeo.casadoc.photoedit.label
 
 /** Le parti del ritocco. */
 private enum class Part { CROP, FILTERS, COLORS, HEAL }
@@ -148,7 +148,7 @@ internal fun PhotoRetouchScreen(model: AppViewModel, editing: PhotoEditing) = Ca
         asking = false
         model.retouching.savePhoto(place)
     }
-    if (saving) SavingDialog(stringResource(R.string.retouch_saving_photo), null)
+    if (saving) SavingDialog(model.jobs, stringResource(R.string.retouch_saving_photo), null)
     if (leaving) LeaveDialog({ leaving = false }) { model.retouching.close() }
 }
 

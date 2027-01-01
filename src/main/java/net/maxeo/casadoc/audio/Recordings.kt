@@ -24,6 +24,7 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
+import net.maxeo.casadoc.ui.Reserved
 import java.io.File
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
@@ -70,9 +71,11 @@ class Recordings(private val app: CasadocApp) {
     private val own = ConcurrentHashMap.newKeySet<File>()
 
     /** Comincia: in un casadoc, o se [document] è null in un file nuovo di Documenti, che si chiama [title] e va in [folder]. */
-    fun start(document: String?, title: String, folder: String? = null) {
+    fun start(@Suppress("UNUSED_PARAMETER") reserved: Reserved, document: String?, title: String, folder: String? = null) {
         if (_state.value != null) return
         app.player.pause()
+        // l'altoparlante finirebbe nella registrazione
+        app.webOrNull?.screens?.shown?.sound?.pause()
         try {
             ContextCompat.startForegroundService(app, Intent(app, RecordingService::class.java)
                 .putExtra(RecordingService.DOCUMENT, document).putExtra(RecordingService.TITLE, title).putExtra(RecordingService.FOLDER, folder))
@@ -82,15 +85,16 @@ class Recordings(private val app: CasadocApp) {
         }
     }
 
-    fun togglePause() = send(RecordingService.PAUSE)
+    // ogni comando vuole il lasciapassare, non solo il primo: riprendere una registrazione in pausa riaccende il microfono
+    fun togglePause(@Suppress("UNUSED_PARAMETER") reserved: Reserved) = send(RecordingService.PAUSE)
 
     /** Ferma e salva; con [ask] poi si propone di darle un nome (vedi [unnamed]). */
-    fun stop(ask: Boolean = false) {
+    fun stop(@Suppress("UNUSED_PARAMETER") reserved: Reserved, ask: Boolean = false) {
         naming = ask
         send(RecordingService.STOP)
     }
 
-    fun named() {
+    fun named(@Suppress("UNUSED_PARAMETER") reserved: Reserved) {
         _unnamed.value = null
     }
 

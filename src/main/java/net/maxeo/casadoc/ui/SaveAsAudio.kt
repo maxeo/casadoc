@@ -9,11 +9,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
+import net.maxeo.casadoc.ui.window.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import net.maxeo.casadoc.ui.window.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -88,6 +88,8 @@ fun SaveAsAudio(title: String, document: SpokenDocument, speech: SpeechReader, s
 /** L'attesa mentre si salva un audio, con come fermarlo, e com'è andata. */
 @Composable
 fun AudioExportProgress(export: SpeechExport, say: (UiText) -> Unit) {
+    // da un browser non se ne comincia: quello in corso è del telefono
+    if (LocalContext.current.viewer() != null) return
     LaunchedEffect(export.outcome) {
         export.outcome?.let(say)
         export.outcome = null

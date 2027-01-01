@@ -71,6 +71,7 @@ import net.maxeo.casadoc.ui.ConfirmDialog
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.LocalRaised
+import net.maxeo.casadoc.ui.LocalReserved
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.NameDialog
 import net.maxeo.casadoc.ui.OverflowMenu
@@ -115,6 +116,7 @@ fun FilesScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel,
 
     var ask by remember { mutableStateOf<Ask?>(null) }
     val menu = { e: FileEntry -> fileActions(model, files, listOf(e), barred = false) { ask = it } }
+    val reserved = LocalReserved.current
     val bars = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
     Column(Modifier.fillMaxSize().imePadding()) {
         val below = selecting || clipboard != null
@@ -124,7 +126,7 @@ fun FilesScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel,
                 if (selecting) {
                     val bin = files.trashShown
                     if (bin != null) SelectionBar(files.selected.size, bin.size, files::back, { files.select(bin.map { it.id }) }) { }
-                    else if (files.place is Place.Remote) SelectionBar(files.selected.size, if (files.partial) 0 else here.size, files::back, { files.select(here.map { it.path }) }) { RemoteSelectionMenu(files) }
+                    else if (files.place is Place.Remote) SelectionBar(files.selected.size, if (files.partial) 0 else here.size, files::back, { files.select(here.map { it.path }) }) { reserved?.RemoteSelectionMenu(files) }
                     else SelectionBar(files.selected.size, if (files.partial || files.place == Place.Similar) 0 else here.size, files::back, { files.select(here.map { it.path }) }) {
                         val chosen = here.filter { it.path in files.selected }
                         // andando alla cartella di un file, quello è scelto prima che l'elenco arrivi
@@ -140,8 +142,8 @@ fun FilesScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel,
                         Place.Cleanup -> CleanupScreen(files, apps, onUnused, onApps)
                         Place.Similar -> SimilarScreen(model, files, selecting)
                         Place.Same -> DuplicatesScreen(model, files, selecting, menu)
-                        is Place.Remote -> RemoteScreen(model, files, p, selecting)
-                        is Place.Connect -> files.remote.form?.let { RemoteFormScreen(files, it) }
+                        is Place.Remote -> reserved?.RemoteScreen(model, files, p, selecting)
+                        is Place.Connect -> files.remote?.form?.let { reserved?.RemoteFormScreen(files, it) }
                         else -> ListScreen(model, files, p, selecting, menu)
                     }
                 }
@@ -154,7 +156,7 @@ fun FilesScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel,
                     val chosen = bin.filter { it.id in files.selected }
                     BarButton(Icons.Restore, stringResource(R.string.files_restore)) { files.restore(chosen) }
                     BarButton(Icons.Trash, stringResource(R.string.files_delete_forever), color = MaterialTheme.colorScheme.error) { ask = Ask.Forever(chosen) }
-                } else if (files.place is Place.Remote) RemoteSelectionBar(files)
+                } else if (files.place is Place.Remote) reserved?.RemoteSelectionBar(this, files)
                 else {
                     val chosen = files.chosen()
                     BarButton(Icons.Copy, stringResource(R.string.common_copy)) { files.pick(chosen.map { it.file }, PasteMode.COPY) }
@@ -210,7 +212,7 @@ private fun fileActions(model: AppViewModel, files: FilesViewModel, chosen: List
         })
         add(MenuAction(Icons.Star, if (all.all { it.path in files.favorites }) tr(R.string.files_favorite_remove) else tr(R.string.files_favorite_add)) { files.toggleFavorites(all) })
         add(MenuAction(Icons.Copy, if (one != null) tr(R.string.common_copy_path) else tr(R.string.files_copy_paths)) {
-            copyText(model.app, all.joinToString("\n") { it.path })
+            model.copy(all.joinToString("\n") { it.path })
             files.select(emptyList())
         })
         add(MenuAction(Icons.Info, tr(R.string.common_info)) { ask(Ask.Info(all)) })

@@ -12,6 +12,9 @@
     <string name="zones_draw_free">Sur la vidéo, passez le doigt autour de ce que vous voulez masquer.</string>
     <string name="zones_center">Placer au centre</string>
     <string name="zones_follow">Avancez petit à petit : quand la zone n\'est plus à sa place, déplacez-la. Entre deux corrections, elle bouge toute seule.</string>
+    <string name="zones_apply_all">Toute la zone</string>
+    <string name="zones_apply_here">Ce point</string>
+    <string name="zones_apply_hint">Vos changements s’appliquent à toute la zone. Pour suivre quelque chose qui bouge, avancez et choisissez «\u00A0Ce point\u00A0».</string>
     <string name="zones_outside">La zone n\'est pas dans cette image.</string>
     <string name="zones_turn_left">Tourner à gauche</string>
     <string name="zones_turn_right">Tourner à droite</string>

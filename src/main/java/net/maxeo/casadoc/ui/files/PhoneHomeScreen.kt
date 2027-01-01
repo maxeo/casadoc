@@ -58,6 +58,7 @@ import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.ui.IconTile
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.Loading
+import net.maxeo.casadoc.ui.LocalReserved
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.Panel
 import net.maxeo.casadoc.ui.Refreshable
@@ -76,7 +77,9 @@ fun PhoneHomeScreen(model: AppViewModel, files: FilesViewModel, menu: (FileEntry
 @Composable
 private fun HomeGrid(model: AppViewModel, files: FilesViewModel, home: PhoneHome, menu: (FileEntry) -> List<MenuAction>) {
     // null finché non si sa se ce ne sono: mostrandoli prima salterebbero da un capo all'altro
-    val remotes by files.remote.list.collectAsState()
+    val remotes = files.remote?.list?.collectAsState()?.value
+    // da un browser i collegamenti non si vedono, e non se ne aggiungono
+    val reserved = LocalReserved.current
     // coi caratteri grandi le tessere sono meno e più larghe: le parole ci stanno
     val tile = 100.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
     LazyVerticalGrid(GridCells.Adaptive(tile), Modifier.fillMaxSize(), rememberPlaceState(files, Place.Home), PaddingValues(16.dp, 0.dp, 16.dp, 24.dp),
@@ -90,7 +93,7 @@ private fun HomeGrid(model: AppViewModel, files: FilesViewModel, home: PhoneHome
         wide { SearchButton(stringResource(R.string.files_search_phone)) { files.go(Place.Search(null)) } }
         items(home.volumes, { "volume ${it.root}" }, { GridItemSpan(maxLineSpan) }) { v -> VolumeCard(v) { files.go(Place.Folder(v.root)) } }
         // chi ha già dei collegamenti li usa come le memorie
-        if (!remotes.isNullOrEmpty()) remoteCards(files)
+        if (reserved != null && !remotes.isNullOrEmpty()) remoteCards(reserved, files)
         if (home.recent.isNotEmpty()) {
             wide {
                 Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -109,7 +112,7 @@ private fun HomeGrid(model: AppViewModel, files: FilesViewModel, home: PhoneHome
         title(tr(R.string.files_folders))
         items(home.shortcuts, { "folder ${it.folder}" }) { s -> Tile(s.icon, stringResource(s.label), colorsOf(null, true)) { files.go(Place.Folder(s.folder)) } }
         // i libri sono sparsi fra le cartelle: lo scaffale li raccoglie
-        item("books") { Tile(net.maxeo.casadoc.ui.books.BookIcons.Book, stringResource(R.string.books_title), colorsOf(null, true)) { model.app.books.openShelf() } }
+        item("books") { Tile(net.maxeo.casadoc.ui.books.BookIcons.Book, stringResource(R.string.books_title), colorsOf(null, true)) { model.sound.books.openShelf() } }
         if (home.favorites.isNotEmpty()) {
             title(tr(R.string.files_favorites))
             items(home.favorites, { "favorite ${it.path}" }, { GridItemSpan(maxLineSpan) }) { e ->
@@ -121,7 +124,7 @@ private fun HomeGrid(model: AppViewModel, files: FilesViewModel, home: PhoneHome
         wide {
             Line(Icons.Trash, stringResource(R.string.common_trash), if (home.trashed == 0) stringResource(R.string.files_trash_empty_short) else elements(home.trashed)) { files.go(Place.Bin) }
         }
-        if (remotes?.isEmpty() == true) remoteCards(files)
+        if (reserved != null && remotes?.isEmpty() == true) remoteCards(reserved, files)
     }
 }
 

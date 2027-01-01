@@ -27,25 +27,40 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.EditorSession
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.PairDivider
 import net.maxeo.casadoc.ui.pairTouches
-import net.maxeo.casadoc.video.PairEdits
+import net.maxeo.casadoc.video.Edits
+import net.maxeo.casadoc.video.OverlayEdits
+import net.maxeo.casadoc.ui.percent
 import net.maxeo.casadoc.video.PairGeometry
 import net.maxeo.casadoc.video.PairLayout
+import net.maxeo.casadoc.video.PairLook
+import net.maxeo.casadoc.video.PairPoint
+import net.maxeo.casadoc.video.PairRect
+import net.maxeo.casadoc.video.PairSnap
 import net.maxeo.casadoc.video.PairTarget
 import net.maxeo.casadoc.video.Tracks
+import net.maxeo.casadoc.video.VideoProject
+import net.maxeo.casadoc.video.corner
 import net.maxeo.casadoc.video.drag
+import net.maxeo.casadoc.video.lookAt
+import net.maxeo.casadoc.video.seenAt
 import net.maxeo.casadoc.video.target
-import kotlin.math.roundToInt
+import kotlin.math.hypot
+import net.maxeo.casadoc.studio.VideoCommands.PIECE
+import net.maxeo.casadoc.studio.VideoCommands.PLACE
+import net.maxeo.casadoc.studio.VideoCommands.WAS
+import net.maxeo.casadoc.studio.VideoCommands.LOOK
+import net.maxeo.casadoc.studio.VideoCommands
 
 /** I colori delle tracce video nell'editor: uguali nelle strisce, nei pulsanti e nel bordo mentre si tocca. Nel video non ci sono. */
 @Composable
@@ -66,69 +81,135 @@ internal fun onShotColor(index: Int) = when (index) {
 internal fun shotLetter(index: Int) = Tracks.letter(index)
 
 /**
- * Le due camere sotto le dita, coi gesti della fotocamera. Fuori dal loro spazio si toccano solo il riquadro e la linea, e lo aprono; dentro, il
- * tocco sul riquadro porta ad «Aspetto».
+ * I pezzi sotto le dita, coi gesti della fotocamera. Un tocco sceglie quello più in alto, un altro lì stesso quello sotto; riquadri e linee si spostano senza
+ * sceglierli prima. Nello spazio delle due camere si sistemano anche le riprese, e il tocco sul riquadro porta ad «Aspetto». [behind]: dopo un salto, l'istante
+ * dell'immagine che si vede ancora; [before]: dopo una modifica, il montaggio com'è lì. Il contorno la aspetta.
  */
 @Composable
-internal fun PairPreviewTouches(editing: PairEditing, place: PairPlace, sources: Sources, aspect: Float) {
-    val look = editing.look ?: return
+internal fun PictureTouches(s: EditorSession, editing: PairEditing, sources: Sources, aspect: Float, behind: Long?, before: VideoProject?) {
+    val place = editing.place
+    val look = editing.look
     var active by remember { mutableStateOf<PairTarget?>(null) }
+    // il pezzo preso dal gesto, e dove si era toccato l'ultima volta
+    var taken by remember { mutableStateOf<String?>(null) }
+    var last by remember { mutableStateOf<PairPoint?>(null) }
+    // dov'è davvero il dito, senza lo scatto: se no dal centro non si uscirebbe più
+    var free by remember { mutableStateOf<PairLook?>(null) }
+    var lines by remember { mutableStateOf<PairSnap?>(null) }
     val geometry = remember(aspect) { PairGeometry(aspect) }
-    val aspects by produceState(listOf(aspect, aspect), place.first, place.other, place.composed, place.firstPose, place.otherPose, aspect) {
-        value = withContext(Dispatchers.IO) {
-            listOf(place.firstPose.aspect(sources.aspect(place.first)).takeIf { !place.composed } ?: aspect, place.otherPose.aspect(sources.aspect(place.other)) ?: aspect)
-        }
-    }
+    val aspects = shotShapes(place, sources, aspect)
     DisposableEffect(editing) { onDispose { editing.settle(commit = false) } }
-    val views = stringResource(R.string.studio_two_views)
-    val moves = if (look.layout != PairLayout.INSET) emptyList() else listOf(
+    val preview = stringResource(R.string.webedit_video_preview)
+    val moves = if (look?.layout != PairLayout.INSET) emptyList() else listOf(
         R.string.pair_left to (-STEP to 0f), R.string.pair_right to (STEP to 0f), R.string.pair_up to (0f to -STEP), R.string.pair_down to (0f to STEP),
     ).map { (label, step) ->
         CustomAccessibilityAction(stringResource(label)) {
-            editing.apply { second, p -> PairEdits.shift(second, p.span, p.look, geometry.moveInset(p.look, step.first, step.second)) }
+            editing.apply { p -> VideoCommands.look(PIECE of p.id, PLACE of p.at, WAS of p.look, LOOK of geometry.moveInset(p.look, step.first, step.second)) }
             true
         }
     }
+    fun pile(point: PairPoint) = if (point !in PairRect.FULL) emptyList() else s.project.seenAt(minOf(s.position, s.project.length - 1), point, geometry)
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().semantics {
-        contentDescription = views
-        if (editing.open) customActions = moves else onClick { editing.enter(); true }
+        contentDescription = preview
+        customActions = moves
     }.pairTouches(
-        hit = { point, reach -> geometry.target(look, point, reach)?.takeIf { editing.open || it !is PairTarget.Shot } },
-        tap = { target, _ ->
-            if (!editing.open) editing.enter()
-            else if (target == PairTarget.Inset) editing.styling = true
+        hit = hit@{ point, reach ->
+            taken = null
+            // quello scelto viene prima degli altri, anche se sta sotto
+            if (look != null) {
+                if (geometry.corner(look, point, reach)) return@hit PairTarget.Corner
+                geometry.target(look, point, reach)?.let { if (editing.open && pile(point).firstOrNull()?.inset != true || it !is PairTarget.Shot) return@hit it }
+            }
+            if (s.markStart != null) return@hit null
+            val top = pile(point).firstOrNull() ?: return@hit null
+            taken = top.id
+            if (top.inset) PairTarget.Inset else PairTarget.Shot(0)
+        },
+        tap = tap@{ target, point ->
+            if (editing.open) {
+                val other = taken
+                if (other == null) { if (target == PairTarget.Inset) editing.styling = true } else pile(point).find { it.id == other }?.let { editing.enter(it.track) }
+                return@tap
+            }
+            if (s.markStart != null) return@tap
+            val all = pile(point)
+            val again = last?.let { hypot((it.x - point.x) * aspect, it.y - point.y) < SAME } == true
+            last = point
+            val now = all.indexOfFirst { it.id == place?.id || s.project.clips.getOrNull(s.selected)?.id == it.id }
+            all.getOrNull(if (again && now >= 0) (now + 1) % all.size else 0)?.let { editing.pick(it.id) }
         },
         press = { active = it },
-        drag = { target, step ->
-            val start = editing.look
-            if (start != null) {
-                val next = geometry.drag(start, target, aspects::get, step)
-                if (next != start) editing.attempt(next)
+        drag = drag@{ target, step ->
+            val other = taken
+            if (other != null) {
+                // le riprese intere non si spostano
+                if (target !is PairTarget.Inset) return@drag
+                taken = null
+                if (editing.open) pile(step.at).find { it.id == other }?.let { editing.enter(it.track) } else editing.pick(other)
             }
+            if (target is PairTarget.Shot && !editing.open) return@drag
+            val start = free ?: editing.look ?: return@drag
+            val next = geometry.drag(start, target, aspects::get, step)
+            if (next == start) return@drag
+            free = next
+            lines = if (target is PairTarget.Inset && s.snap) geometry.snapped(next) else null
+            editing.attempt(lines?.look ?: next)
         },
         finish = { commit ->
+            free = null
+            lines = null
             if (commit) editing.draft?.let { editing.attempt(geometry.settled(it)) }
             editing.settle(commit)
-            // chi sposta senza aver aperto vede subito quanto dura la modifica, e può cambiarla
-            if (commit && !editing.open) editing.enter()
         },
     )) {
-        val target = active
-        if (look.layout == PairLayout.HALVES) PairDivider(geometry, look, target == PairTarget.Line)
-        val index = when (target) {
-            PairTarget.Inset -> if (look.swapped) 0 else 1
-            is PairTarget.Shot -> target.index.takeIf { editing.open }
-            PairTarget.Line, null -> null
+        if (place == null || look == null) {
+            // un pezzo di A senza altre riprese
+            val index = Edits.clipAt(s.project, s.position)
+            if (index >= 0 && index == s.selected) ChosenMarks(0, s.nameOf(s.project.clips[index].file), null, geometry)
+            return@BoxWithConstraints
+        }
+        // mentre si trascina, al posto del nome c'è la misura o dov'è il centro
+        val measure = if (free == null) null else if (active == PairTarget.Corner) percent(look.size) else if (active == PairTarget.Inset) "${percent(look.x)} · ${percent(look.y)}" else null
+        val seen = when {
+            editing.draft != null -> look
+            before != null -> before.lookOn(place.upper, behind ?: s.position)
+            behind != null -> place.lookAt(behind)
+            else -> look
         } ?: return@BoxWithConstraints
+        ChosenMarks(place.upper, measure ?: s.nameOf(place.other), seen, geometry, lines)
+        val target = active
+        if (seen.layout == PairLayout.HALVES) PairDivider(geometry, seen, target == PairTarget.Line)
+        // sistemando una ripresa si vede quale
+        val index = (target as? PairTarget.Shot)?.index?.takeIf { editing.open && taken == null } ?: return@BoxWithConstraints
         val rect = geometry.slot(look, index) ?: return@BoxWithConstraints
-        val rounding = if (target == PairTarget.Inset) (geometry.radius(look) * 50).roundToInt() else 0
-        // il riquadro può essere più grande del video: la misura non si riduce, e quello che esce si taglia
         Box(Modifier.absoluteOffset(maxWidth * (rect.x - .5f), maxHeight * (rect.y - .5f)).align(Alignment.Center)
-            .requiredSize(maxWidth * rect.width, maxHeight * rect.height).border(2.dp, shotColor(place.shot(index)), RoundedCornerShape(rounding)))
+            .requiredSize(maxWidth * rect.width, maxHeight * rect.height).border(2.dp, shotColor(place.shot(index))))
         ShotBadge(place.shot(index), Modifier.absoluteOffset((maxWidth * rect.left + 6.dp).coerceIn(6.dp, maxOf(6.dp, maxWidth - 28.dp)),
             (maxHeight * rect.top + 6.dp).coerceIn(6.dp, maxOf(6.dp, maxHeight - 28.dp))))
     }
 }
+
+/** L'aspetto di quello che c'è sulla traccia [track] all'istante [at]. */
+private fun VideoProject.lookOn(track: Int, at: Long): PairLook? {
+    val time = minOf(at, length - 1)
+    OverlayEdits.at(this, time, track)?.let { return it.lookAt(it.fileAt(time - it.at).coerceIn(it.start, it.end - 1)) }
+    val index = Edits.clipAt(this, time)
+    return clips.getOrNull(index)?.second?.takeIf { track == Tracks.SECOND }?.lookAt(Edits.fileTime(this, index, time))
+}
+
+/** La forma delle due riprese di [place] in un video di forma [aspect], senza le bande nere. */
+@Composable
+internal fun shotShapes(place: PairPlace?, sources: Sources, aspect: Float): List<Float> {
+    val shapes by produceState(listOf(aspect, aspect), place?.first, place?.other, place?.composed, place?.firstPose, place?.otherPose, aspect) {
+        if (place != null) value = withContext(Dispatchers.IO) {
+            listOf(place.firstPose.aspect(sources.aspect(place.first)).takeIf { !place.composed } ?: aspect, place.otherPose.aspect(sources.aspect(place.other)) ?: aspect)
+        }
+    }
+    return shapes
+}
+
+/** Due tocchi così vicini, in altezze del fotogramma, sono nello stesso punto. */
+private const val SAME = .06f
 
 /** La lettera della ripresa sul suo colore. */
 @Composable

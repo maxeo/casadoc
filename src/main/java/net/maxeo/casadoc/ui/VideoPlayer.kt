@@ -63,6 +63,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.audio.sound
 import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.leavesTraces
 import net.maxeo.casadoc.l10n.UiText
@@ -111,7 +112,7 @@ private fun ActiveVideo(file: Content, title: String, bars: Boolean, onBars: (Bo
     val haptics = LocalHapticFeedback.current
     val settings = (context.applicationContext as CasadocApp).settings
     var paused by rememberSaveable { mutableStateOf(false) }   // fermato da chi guarda: ricreando la schermata non riparte
-    val video = remember(file) { VideoState(context.applicationContext, file, title, (context.applicationContext as CasadocApp).positions, scope, settings.resumeVideo) }
+    val video = remember(file) { VideoState(context.applicationContext, file, title, (context.applicationContext as CasadocApp).positions, scope, settings.resumeVideo, context.sound()::mayPlay) }
     LaunchedEffect(video) { video.open(play = !paused && owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) }
     DisposableEffect(video) { onDispose { video.close() } }
     DisposableEffect(video, owner) {

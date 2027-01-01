@@ -120,7 +120,7 @@ internal fun CollageScreen(model: AppViewModel, session: CollageSession) = Casad
         }
     }
     if (leaving) ConfirmDialog(stringResource(R.string.collage_leave), stringResource(R.string.collage_leave_text), stringResource(R.string.collage_leave_action), true, { leaving = false }) { making.close() }
-    if (making.saving) SavingDialog(stringResource(R.string.retouch_saving_photo), null)
+    if (making.saving) SavingDialog(model.jobs, stringResource(R.string.retouch_saving_photo), null)
 }
 
 /** Il collage com'è: col dito si sposta una foto e con due si ingrandisce. */
@@ -128,7 +128,7 @@ internal fun CollageScreen(model: AppViewModel, session: CollageSession) = Casad
 private fun Picture(session: CollageSession, modifier: Modifier) {
     val look = session.look
     val (width, height) = look.shape.size(Collage.SIDE)
-    val cells = remember(look.layout, look.shape, look.gap) { look.cells(width, height) }
+    val cells = remember(session, look.layout, look.shape, look.gap) { look.cells(width, height) }
     val images = remember(session) { session.photos.map { it.preview.asImageBitmap() } }
     val accent = MaterialTheme.colorScheme.primary
     BoxWithConstraints(modifier.padding(12.dp), Alignment.Center) {

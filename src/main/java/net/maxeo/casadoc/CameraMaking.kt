@@ -76,7 +76,12 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     internal val pageLook get() = model.photoPdf.shotLook
     internal fun choosePageLook(look: Appearance) = model.photoPdf.chooseShotLook(look)
 
+    // da un browser non si riprende e non si scatta: quello che c'è è del telefono
     init {
+        if (model.viewer == null) recover()
+    }
+
+    private fun recover() {
         val kept = KeptCapture.find(work)
         if (kept != null && request.let { it == null || it.file == kept.request.file }) {
             saved[NAME] = kept.name
@@ -468,7 +473,7 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         progress = 0f
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
         return try {
-            app.files.alongside(UiText(R.string.cam_saving), { done, total -> handler.post { progress = done.toFloat() / total.coerceAtLeast(1) } }) {
+            model.jobs.alongside(UiText(R.string.cam_saving), { done, total -> handler.post { progress = done.toFloat() / total.coerceAtLeast(1) } }) {
                 operation = it
                 withContext(Dispatchers.IO) { block(it) }
             }

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_computer">Usare CasaDoc dal computer</string>
+    <string name="guide_computer_detail">Aprire, modificare e passare i file nel browser</string>
+    <string name="guide_computer_1">In %1$s, sotto %2$s, tocca %3$s.</string>
+    <string name="guide_computer_2">Tocca %1$s: compare un indirizzo.</string>
+    <string name="guide_computer_3">Sul computer, collegato alla stessa rete Wi-Fi, apri il browser e scrivi quell\'indirizzo.</string>
+    <string name="guide_computer_4">Sul telefono tocca %1$s e punta la fotocamera sul codice che vedi nel computer.</string>
+    <string name="guide_computer_5">Ecco i file del telefono. Fai clic su uno per sceglierlo, due volte per aprirlo.</string>
+    <string name="guide_computer_6">Fai clic su %1$s per averlo anche sul computer.</string>
+    <string name="guide_computer_7">Con %1$s metti sul telefono un file del computer. Puoi anche trascinarlo nella pagina.</string>
+    <string name="guide_computer_8">Quando hai finito, in alto fai clic su %1$s.</string>
+    <string name="guide_computer_end">Fatto. Cassaforte, impostazioni, copie di sicurezza, fotocamera e microfono restano solo sul telefono.</string>
+
+    <string name="guide_otherphone">Usare CasaDoc da un altro telefono</string>
+    <string name="guide_otherphone_detail">L\'app intera nel browser, anche da un tablet</string>
+    <string name="guide_otherphone_1">In %1$s, sotto %2$s, tocca %3$s.</string>
+    <string name="guide_otherphone_2">Tocca %1$s: compare un indirizzo.</string>
+    <string name="guide_otherphone_3">Sull\'altro telefono, collegato alla stessa rete Wi-Fi, apri il browser e scrivi quell\'indirizzo.</string>
+    <string name="guide_otherphone_4">Su questo telefono tocca %1$s e punta la fotocamera sul codice.</string>
+    <string name="guide_otherphone_5">Ecco la tua app: si usa come sempre. Tocca la cartella.</string>
+    <string name="guide_otherphone_6">Per passare alla pagina dei file tocca %1$s.</string>
+    <string name="guide_otherphone_7">Tocca %1$s.</string>
+    <string name="guide_otherphone_end">Fatto. Il suono esce dal telefono con CasaDoc. Cassaforte, impostazioni, copie di sicurezza, fotocamera e microfono restano solo lì, e finché l\'app è aperta altrove la Cassaforte è chiusa anche lì.</string>
+
+    <string name="guide_webphoto">Modificare una foto dal computer</string>
+    <string name="guide_webphoto_detail">Gli stessi strumenti del telefono, su uno schermo grande</string>
+    <string name="guide_webphoto_1">Nella pagina aperta sul computer fai clic sulla foto.</string>
+    <string name="guide_webphoto_2">Fai clic su %1$s.</string>
+    <string name="guide_webphoto_3">Fai clic su %1$s. Accanto ci sono gli altri strumenti, dai livelli al testo.</string>
+    <string name="guide_webphoto_4">Scegli un filtro: la foto cambia subito.</string>
+    <string name="guide_webphoto_5">Fai clic su %1$s.</string>
+    <string name="guide_webphoto_6">Scegli il formato e fai clic su %1$s.</string>
+    <string name="guide_webphoto_end">Fatto: la foto nuova è sul telefono e l\'originale non cambia. Se ti fermi a metà, la bozza resta sul telefono.</string>
+
+    <string name="guide_webvideo">Montare un video dal computer</string>
+    <string name="guide_webvideo_detail">Tagliare, unire ed esportare dal browser</string>
+    <string name="guide_webvideo_1">Nella pagina aperta sul computer fai clic sul video.</string>
+    <string name="guide_webvideo_2">Fai clic su %1$s.</string>
+    <string name="guide_webvideo_3">Fai clic sui tempi, sopra la striscia, nel punto in cui vuoi tagliare.</string>
+    <string name="guide_webvideo_4">Fai clic su %1$s: il video diventa due pezzi.</string>
+    <string name="guide_webvideo_5">Fai clic sul pezzo che non ti serve.</string>
+    <string name="guide_webvideo_6">Fai clic su %1$s.</string>
+    <string name="guide_webvideo_7">Quando il video ti piace, fai clic su %1$s.</string>
+    <string name="guide_webvideo_8">Scegli il formato e fai clic ancora su %1$s.</string>
+    <string name="guide_webvideo_end">Fatto: il video nasce sul telefono, e poi lo puoi scaricare. La voce e le riprese nuove si registrano solo dal telefono.</string>
+
+    <string name="guide_cutaudio">Tagliare un audio</string>
+    <string name="guide_cutaudio_detail">Tenere solo la parte che serve</string>
+    <string name="guide_cutaudio_1">Apri un audio e nel menu %1$s tocca %2$s.</string>
+    <string name="guide_cutaudio_2">Trascina l\'onda finché la linea è dove vuoi cominciare.</string>
+    <string name="guide_cutaudio_3">Tocca %1$s.</string>
+    <string name="guide_cutaudio_4">Trascina ancora l\'onda fin dove vuoi finire.</string>
+    <string name="guide_cutaudio_5">Tocca %1$s.</string>
+    <string name="guide_cutaudio_6">Tocca %1$s: il resto va via.</string>
+    <string name="guide_cutaudio_7">Tocca %1$s.</string>
+    <string name="guide_cutaudio_8">Scegli il formato e tocca ancora %1$s.</string>
+    <string name="guide_cutaudio_end">Fatto: c\'è un file nuovo, e l\'originale resta com\'è. Si può fare anche dal computer.</string>
+</resources>

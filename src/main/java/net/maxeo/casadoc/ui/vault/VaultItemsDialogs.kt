@@ -6,10 +6,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import net.maxeo.casadoc.ui.Reserved
+import net.maxeo.casadoc.ui.window.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import net.maxeo.casadoc.ui.window.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -41,13 +42,15 @@ import net.maxeo.casadoc.ui.pdf.PasswordDialog
 
 /** Le domande della cassaforte. Stanno in fondo all'app perché spostare dentro si chiede da Documenti. */
 @Composable
-fun VaultItemsDialogs(model: AppViewModel) {
+fun Reserved.VaultItemsDialogs(model: AppViewModel) {
     val items = model.vaultItems
     val ask = items.ask ?: return
     val close = { if (items.ask === ask) items.ask = null }
     when (ask) {
         is VaultAsk.MoveIn -> maxOf(1, ask.documents.size).let { n ->
-            Question(pluralStringResource(R.plurals.vault_items_move_in_title, n, n), stringResource(R.string.vault_items_traces), stringResource(R.string.vault_items_move_action), close) { items.transfers.moveIn(ask) }
+            Question(pluralStringResource(R.plurals.vault_items_move_in_title, n, n),
+                listOfNotNull(stringResource(R.string.vault_items_pages_lost).takeIf { ask.pages }, stringResource(R.string.vault_items_collage_lost).takeIf { ask.collage }, stringResource(R.string.vault_items_traces)).joinToString("\n\n"),
+                stringResource(R.string.vault_items_move_action), close) { items.transfers.moveIn(ask) }
         }
         is VaultAsk.TakeOut -> items.under(ask.documents, ask.folders).size.coerceAtLeast(1).let { n ->
             Question(pluralStringResource(R.plurals.vault_items_take_out_title, n, n), pluralStringResource(R.plurals.vault_items_take_out_text, n), stringResource(R.string.vault_items_take_out_action), close) { items.transfers.takeOut(ask) }
@@ -74,7 +77,7 @@ fun VaultItemsDialogs(model: AppViewModel) {
 
 // prima si chiude la domanda e poi si fa: quello che si fa può chiederne un'altra
 @Composable
-private fun Question(title: String, text: String, action: String, onDismiss: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
+private fun Reserved.Question(title: String, text: String, action: String, onDismiss: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(title, style = MaterialTheme.typography.headlineSmall) },
     text = { Text(text, Modifier.verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodyLarge) },
@@ -89,7 +92,7 @@ private fun Question(title: String, text: String, action: String, onDismiss: () 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ItemDialogs(model: AppViewModel, ask: ItemAsk, onGone: () -> Unit, onAdd: () -> Unit, onDismiss: () -> Unit) {
+internal fun Reserved.ItemDialogs(model: AppViewModel, ask: ItemAsk, onGone: () -> Unit, onAdd: () -> Unit, onDismiss: () -> Unit) {
     val items = model.vaultItems
     when (ask) {
         ItemAsk.New -> {
@@ -133,7 +136,7 @@ internal fun ItemDialogs(model: AppViewModel, ask: ItemAsk, onGone: () -> Unit, 
 }
 
 @Composable
-internal fun VaultFolderDialogs(items: VaultItems, ask: FolderAsk, onAsk: (FolderAsk?) -> Unit, onGone: () -> Unit) {
+internal fun Reserved.VaultFolderDialogs(items: VaultItems, ask: FolderAsk, onAsk: (FolderAsk?) -> Unit, onGone: () -> Unit) {
     val close = { onAsk(null) }
     when (ask) {
         FolderAsk.Create -> NameDialog(stringResource(R.string.common_new_folder), stringResource(R.string.common_name), stringResource(R.string.common_new_folder), stringResource(R.string.common_create), close) { name ->
@@ -151,7 +154,7 @@ internal fun VaultFolderDialogs(items: VaultItems, ask: FolderAsk, onAsk: (Folde
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MoveSheet(items: VaultItems, ask: FolderAsk.Move, onDismiss: () -> Unit, onMoved: () -> Unit) {
+private fun Reserved.MoveSheet(items: VaultItems, ask: FolderAsk.Move, onDismiss: () -> Unit, onMoved: () -> Unit) {
     val tree = items.folders
     val chosen = ask.folders.map { it.id }
     var creating by remember { mutableStateOf(false) }

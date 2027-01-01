@@ -60,6 +60,8 @@
         <item quantity="other">Move %1$d documents to the vault?</item>
     </plurals>
     <string name="vault_items_traces">Files that already existed may have left traces in the phone\'s memory, or copies in other apps.</string>
+    <string name="vault_items_pages_lost">The PDF of photos you haven\'t finished will lose the photos added before the app was updated: CasaDoc can\'t tell where they come from. To keep them, cancel and finish it first.</string>
+    <string name="vault_items_collage_lost">The collage you haven\'t finished will lose the photos added before the app was updated: CasaDoc can\'t tell where they come from. To keep them, cancel and finish it first.</string>
     <string name="vault_items_move_action">Move</string>
     <string name="vault_items_moving">Moving %1$d of %2$d…</string>
     <plurals name="vault_items_moved_in">

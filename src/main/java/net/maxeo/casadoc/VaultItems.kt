@@ -59,7 +59,8 @@ class VaultPage(val id: String, val manifest: Manifest, val text: String?, val i
 
 /** Quello che si sta chiedendo nella cassaforte. */
 sealed interface VaultAsk {
-    class MoveIn(val documents: List<String>, val folders: List<String>) : VaultAsk
+    /** [pages] e [collage]: se il PDF di foto, o il collage, a metà ci perde delle foto. */
+    class MoveIn(val documents: List<String>, val folders: List<String>, val pages: Boolean = false, val collage: Boolean = false) : VaultAsk
     class TakeOut(val documents: List<String>, val folders: List<String> = emptyList()) : VaultAsk
 
     /** Serve una copia in chiaro: [then] la fa. */
@@ -138,7 +139,7 @@ class VaultItems(private val model: AppViewModel) {
     init {
         vault.onClose += closing
         model.viewModelScope.launch { vault.revision.collectLatest { load() } }
-        model.viewModelScope.launch { vault.returns.notices.collect(model::say) }
+        if (model.viewer == null) model.viewModelScope.launch { vault.returns.notices.collect(model::say) }
     }
 
     fun release() {

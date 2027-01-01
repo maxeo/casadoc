@@ -65,7 +65,7 @@ internal class CodeExport(private val model: AppViewModel) {
     /** Una nota nuova, col codice allegato. */
     fun note(drawing: Drawing) = write(drawing, false) { file ->
         model.viewModelScope.launch {
-            if (model.closed(model.folder) && !model.app.lock.ask()) return@launch
+            if (model.closed(model.folder) && !model.lock.ask()) return@launch
             model.task {
                 val library = model.app.library
                 val id = withContext(Dispatchers.IO) {

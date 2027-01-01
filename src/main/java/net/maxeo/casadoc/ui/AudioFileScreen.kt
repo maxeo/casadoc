@@ -31,7 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import net.maxeo.casadoc.ui.window.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -78,10 +78,11 @@ import net.maxeo.casadoc.media.Mp4
 import net.maxeo.casadoc.media.SpeedScale
 import net.maxeo.casadoc.media.Waveform
 import net.maxeo.casadoc.media.longClock
+import net.maxeo.casadoc.soundedit.SoundMedia
 import java.util.UUID
 
-/** Suonerie e spartiti: non sono suoni registrati, li suona il sintetizzatore di Android. */
-private val SCORES = setOf("mid", "midi", "imy", "ota", "xmf", "mxmf", "rtttl", "rtx")
+/** Li suona il sintetizzatore di Android. */
+private val SCORES = SoundMedia.SCORES
 
 /**
  * Un file audio da ascoltare, anche a schermo spento. [queue] sono gli altri audio della stessa cartella, nell'ordine in cui si
@@ -91,7 +92,7 @@ private val SCORES = setOf("mid", "midi", "imy", "ota", "xmf", "mxmf", "rtttl", 
 fun AudioFileScreen(model: AppViewModel, item: ManifestItem, file: Content, queue: List<Content>, actions: List<MenuAction>, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     if (FileTypes.extensionOf(file.name) in SCORES) ScoreScreen(model, item, file, actions, onClose)
-    else SoundScreen(model.app.fileAudio, item, file, queue, actions, onClose)
+    else SoundScreen(model.sound.fileAudio, item, file, queue, actions, onClose)
 }
 
 /** Vero se la schermata sparisce perché la si è chiusa, non perché Android la ricrea o se la riprende mentre si ascolta, né perché si è chiuso il blocco. */
@@ -105,7 +106,7 @@ private fun rememberLeaving(): () -> Boolean {
 
 @Composable
 private fun ScoreScreen(model: AppViewModel, item: ManifestItem, file: Content, actions: List<MenuAction>, onClose: () -> Unit) {
-    val player = model.app.player
+    val player = model.sound.player
     val state by player.state.collectAsState()
     val leaving = rememberLeaving()
     // senza un percorso vale questa schermata

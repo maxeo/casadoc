@@ -98,6 +98,7 @@
     <string name="photoedit_width">宽度</string>
     <string name="photoedit_height">高度</string>
     <string name="photoedit_size_limit">每边最多 %1$s 像素，总计最多 %2$s 百万像素。</string>
+    <string name="photoedit_frame_size">视频中的一帧不能更改大小。</string>
     <string name="photoedit_anchor">画布改变时图片所在的位置。</string>
     <string name="photoedit_anchor_top_left">左上</string>
     <string name="photoedit_anchor_top">上</string>

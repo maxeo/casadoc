@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.flow.MutableSharedFlow
 import net.maxeo.casadoc.CasadocApp
+import net.maxeo.casadoc.audio.WindowSound
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.UiText
 import java.io.File
@@ -14,13 +15,12 @@ import kotlin.concurrent.thread
  * I libri dell'app: lo scaffale, il libro aperto nel lettore e il suo ascolto. Sta nell'app e non in una schermata, così la notifica
  * dell'ascolto riporta al lettore anche se Android ha rifatto la schermata. Dal thread principale.
  */
-class Books(private val app: CasadocApp) {
+class Books(private val app: CasadocApp, sound: WindowSound, val shelf: ShelfScan = ShelfScan(app, app.bookStore)) {
     val store = app.bookStore
 
     /** Gli avvisi da mostrare in basso. */
     val messages = MutableSharedFlow<UiText>(extraBufferCapacity = 8)
-    val listening = BookListening(app) { messages.tryEmit(it) }
-    val shelf = ShelfScan(app, store)
+    val listening = BookListening(app, sound) { messages.tryEmit(it) }
 
     var shelfOpen by mutableStateOf(false)
         private set
@@ -47,7 +47,7 @@ class Books(private val app: CasadocApp) {
         narratorOnOpen = narrator
         if (session?.path == path) return
         close()
-        val opened = BookSession(app, path, key, title)
+        val opened = BookSession(app, this, path, key, title)
         listenOnOpen = listen
         session = opened
         thread { opened.open() }
@@ -66,6 +66,7 @@ class Books(private val app: CasadocApp) {
         if (listening.session === s) listening.stop()
         s.close()
         session = null
+        app.traces.released()
         shelf.changed()
     }
 

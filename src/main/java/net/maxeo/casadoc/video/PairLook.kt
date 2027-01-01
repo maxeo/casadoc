@@ -337,8 +337,18 @@ data class PairGeometry(val aspect: Float) {
         return look.copy(x = look.x + back(rect.left, rect.right), y = look.y + back(rect.top, rect.bottom))
     }
 
+    /** Trascinando il riquadro: vicino al centro o a un bordo del fotogramma ci va preciso, e dove si aggancia c'è una riga. */
+    fun snapped(look: PairLook): PairSnap {
+        val rect = inset(look)
+        fun near(at: Float, size: Float) = listOf(.5f to .5f, size / 2 to 0f, 1 - size / 2 to 1f).filter { abs(at - it.first) < NEAR }.minByOrNull { abs(at - it.first) }
+        val x = near(look.x, rect.width)
+        val y = near(look.y, rect.height)
+        return PairSnap(look.copy(x = x?.first ?: look.x, y = y?.first ?: look.y), x?.second, y?.second)
+    }
+
     private companion object {
         const val EDGE = .03f
+        const val NEAR = .012f
     }
 
     fun moveFraming(look: PairLook, index: Int, source: Float, dx: Float, dy: Float, scale: Float): PairLook {
@@ -354,3 +364,6 @@ data class PairGeometry(val aspect: Float) {
         return look.withFraming(index, Framing(fitted.x, fitted.y, next.zoom))
     }
 }
+
+/** [look] agganciata; [x] e [y] sono le righe da mostrare, da 0 a 1. */
+data class PairSnap(val look: PairLook, val x: Float?, val y: Float?)

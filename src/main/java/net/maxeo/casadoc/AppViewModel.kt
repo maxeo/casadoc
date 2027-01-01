@@ -1,5 +1,6 @@
 package net.maxeo.casadoc
 
+import net.maxeo.casadoc.ui.files.WindowJobs
 import android.app.Application
 import android.content.Intent
 import android.graphics.Bitmap
@@ -18,10 +19,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
@@ -41,13 +44,18 @@ import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.edit.SharedNote
 import net.maxeo.casadoc.files.OpenedFile
+import net.maxeo.casadoc.lock.WindowLock
 import net.maxeo.casadoc.ui.Notice
 import net.maxeo.casadoc.files.WorkFiles
+import net.maxeo.casadoc.ui.Reserved
+import net.maxeo.casadoc.ui.Viewer
+import net.maxeo.casadoc.ui.copyText
 import net.maxeo.casadoc.ui.files.AppOutside
 import net.maxeo.casadoc.ui.files.SavePlace
 import net.maxeo.casadoc.ui.files.delivery
 import net.maxeo.casadoc.edit.PagesGoal
 import net.maxeo.casadoc.files.Category
+import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.format.CasadocCancelled
@@ -79,10 +87,18 @@ import net.maxeo.casadoc.ui.CopiedSignature
 import net.maxeo.casadoc.ui.guides.GuidesState
 import net.maxeo.casadoc.ui.PdfEdit
 import net.maxeo.casadoc.ui.PdfFill
+import net.maxeo.casadoc.photoedit.PhotoWork
 import net.maxeo.casadoc.samplefiles.SampleFiles
+import net.maxeo.casadoc.soundedit.SoundWork
+import net.maxeo.casadoc.studio.MontageWork
 import net.maxeo.casadoc.ui.intro.IntroMode
 import net.maxeo.casadoc.video.ZoneEdits
+import net.maxeo.casadoc.web.Visible
+import net.maxeo.casadoc.web.namedBackup
 import net.maxeo.casadoc.widget.WidgetRequests
+import net.maxeo.casadoc.webedit.BrowserEditing
+import net.maxeo.casadoc.webedit.Editors
+import net.maxeo.casadoc.webedit.Holder
 import java.io.File
 import java.io.FilterInputStream
 import java.io.InputStream
@@ -115,11 +131,14 @@ class InnerFile(
 /** Un file che non si è potuto aprire, e perché. */
 data class Refusal(val name: String, val reason: UiText)
 
-class AppViewModel(application: Application, private val saved: SavedStateHandle) : AndroidViewModel(application) {
+class AppViewModel @JvmOverloads constructor(application: Application, private val saved: SavedStateHandle, /** Chi guarda da un browser la finestra di questo modello. */ val viewer: Viewer? = null) : AndroidViewModel(application) {
     val app = application as CasadocApp
     private val library = app.library
 
-    private val lock = app.lock
+    val lock = WindowLock(app.lock, viewer)
+    internal val drafts = WindowDrafts(app, viewer)
+    val sound = viewer?.sound ?: app.sound
+    val jobs = WindowJobs(app.files, viewer, viewModelScope)
 
     // tutti, anche quelli bloccati, e quali lo sono: chi mostra qualcosa passa da [documents] e [folders]
     private var all by mutableStateOf<List<DocumentSummary>?>(null)
@@ -189,11 +208,110 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }) + inner.flatMap { x -> (listOf(x.file) + x.siblings).mapNotNull(library::idOf) } + converting.files.orEmpty().mapNotNull(library::idOf) +
         (pdfTools.merge?.pieces.orEmpty().map { it.file } + listOfNotNull(pdfTools.use?.file)).mapNotNull(library::idOf) +
         // il libro aperto nel lettore, se sta in Documenti
-        listOfNotNull(app.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id, photoEditor.session?.info?.origin?.let { it.document ?: it.item }) +
+        listOfNotNull(sound.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id, photoEditor.session?.info?.origin?.let { it.document ?: it.item }, soundEditor.document) +
         collage.session?.photos.orEmpty().mapNotNull { library.idOf(it.file) } + ready.session?.files.orEmpty().mapNotNull(library::idOf)
 
+    /** Quello che si sta modificando da un altro posto ([browser] null è il telefono), e come continuarlo qui. Col [job] il comando è stato chiesto, e si aspetta la risposta. */
+    class Taking(val browser: String?, val go: () -> Unit) {
+        var job by mutableStateOf<Job?>(null)
+    }
+
+    var taking by mutableStateOf<Taking?>(null)
+
+    /** Chi sta modificando una di [keys] da un altro posto. */
+    internal fun elsewhere(vararg keys: String): Holder? = if (viewer == null) app.editors.browser(*keys) else app.editors.holder(keys.toSet()) { it !== photoEditor && it !== videoEditor && it !== soundEditor }
+
+    /**
+     * Se una di [keys] è aperta altrove prima si chiede se continuare qui; [open] riceve la sessione che passa di mano, o null se non c'è. Il telefono se la prende;
+     * chi lo guarda da lontano la chiede a chi ce l'ha, come i browser.
+     */
+    internal fun fromBrowser(vararg keys: String?, open: (Any?) -> Unit) {
+        val all = keys.filterNotNull().toTypedArray()
+        val h = elsewhere(*all) ?: return open(null)
+        if (viewer != null) return claim(h, all.toSet(), viewer, open)
+        taking = Taking(h.browser) {
+            taking = null
+            task {
+                // intanto il browser può averlo chiuso
+                val now = elsewhere(*all) ?: return@task open(null)
+                open(app.editors.handed(now, all.toSet(), null) ?: return@task say(UiText(R.string.edit_busy)))
+            }
+        }
+    }
+
+    /** Da questa finestra [files] si possono vedere: il telefono può averne messi di una cartella chiusa a chi guarda da lontano. Bloccante. */
+    internal fun shows(files: Collection<File>) = viewer == null || !lock.on || files.none(app.lock::isLocked)
+
+    private fun claim(h: Holder, keys: Set<String>, viewer: Viewer, open: (Any?) -> Unit) {
+        lateinit var t: Taking
+        t = Taking(h.browser) {
+            if (t.job == null) t.job = task {
+                try {
+                    // prima di disturbare chi ce l'ha
+                    val using = h.using
+                    if (!withContext(Dispatchers.IO) { shows(using) }) return@task say(UiText(R.string.screen_locked))
+                    when (val c = app.editors.claim(keys, viewer.name)) {
+                        Editors.Claim.Free -> open(null)
+                        Editors.Claim.Refused -> say(UiText(R.string.webedit_refused))
+                        is Editors.Claim.Given -> {
+                            // intanto può averci messo altro
+                            val seen = app.editors.opening(keys, viewer.name) { withContext(NonCancellable + Dispatchers.IO) { shows(filesOf(c.work)) } }
+                            if (!seen) say(UiText(R.string.screen_locked))
+                            if (seen && currentCoroutineContext().isActive) {
+                                open(c.work)
+                                say(UiText(R.string.webedit_yours))
+                            } else drop(c.work)
+                        }
+                    }
+                } finally {
+                    if (taking === t) taking = null
+                }
+            }
+        }
+        taking = t
+    }
+
+    private fun filesOf(work: Any): Collection<File> = when (work) {
+        is PhotoWork -> app.photoDesk.using(work.info)
+        is MontageWork -> work.files
+        is SoundWork -> work.files + work.file
+        else -> emptyList()
+    }
+
+    // arrivato quando qui non lo voleva più nessuno, o non si può vedere: sul disco c'è già
+    private fun drop(work: Any) {
+        if (work is PhotoWork) app.photoDesk.leave(work, keep = true)
+        if (work is MontageWork) work.open = false
+        if (work is SoundWork) app.scope.launch(Dispatchers.Main) { app.soundDesk.leave(work, keep = true) }
+    }
+
+    /** Si lascia perdere: se il comando era stato chiesto non lo si aspetta più. */
+    fun stopTaking() {
+        taking?.job?.cancel()
+        taking = null
+    }
+
+    /** Un browser chiede quello che si sta modificando qui: [answer] dice se passarglielo. */
+    class HandAsk(val browser: String, val title: String, val answer: (Boolean) -> Unit)
+
+    var handAsk by mutableStateOf<HandAsk?>(null)
+
+    /** Vero se quello che si sta modificando si può passare a [by]. Se nessuno guarda l'app non c'è a chi chiedere, e passa. */
+    internal suspend fun hands(by: String, title: String): Boolean {
+        if (!(viewer?.here ?: BrowserEditing.onScreen())) return true
+        if (handAsk != null) return false
+        val answer = CompletableDeferred<Boolean>()
+        val mine = HandAsk(by, title) { answer.complete(it) }
+        handAsk = mine
+        try {
+            return answer.await()
+        } finally {
+            if (handAsk === mine) handAsk = null
+        }
+    }
+
     /** Le voci che non si tolgono da sotto le mani: quelle sullo schermo e il progetto che si sta montando. */
-    val inHand: () -> List<String> = { shown() + listOfNotNull(studio.open) }
+    val inHand: () -> List<String> = { shown() + listOfNotNull(studio.open) + app.browserEditing.documents() }
 
     /** Sullo schermo c'è altro di Documenti: foto da mettere in una sua cartella, una copia di sicurezza, la domanda su un documento che c'è già. */
     val showsMore get() = conflict != null || backups.open || webOpen || toolViewer?.first == Tool.FILL && closed(null) || photoPdf.name != null && ((photoPdf.goal as? PagesGoal.New)?.place as? NewPlace.Documents)?.let { closed(it.folder) } == true
@@ -214,6 +332,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         inner.clear()
         if (videoEditor.session?.document == true) videoEditor.close()
         if (photoEditor.session?.info?.origin?.path == null) photoEditor.aside()
+        if (soundEditor.document != null) soundEditor.close()
         if (session != null) closeDocument()
     }
 
@@ -222,6 +341,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         private set
 
     private val settings = application.getSharedPreferences("library", android.content.Context.MODE_PRIVATE)
+    private val own = drafts.saved("library")
     /** Fino alla 0.4.1 si salvava solo se era per nome. */
     var sort by mutableStateOf(DocumentSort.entries.firstOrNull { it.name == settings.getString("sort", null) } ?: if (settings.getBoolean("byName", false)) DocumentSort.NAME else DocumentSort.CHANGED)
         private set
@@ -273,15 +393,15 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun closeViewer(x: InnerFile) {
         if (!inner.remove(x) || !x.fromOutside) return
         // un libro si chiude subito per aprirsi nel lettore: sarà quello, chiudendosi, a far tornare indietro
-        val book = app.books.session?.takeIf { it.path == x.file.path }
+        val book = sound.books.session?.takeIf { it.path == x.file.path }
         if (book != null) outsideBook = book else stepAside = true
     }
 
     /** L'indietro del lettore di libri. */
     fun closeBook() {
-        val back = outsideBook != null && app.books.session === outsideBook
+        val back = outsideBook != null && sound.books.session === outsideBook
         outsideBook = null
-        app.books.close()
+        sound.books.close()
         if (back) stepAside = true
     }
 
@@ -310,6 +430,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     fun say(message: UiText) = say(Notice(message))
 
+    /** Copia [text] per chi usa questa finestra. */
+    fun copy(text: String) = viewer?.copied(text) ?: copyText(app, text)
+
     /** Un avviso con un pulsante. */
     fun say(notice: Notice) {
         _messages.trySend(notice)
@@ -322,7 +445,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         saved[OPEN] = id
         saved[EDITING] = editing
         remember { recents.opened(id) }
-        return DocumentSession(id, app, ::say, newborn?.takeIf { it.id == id }) { saved[EDITING] = it }.also { session = it }
+        return DocumentSession(id, app, sound, ::say, newborn?.takeIf { it.id == id }) { saved[EDITING] = it }.also { session = it }
     }
 
     fun closeDocument() {
@@ -343,6 +466,24 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     override fun onCleared() {
         app.inHand -= inHand
+        app.shows(this, emptySet())
+        if (viewer == null) {
+            app.editors.leave(photoEditor)
+            app.editors.leave(videoEditor)
+            app.editors.leave(soundEditor)
+            soundEditor.close()
+        } else {
+            // qui non c'è più nessuno a cui chiedere, e quello che si è fatto resta. Il montaggio si lascia quando è sul disco
+            handAsk?.answer?.invoke(true)
+            photoEditor.away()
+            app.editors.leave(photoEditor)
+            soundEditor.away()
+            app.editors.leave(soundEditor)
+            app.scope.launch(Dispatchers.Main) {
+                videoEditor.away()
+                app.editors.leave(videoEditor)
+            }
+        }
         session?.close()
         vaultItems.release()
         hiding.release()
@@ -440,12 +581,18 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** I documenti che stanno in quelle cartelle e nelle loro sottocartelle. */
     fun documentsIn(chosen: Set<String>): Set<String> = documents.orEmpty().filter { d -> folders.way(d.folder).any { it.id in chosen } }.map { it.id }.toSet()
 
+    /** Da un browser il casadoc in cui il telefono sta registrando non si sposta e non se ne fanno copie: lo dice, e dà vero. */
+    internal fun taping(documents: Collection<String>, chosen: Collection<String> = emptyList()): Boolean {
+        val id = app.recordings.state.value?.document.takeIf { viewer != null } ?: return false
+        return (id in documents || id in documentsIn(chosen.toSet())).also { if (it) say(UiText(R.string.library_stop_recording_first)) }
+    }
+
     fun moveTo(target: String?, documents: List<String>, moved: List<String> = emptyList()) =
-        task(UiText(R.string.library_moved_to, (folders[target]?.name ?: tr(R.string.common_documents)).take(55))) { withContext(Dispatchers.IO) { library.moveTo(target, documents, moved) } }
+        if (taping(documents, moved)) null else task(UiText(R.string.library_moved_to, (folders[target]?.name ?: tr(R.string.common_documents)).take(55))) { withContext(Dispatchers.IO) { library.moveTo(target, documents, moved) } }
 
     /** Lo stesso, in una cartella che nasce ora in [parent]. */
     fun moveToNew(name: String, parent: String?, documents: List<String>, moved: List<String>) =
-        task(UiText(R.string.library_moved_to, name.take(55))) { withContext(Dispatchers.IO) { library.moveTo(library.createFolder(name, parent), documents, moved) } }
+        if (taping(documents, moved)) null else task(UiText(R.string.library_moved_to, name.take(55))) { withContext(Dispatchers.IO) { library.moveTo(library.createFolder(name, parent), documents, moved) } }
 
     /** Una nota nuova: si scrive subito, e il titolo, se si vuole, dal foglio. Chi esce senza scrivere niente non la trova. */
     private fun createNote(title: String) = task {
@@ -458,8 +605,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** L'ultima nota creata. Si scrive sul disco: se l'app muore col foglio ancora bianco, lo si toglie alla prossima apertura. */
     private var newborn: NewNote?
-        get() = settings.getString(NEWBORN, null)?.split('\n', limit = 2)?.takeIf { it.size == 2 }?.let { (id, title) -> NewNote(id, title) }
-        set(x) = settings.edit().putString(NEWBORN, x?.let { "${it.id}\n${it.title}" }).apply()
+        get() = own.getString(NEWBORN, null)?.split('\n', limit = 2)?.takeIf { it.size == 2 }?.let { (id, title) -> NewNote(id, title) }
+        set(x) = own.edit().putString(NEWBORN, x?.let { "${it.id}\n${it.title}" }).apply()
 
     /** Un testo arrivato da un'altra app: diventa una nota nuova, che si apre. */
     fun addNote(note: SharedNote) = task {
@@ -481,10 +628,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     /** I file di testo e le tabelle che si modificano. */
-    val editing = FileEditing(app, saved, viewModelScope, ::say)
-    val office = OfficeEditing(app, saved, viewModelScope, ::say, editing)
-    val photoPdf = PhotoPdfMaking(app, saved, viewModelScope, ::say)
-    val converting = ConvertMaking(app, saved)
+    val editing = FileEditing(app, saved, drafts, viewModelScope, ::say)
+    val office = OfficeEditing(app, saved, drafts, viewModelScope, ::say, editing)
+    val photoPdf = PhotoPdfMaking(app, saved, drafts, viewModelScope, ::say)
+    val converting = ConvertMaking(app, jobs, saved)
     val camera = CameraMaking(this, saved)
     val templates = TemplateMaking(this, saved)
     val bundles = Bundling(this)
@@ -500,9 +647,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val ready = ReadyMaking(this)
     val photoEditor = PhotoEditor(this)
     val improving = Improving(this)
-    val cutouts = Cutouts(this)
+    val cutouts get() = app.cutouts
     val studio = VideoStudio(app)
     val videoEditor = VideoEditor(this)
+    val soundEditor = SoundEditor(this)
     val projectImporting = ProjectImporting(this)
     val widgets = WidgetRequests(this)
     val backups = Backups(this)
@@ -512,19 +660,19 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val samples = SampleFiles(this)
 
     /** Si sta modificando o preparando qualcosa che andando altrove si perderebbe. */
-    val busy get() = pdfEdit != null || pdfFill != null || editing.session != null || office.session != null || photoPdf.name != null || templates.place != null || converting.files != null || photoEditor.session != null || collage.session != null || ready.session != null
+    val busy get() = pdfEdit != null || pdfFill != null || editing.session != null || office.session != null || photoPdf.name != null || templates.place != null || converting.files != null || photoEditor.session != null || collage.session != null || ready.session != null || soundEditor.session != null
 
     /** Come [busy], ma una foto a livelli già salvata si può lasciare. */
-    val engaged get() = busy && !(photoEditor.session != null && !photoEditor.unsaved && pdfEdit == null && pdfFill == null && editing.session == null && office.session == null && photoPdf.name == null && templates.place == null && converting.files == null)
+    val engaged get() = busy && !(photoEditor.session != null && !photoEditor.unsaved && pdfEdit == null && pdfFill == null && editing.session == null && office.session == null && photoPdf.name == null && templates.place == null && converting.files == null && soundEditor.session == null)
 
     /** Una cosa nuova di tipo [kind], da scrivere, fotografare o preparare, nella cartella di Documenti che si guarda o in una del telefono. */
-    fun create(kind: NewFile, name: String, place: NewPlace = NewPlace.Documents(folder)) {
+    fun create(kind: NewFile, name: String, place: NewPlace = NewPlace.Documents(folder), reserved: Reserved? = null) {
         when (kind) {
             NewFile.NOTES -> createNote(name)
             NewFile.PHOTO, NewFile.VIDEO -> camera.start(kind == NewFile.VIDEO, name, place)
             NewFile.TEMPLATE -> templates.start(place)
             NewFile.PDF -> photoPdf.start(PagesGoal.New(place))
-            NewFile.RECORDING -> if (app.recordings.state.value != null) say(UiText(R.string.library_stop_recording_first)) else app.recordings.start(null, Library.cleanTitle(name), folder)
+            NewFile.RECORDING -> if (app.recordings.state.value != null) say(UiText(R.string.library_stop_recording_first)) else if (reserved != null) app.recordings.start(reserved, null, Library.cleanTitle(name), folder) else viewer?.refused()
             else -> if (place is NewPlace.Phone) editing.create(place.folder, kind, name) else task {
                 val (id, file) = withContext(Dispatchers.IO) { library.createFile(ByteArray(0).inputStream(), kind.fileName(name), folder).let { it to library.file(it)!! } }
                 editing.open(EditTarget.LibraryFile(id), file.name)
@@ -587,6 +735,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (session != null) closeDocument()
         videoEditor.listOpen = false
         if (studio.open != null) videoEditor.close()
+        soundEditor.listOpen = false
+        soundEditor.close()
     }
 
     /** Il documento a cui si sta andando: l'elenco lo porta in vista e lo sceglie, come fa «Telefono» coi suoi file. */
@@ -932,6 +1082,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 val clean = Library.fileName(name.substringAfterLast('/').substringAfterLast('\\').ifBlank { tr(R.string.common_file) }, "")
                 val file = File(app.sharing(from?.let(app::documentOf)), clean)
                 write(file)
+                if (viewer != null) runCatching { reachable(file) }.onFailure {
+                    file.delete()
+                    throw it
+                }
                 val inner = innerOf(file)
                 val shared = origin?.let { editing.sharedTarget(it, file, inner.kind) }
                 (if (shared == null) inner else InnerFile(inner.option, inner.item, inner.kind, shared = shared)).also { it.fromOutside = outside }
@@ -969,6 +1123,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** Gli ultimi file aperti che adesso si possono far vedere, dal più recente. */
     val recents: List<RecentFile> by derivedStateOf {
         app.recents.shown(documents.orEmpty()) { id -> lock.scope == LockScope.OFF || lock.scope == LockScope.FOLDERS && coveredBy == lock.folders && id !in covered }
+            .filter { viewer == null || (it.opened as? OpenedFile.OnPhone)?.let { o -> app.visible.shown(File(o.path)) } != false }
     }
 
     /** Si vede l'elenco intero, al posto dei documenti. */
@@ -1039,9 +1194,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** Mostra un file del telefono dov'è, senza copiarlo; un casadoc invece entra nella libreria. [search] è la parola da cui partire, [shared] è come modificarlo dove sta davvero, se qui è una copia. Senza [offer] un progetto di un altro editor video si mostra e basta. */
     fun openFile(file: File, siblings: List<File> = emptyList(), search: String? = null, offer: Boolean = true, outside: Boolean = false, shared: (FileKind) -> EditTarget? = { null }) = task {
-        if (file.name.endsWith(Backups.EXTENSION) && library.idOf(file) == null) return@task backups.receive(ShareOptions.uri(app, file, file.name))
+        if (viewer == null && file.name.endsWith(Backups.EXTENSION) && library.idOf(file) == null) return@task backups.receive(ShareOptions.uri(app, file, file.name))
         val found = withContext(Dispatchers.IO) {
             if (!file.isFile) throw CasadocException(UiText(R.string.common_named_file_gone, file.name))
+            if (viewer != null) reachable(file)
             val casadoc = FileTypes.extensionOf(file.name) == "casadoc" || file.inputStream().use { s -> CasadocFormat.isCasadoc(ByteArray(8).also { s.read(it) }) }
             if (casadoc) null else innerOf(file, siblings).let { InnerFile(it.option, it.item, it.kind, siblings, shared(it.kind)) }
         }
@@ -1055,6 +1211,15 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             }
             if (!offer || siblings.isNotEmpty() || search != null || !projectImporting.offer(file, ::show)) show()
         }
+    }
+
+    /** Un file del telefono che da questa finestra si vede. */
+    internal fun sees(file: File) = viewer == null || app.visible.shown(file)
+
+    /** Chi guarda da un browser apre solo quello che si vede anche dalla pagina, e mai una copia di sicurezza, neanche tirata fuori da un archivio. */
+    private fun reachable(file: File) {
+        if (namedBackup(file.name) || Visible.isBackup(file)) throw FileProblem(UiText(R.string.web_backup_inside, file.name))
+        if (library.idOf(file) == null && !file.startsWith(app.cacheDir)) app.visible.reach(file)
     }
 
     /** [old], aperto in [x], adesso si chiama [new]: si riapre lì; con un'altra estensione il visore può non essere più quello, e si chiude. */
@@ -1213,7 +1378,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun saveTo(target: SavePlace?) {
         val (document, option, v) = saved.get<ArrayList<String>>(SAVE) ?: return
         saved[SAVE] = null
-        if (target == null) return
+        if (target == null || taping(listOf(document))) return
         task {
             val o = withContext(Dispatchers.IO) { ShareOptions.find(library, document, DialogueVersion.valueOf(v), option) }
                 ?: throw CasadocException(UiText(R.string.library_file_to_save_gone))
@@ -1240,10 +1405,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     // ---------------------------------------------------------------- registrazione
 
-    fun record(document: String) {
+    fun record(reserved: Reserved, document: String) {
         val names = session?.open?.document?.manifest?.audio?.map { it.title }.orEmpty().toSet()
         val title = generateSequence(names.size + 1) { it + 1 }.map { tr(R.string.library_recording_number, it) }.first { it !in names }
-        app.recordings.start(document, title)
+        app.recordings.start(reserved, document, title)
     }
 
     fun fileName(title: String) = Library.fileName(title, "")
@@ -1251,6 +1416,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     // in fondo alla classe: queste partono subito, e possono arrivare a usare qualunque proprietà prima che sia pronta
     init {
         app.inHand += inHand
+        app.editors.enter(photoEditor)
+        app.editors.enter(videoEditor)
+        app.editors.enter(soundEditor)
         val left = saved.get<String>(OPEN_FILE)
         restoring += viewModelScope.launch {
             // un file di Documenti lasciato aperto si ritrova, se Android intanto chiude l'app
@@ -1262,7 +1430,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         }
         viewModelScope.launch {
             app.revision.collectLatest {
-                val (list, now) = withContext(Dispatchers.IO) { library.list() to library.folders() }
+                val (list, now) = withContext(Dispatchers.IO) { library.list().filter { viewer == null || Visible.document(it) } to library.folders() }
                 refreshRecents()
                 // prima quali sono protetti, poi l'elenco: mai il contrario
                 val chosen = lock.folders
@@ -1277,8 +1445,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 if (query.isNotBlank()) search(query)
             }
         }
-        viewModelScope.launch { app.recordings.messages.collect { say(it) } }
-        viewModelScope.launch { snapshotFlow { inner.map { it.file }.toSet() }.collect { app.shown = it } }
+        // ogni avviso lo legge una finestra sola: quelli di tutta l'app li dice il telefono
+        if (viewer == null) viewModelScope.launch { app.recordings.messages.collect { say(it) } }
+        viewModelScope.launch { snapshotFlow { inner.map { it.file }.toSet() }.collect { app.shows(this@AppViewModel, it) } }
         // un foglio rimasto bianco quando l'app è morta, se non è quello a cui si torna adesso
         newborn?.takeIf { it.id != saved.get<String>(OPEN) }?.let { n ->
             newborn = null

@@ -29,6 +29,7 @@ import net.maxeo.casadoc.ui.CameraPermission
 import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.pages.Appearance
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.ui.edit.appearanceName
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.PairLayout
@@ -47,7 +48,7 @@ import net.maxeo.casadoc.video.PairPoint
 import net.maxeo.casadoc.video.turned
 
 @Composable
-internal fun CameraScreen(studio: VideoStudio, target: CameraTarget, making: CameraMaking? = null, guided: Boolean = false, guide: () -> Unit = {}, reveal: (File) -> Unit) {
+internal fun CameraScreen(reserved: Reserved, studio: VideoStudio, target: CameraTarget, making: CameraMaking? = null, guided: Boolean = false, guide: () -> Unit = {}, reveal: (File) -> Unit) {
     val photo = target is CameraTarget.Photo
     val project = target as? CameraTarget.Project
     fun leave() {
@@ -60,7 +61,7 @@ internal fun CameraScreen(studio: VideoStudio, target: CameraTarget, making: Cam
         val view = LocalView.current
         val activity = LocalActivity.current
         var asked by rememberSaveable { mutableStateOf(false) }
-        val controller = remember(studio, project, photo, making) { CameraController(context, studio, target, making, view) }
+        val controller = remember(studio, project, photo, making) { CameraController(reserved, context, studio, target, making, view) }
         val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { controller.permission(it) }
         controller.ask = { request.launch(Manifest.permission.RECORD_AUDIO) }
         LaunchedEffect(controller) {
@@ -128,6 +129,7 @@ internal enum class SecondButton { OFF, ON, LIMITED, NOT_READY, UNAVAILABLE }
 internal class Said(val text: String)
 
 internal class CameraController(
+    reserved: Reserved,
     private val context: Context,
     private val studio: VideoStudio,
     private val target: CameraTarget,
@@ -463,7 +465,7 @@ internal class CameraController(
     val projectName get() = project?.name
     val canEdit get() = projectMode && project != null && (phase == Phase.PREVIEW || phase == Phase.CLOSED)
 
-    private val engine = CameraEngine(context, studio.projects, target, if (target is CameraTarget.Video) ({ making?.recordingFile() }) else studio::recordingFile, { catalog, existing ->
+    private val engine = CameraEngine(reserved, context, studio.projects, target, if (target is CameraTarget.Video) ({ making?.recordingFile() }) else studio::recordingFile, { catalog, existing ->
         if (closed) return@CameraEngine
         plan = catalog
         project = exit?.newest?.let { studio.projects.load(it) } ?: existing

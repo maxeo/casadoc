@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.backup.Backups
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.ui.Icons
@@ -50,7 +51,7 @@ class BackupStatus(val mood: BackupMood, val lines: List<String>) {
 
 /** A che punto sono le copie, a mano e automatiche: la prima riga è quella che conta di più. */
 @Composable
-fun backupStatus(model: AppViewModel): BackupStatus {
+fun Reserved.backupStatus(model: AppViewModel): BackupStatus {
     val auto = model.app.autoBackups
     val state = auto.state
     val last = model.backups.last
@@ -80,7 +81,7 @@ private fun upcoming(millis: Long): String {
 
 /** In cima a Documenti: la copia automatica non è riuscita, o è ora di farne una. */
 @Composable
-fun BackupCard(model: AppViewModel) {
+fun Reserved.BackupCard(model: AppViewModel) {
     val backups = model.backups
     val state = model.app.autoBackups.state
     val problem = state.problem
@@ -97,7 +98,7 @@ fun BackupCard(model: AppViewModel) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Notice(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, title: String, text: String, actions: @Composable () -> Unit) = Panel(Modifier.fillMaxWidth()) {
+private fun Reserved.Notice(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, title: String, text: String, actions: @Composable () -> Unit) = Panel(Modifier.fillMaxWidth()) {
     Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 4.dp)) {
         Row(Modifier.padding(end = 8.dp), Arrangement.spacedBy(12.dp)) {
             Icon(icon, null, Modifier.size(24.dp), tint)

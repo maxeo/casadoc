@@ -33,7 +33,7 @@ fun FileViewer(model: AppViewModel, item: ManifestItem, content: Content, kind: 
         FileKind.PDF -> {
             // la copia nasce fra i documenti: se sono chiusi, prima si sblocca
             fun save(run: () -> Unit) {
-                model.viewModelScope.launch { if (!model.closed(null) || model.app.lock.ask()) run() }
+                model.viewModelScope.launch { if (!model.closed(null) || model.lock.ask()) run() }
             }
             PdfViewer(model.locks, item, content, actions, onShare, model::say, true,
                 model.pdfEdit?.takeIf { it.item == item.id }, { model.pdfEdit = it }, { file?.let { f -> save { model.saveEdit(null, item, f, it) } } },
@@ -47,7 +47,7 @@ fun FileViewer(model: AppViewModel, item: ManifestItem, content: Content, kind: 
         FileKind.AUDIO -> AudioFileScreen(model, item, content, queue, all, onClose)
         // i libri si leggono e si ascoltano nel loro lettore, che sta sopra a tutto
         FileKind.PAGE, FileKind.OTHER -> if (file != null && Books.isText(file.name)) LaunchedEffect(file) {
-            model.app.books.read(file.path, item.title)
+            model.sound.books.read(file.path, item.title)
             onClose()
         } else PageViewer(model, item, content, actions, onShare, onClose, search)
     }

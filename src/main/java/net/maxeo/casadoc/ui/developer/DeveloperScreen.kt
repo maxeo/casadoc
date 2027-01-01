@@ -1,8 +1,6 @@
 package net.maxeo.casadoc.ui.developer
 
 import android.app.ActivityManager
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
@@ -36,10 +34,12 @@ import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.BuildConfig
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.Entry
 import net.maxeo.casadoc.log.Level
 import net.maxeo.casadoc.ui.*
+import net.maxeo.casadoc.ui.copyText
 import net.maxeo.casadoc.ui.files.FilesTop
 import java.io.File
 import java.text.DateFormat
@@ -56,7 +56,7 @@ internal class Taps {
 
 /** Quello che succede toccando la versione in fondo alle impostazioni: al settimo tocco si sbloccano le opzioni sviluppatore. */
 @Composable
-internal fun developerTaps(settings: AppSettings): () -> Unit {
+internal fun Reserved.developerTaps(settings: AppSettings): () -> Unit {
     val context = LocalContext.current
     val taps = remember { Taps() }
     var toast by remember { mutableStateOf<Toast?>(null) }
@@ -86,7 +86,7 @@ private val Level.title get() = when (this) {
 
 /** Le opzioni per chi sviluppa: gli strumenti, che cosa registrare e i dettagli tecnici. Il registro si legge da «Problemi e registro». [flash] è la voce raggiunta dalla ricerca. */
 @Composable
-internal fun DeveloperScreen(model: AppViewModel, flash: DeveloperItem?, onFlashed: () -> Unit, close: () -> Unit) {
+internal fun Reserved.DeveloperScreen(model: AppViewModel, flash: DeveloperItem?, onFlashed: () -> Unit, close: () -> Unit) {
     BackHandler(onBack = close)
     val settings = model.app.settings
     val context = LocalContext.current
@@ -126,13 +126,13 @@ internal fun DeveloperScreen(model: AppViewModel, flash: DeveloperItem?, onFlash
 }
 
 internal fun copy(context: Context, text: String) {
-    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("CasaDoc", text))
+    copyText(context, text)
     // da Android 13 lo dice il sistema
     if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, R.string.dev_copied, Toast.LENGTH_SHORT).show()
 }
 
 @Composable
-private fun Setting(level: Level, hint: Int) {
+private fun Reserved.Setting(level: Level, hint: Int) {
     var on by remember { mutableStateOf(AppLog.wanted(level)) }
     Toggle(stringResource(level.title), stringResource(hint), on) { on = it; AppLog.enable(level, it) }
 }
@@ -160,7 +160,7 @@ internal fun techDetails(context: Context): String = buildString {
 }
 
 @Composable
-internal fun LogScreen(back: () -> Unit) {
+internal fun Reserved.LogScreen(back: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var entries by remember { mutableStateOf<List<Entry>?>(null) }
@@ -208,7 +208,7 @@ internal fun LogScreen(back: () -> Unit) {
                         if (expanded) {
                             if (entry.trace.isNotEmpty()) Text(entry.trace, style = MaterialTheme.typography.bodySmall)
                             TextButton(onClick = {
-                                context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("CasaDoc", line(entry)))
+                                copyText(context, line(entry))
                             }) { Text(stringResource(R.string.dev_copy)) }
                         }
                     }

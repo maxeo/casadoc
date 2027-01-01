@@ -15,11 +15,7 @@
     <string name="pair_center">Bildausschnitte zentrieren</string>
     <string name="pair_done">Fertig</string>
     <string name="pair_style">Aussehen</string>
-    <string name="pair_until">Ab hier bis %1$s</string>
     <string name="pair_whole">Ganzer Clip</string>
-    <string name="pair_to_change">Ab hier bis zum nächsten Wechsel</string>
-    <string name="pair_to_end">Ab hier bis zum Ende des Clips</string>
-    <string name="pair_applies">Änderungen gelten von %1$s bis %2$s</string>
     <string name="pair_only_first">Hier gibt es nur A</string>
     <string name="pair_single">Dieser Clip hat nur eine Kamera</string>
     <string name="pair_pause">Zum Bearbeiten anhalten</string>
@@ -30,4 +26,12 @@
     <string name="pair_down">Nach unten</string>
     <string name="pair_opacity">Deckkraft</string>
     <string name="pair_feather">Weicher Rand</string>
+    <string name="pair_onward">Ab hier</string>
+    <string name="pair_onward_detail">Der Clip wird hier bei %1$s geteilt: Nur der zweite Teil ändert sich</string>
+    <string name="pair_onward_start">Du bist am Anfang des Clips: Ab hier ist schon der ganze Clip</string>
+    <string name="pair_onward_short">Zu nah am Rand des Clips, um ihn hier zu teilen</string>
+    <string name="pair_changes">In diesem Clip wechselt das Aussehen: Deine Änderungen gelten überall darin</string>
+    <string name="pair_changes_split">Teilen, wo es wechselt</string>
+    <string name="pair_inside_no_room">Hier ist kein Platz: Vergrößere zuerst das Bild</string>
+    <string name="move_drag_hint">Zum Verschieben ziehen</string>
 </resources>

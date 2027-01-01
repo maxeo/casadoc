@@ -60,6 +60,8 @@
         <item quantity="other">%1$d Dokumente in den Tresor verschieben?</item>
     </plurals>
     <string name="vault_items_traces">Dateien, die es schon gab, können Spuren im Speicher des Telefons oder Kopien in anderen Apps hinterlassen haben.</string>
+    <string name="vault_items_pages_lost">Das unfertige Foto-PDF verliert die Fotos, die vor dem Update der App hinzugefügt wurden: Ihre Herkunft ist nicht bekannt. Um sie zu behalten, brich ab und stelle es zuerst fertig.</string>
+    <string name="vault_items_collage_lost">Die unfertige Collage verliert die Fotos, die vor dem Update der App hinzugefügt wurden: Ihre Herkunft ist nicht bekannt. Um sie zu behalten, brich ab und stelle sie zuerst fertig.</string>
     <string name="vault_items_move_action">Verschieben</string>
     <string name="vault_items_moving">%1$d von %2$d wird verschoben…</string>
     <plurals name="vault_items_moved_in">

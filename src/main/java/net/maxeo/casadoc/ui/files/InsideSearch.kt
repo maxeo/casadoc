@@ -17,7 +17,7 @@ import net.maxeo.casadoc.files.index.TextHit
 import java.io.File
 
 /** La parte di «cerca» in «Telefono» che guarda dentro i file: quello che trova va sotto i file trovati per nome. */
-class InsideSearch(val indexer: Indexer) {
+class InsideSearch(val indexer: Indexer, /** I file che qui si possono far vedere. */ private val sees: (FileEntry) -> Boolean = { true }) {
     /** Dove si è trovato, per percorso; anche di file trovati già per nome. */
     private var hits by mutableStateOf<Map<String, TextHit>>(emptyMap())
     private var query = ""
@@ -31,7 +31,7 @@ class InsideSearch(val indexer: Indexer) {
     }
 
     suspend fun find(roots: List<File>, query: String, category: Category?) {
-        val found = if (indexer.searching) withContext(Dispatchers.IO) { roots.flatMap { root -> indexer.find(root, query, category) { ensureActive() } } } else emptyList()
+        val found = if (indexer.searching) withContext(Dispatchers.IO) { roots.flatMap { root -> indexer.find(root, query, category) { ensureActive() } } }.filter { sees(it.entry) } else emptyList()
         this.query = query
         hits = found.associateBy { it.entry.path }
     }

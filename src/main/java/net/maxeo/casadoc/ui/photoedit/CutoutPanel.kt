@@ -1,12 +1,25 @@
 package net.maxeo.casadoc.ui.photoedit
 
+import net.maxeo.casadoc.photoedit.PhotoCommands.cutoutMiddle
+import net.maxeo.casadoc.photoedit.PhotoCommands.cutout
+import net.maxeo.casadoc.photoedit.PhotoCommands.backdropNone
+import net.maxeo.casadoc.photoedit.PhotoCommands.backdropColor
+import net.maxeo.casadoc.photoedit.PhotoCommands.backdropBlur
+import net.maxeo.casadoc.photoedit.PhotoCommands.adjust
+import net.maxeo.casadoc.photoedit.PhotoCommands.RADIUS
+import net.maxeo.casadoc.photoedit.PhotoCommands.LAYER
+import net.maxeo.casadoc.photoedit.PhotoCommands.KEEP
+import net.maxeo.casadoc.photoedit.PhotoCommands.COLOR
+import net.maxeo.casadoc.photoedit.PhotoCommands.AT
+import net.maxeo.casadoc.photoedit.PhotoCommands.ADJUSTMENT
+import net.maxeo.casadoc.l10n.UiText
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import net.maxeo.casadoc.ui.window.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,7 +77,7 @@ internal fun CutoutPanel(model: AppViewModel, session: PhotoSession) {
     if (cut) Chips(listOf(true, false), hand.keeping, { stringResource(if (it) R.string.cutout_keep else R.string.cutout_remove) }) { hand.keeping = it }
     ChipRow {
         // senza vedere la foto, o senza poterla toccare, si parte da quello che sta in mezzo
-        if (!cut) OutlinedButton(cutouts::middle, Modifier.heightIn(min = 48.dp), enabled = session.waiting.isEmpty()) {
+        if (!cut) OutlinedButton({ if (l != null) session.run(cutoutMiddle(LAYER of l.id)) else model.say(UiText(R.string.photoedit_choose_picture)) }, Modifier.heightIn(min = 48.dp), enabled = session.waiting.isEmpty()) {
             Icon(CutoutIcon, null)
             Text(stringResource(R.string.cutout_center), Modifier.padding(start = 8.dp))
         } else OutlinedButton({
@@ -76,7 +89,7 @@ internal fun CutoutPanel(model: AppViewModel, session: PhotoSession) {
         }
     }
     if (l == null || !cut) return
-    val pick = rememberFilePicker(PickKind.PHOTOS, multiple = false, limit = 1) { it.firstOrNull()?.let(cutouts::photo) }
+    val pick = rememberFilePicker(PickKind.PHOTOS, multiple = false, limit = 1) { it.firstOrNull()?.let { uri -> model.photoEditor.behind(l.id, uri) } }
     val back = Cutting.behind(p, l.id)
     val kind = Cutting.kind(back)
     Part(stringResource(R.string.cutout_backdrop))
@@ -89,15 +102,15 @@ internal fun CutoutPanel(model: AppViewModel, session: PhotoSession) {
         })
     }) {
         if (session.waiting.isEmpty()) when (it) {
-            Cutting.Behind.NOTHING -> if (back != null) cutouts.clear()
-            Cutting.Behind.COLOR -> if (kind != it) cutouts.color(0xffffff)
+            Cutting.Behind.NOTHING -> if (back != null) session.run(backdropNone(LAYER of l.id))
+            Cutting.Behind.COLOR -> if (kind != it) session.run(backdropColor(LAYER of l.id, COLOR of 0xffffff))
             Cutting.Behind.PHOTO -> pick()
-            Cutting.Behind.BLUR -> if (kind != it) cutouts.blur()
+            Cutting.Behind.BLUR -> if (kind != it) session.run(backdropBlur(LAYER of l.id))
         }
     }
-    if (kind == Cutting.Behind.COLOR) ColorRow(stringResource(R.string.photoedit_color), session, Cutting.colorOf(back)) { c -> if (c != null) cutouts.color(c) }
+    if (kind == Cutting.Behind.COLOR) ColorRow(stringResource(R.string.photoedit_color), session, Cutting.colorOf(back)) { c -> if (c != null) session.run(backdropColor(LAYER of l.id, COLOR of c)) }
     val soft = if (kind == Cutting.Behind.BLUR) Cutting.soft(p, l.id) else null
-    (soft?.adjustment as? Blur)?.let { b -> PartSlider(stringResource(R.string.cutout_blur_amount), b.radius, session::settle, 0f, Cutting.BLUR) { cutouts.soften(session, soft.id, it) } }
+    (soft?.adjustment as? Blur)?.let { b -> PartSlider(stringResource(R.string.cutout_blur_amount), b.radius, session::settle, 0f, Cutting.BLUR) { session.run(adjust(LAYER of soft.id, ADJUSTMENT of Blur(it)), live = true) } }
 }
 
 /** Il modello non c'è ancora: si dice quanto pesa e si chiede, poi si vede a che punto è. */
@@ -105,10 +118,10 @@ internal fun CutoutPanel(model: AppViewModel, session: PhotoSession) {
 private fun Missing(model: AppViewModel, cutouts: Cutouts) {
     // la domanda arriva da sola la prima volta; a dire di no resta il pulsante
     var asking by rememberSaveable { mutableStateOf(!cutouts.running && cutouts.failure == null) }
-    val job by model.app.files.state.collectAsState()
+    val job by model.jobs.state.collectAsState()
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
         val failure = cutouts.failure
-        if (cutouts.running) job?.let { Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium) { JobCard(it, model.app.files::cancel, Modifier) } }
+        if (cutouts.running) job?.let { Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium) { JobCard(it, model.jobs::cancel, Modifier) } }
         else {
             Text(failure?.toString() ?: stringResource(R.string.cutout_ask_text, sizeText(cutouts.weight)), Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.bodyLarge, color = if (failure != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
             Button({ if (failure != null) cutouts.download() else asking = true }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(if (failure != null) R.string.common_retry else R.string.cutout_download)) }
@@ -130,7 +143,7 @@ private fun Missing(model: AppViewModel, cutouts: Cutouts) {
 }
 
 /** Un tocco sceglie la cosa che c'è sotto il dito; trascinando si sposta la vista. */
-internal class CutoutTouch(private val cutouts: Cutouts, private val session: PhotoSession, private val looking: Looking, private val dp: Float) : Touching {
+internal class CutoutTouch(private val cutouts: Cutouts, private val session: PhotoSession, private val looking: Looking, private val dp: Float, private val refused: (Int) -> Unit) : Touching {
     override val taps get() = true
     override val holds get() = true
     private var from = Offset.Zero
@@ -150,7 +163,10 @@ internal class CutoutTouch(private val cutouts: Cutouts, private val session: Ph
     override fun end(moved: Boolean) {
         if (moved || session.waiting.isNotEmpty()) return
         val p = session.project
-        cutouts.tap(looking.point(p, from).let { Spot(it.x.toDouble(), it.y.toDouble()) }, session.hand.keeping, (14 * dp / looking.of(p).zoom).toDouble())
+        val at = looking.point(p, from).let { Spot(it.x.toDouble(), it.y.toDouble()) }
+        if (!cutouts.present || at.x !in 0.0..p.width.toDouble() || at.y !in 0.0..p.height.toDouble()) return
+        val l = Cutting.target(p, session.selected) ?: return refused(R.string.photoedit_choose_picture)
+        session.run(cutout(LAYER of l.id, AT of at, KEEP of session.hand.keeping, RADIUS of 14 * dp / looking.of(p).zoom))
     }
 
     override fun cancel() = Unit

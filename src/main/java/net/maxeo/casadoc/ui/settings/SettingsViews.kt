@@ -68,6 +68,7 @@ import net.maxeo.casadoc.AppTheme
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.DocumentSort
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.Section
 import net.maxeo.casadoc.archive.ArchiveFormat
 import net.maxeo.casadoc.files.SortBy
@@ -110,7 +111,7 @@ private val PARTS = setOf(Setting.LOCK_WAIT, Setting.SEARCH_PHOTOS, Setting.SEAR
 
 /** La colonna delle impostazioni: su uno schermo largo resta in mezzo, senza allungarsi. */
 @Composable
-private fun SettingsColumn(scroll: ScrollState, content: @Composable ColumnScope.() -> Unit) =
+private fun Reserved.SettingsColumn(scroll: ScrollState, content: @Composable ColumnScope.() -> Unit) =
     Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
             .padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 24.dp), content = content)
@@ -118,7 +119,7 @@ private fun SettingsColumn(scroll: ScrollState, content: @Composable ColumnScope
 
 /** La prima pagina: la ricerca, e sotto i gruppi o i risultati. */
 @Composable
-fun SettingsHome(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, query: String, onQuery: (String) -> Unit, scroll: ScrollState, onClose: () -> Unit,
+fun Reserved.SettingsHome(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, query: String, onQuery: (String) -> Unit, scroll: ScrollState, onClose: () -> Unit,
     onSetting: (Setting) -> Unit, onDeveloper: (DeveloperItem) -> Unit, onItem: (HomeItem) -> Unit) {
     val keyboard = LocalSoftwareKeyboardController.current
     FilesTop(stringResource(R.string.common_settings), onClose)
@@ -159,10 +160,10 @@ fun SettingsHome(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel
 }
 
 @Composable
-private fun GroupTitle(text: String) = SectionTitle(text, Modifier.padding(start = 4.dp, top = 18.dp, bottom = 8.dp))
+private fun Reserved.GroupTitle(text: String) = SectionTitle(text, Modifier.padding(start = 4.dp, top = 18.dp, bottom = 8.dp))
 
 @Composable
-private fun Results(model: AppViewModel, query: String, onOpen: (SettingsTarget) -> Unit) {
+private fun Reserved.Results(model: AppViewModel, query: String, onOpen: (SettingsTarget) -> Unit) {
     val shown = shown(model)
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -208,7 +209,7 @@ private fun lit(text: String, marks: List<IntRange>, style: SpanStyle) = buildAn
 
 /** Una riga della prima pagina o dei risultati: il quadrato con l'icona, sopra il percorso se c'è, il titolo e sotto il valore. */
 @Composable
-private fun ItemRow(icon: ImageVector, tone: Pair<Color, Color>, path: AnnotatedString?, title: AnnotatedString, detail: AnnotatedString?, tint: Color? = null, onClick: () -> Unit) =
+private fun Reserved.ItemRow(icon: ImageVector, tone: Pair<Color, Color>, path: AnnotatedString?, title: AnnotatedString, detail: AnnotatedString?, tint: Color? = null, onClick: () -> Unit) =
     Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 10.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         IconTile(icon, tone.first, tone.second, 40.dp)
@@ -256,7 +257,7 @@ private fun HomeItem.tone(): Pair<Color, Color> = MaterialTheme.colorScheme.run 
 
 /** Sotto ogni voce, come è adesso. */
 @Composable
-private fun summary(item: HomeItem, model: AppViewModel, files: FilesViewModel, apps: AppsViewModel): String {
+private fun Reserved.summary(item: HomeItem, model: AppViewModel, files: FilesViewModel, apps: AppsViewModel): String {
     val settings = model.app.settings
     @Composable
     fun order(label: Int, direction: Int) = stringResource(R.string.settings_summary_order, stringResource(label), stringResource(direction).inSentence())
@@ -283,7 +284,7 @@ private fun summary(item: HomeItem, model: AppViewModel, files: FilesViewModel, 
             val folder = s.folder
             when {
                 folder != null -> stringResource(R.string.samples_row_present, folder.name)
-                s.running -> stringResource(R.string.samples_downloading) + (model.app.files.state.collectAsState().value?.fraction?.let { " · ${(it * 100).toInt()}%" } ?: "")
+                s.running -> stringResource(R.string.samples_downloading) + (model.jobs.state.collectAsState().value?.fraction?.let { " · ${(it * 100).toInt()}%" } ?: "")
                 else -> s.failure?.toString() ?: stringResource(R.string.samples_row_offer, sizeText(s.pack.size))
             }
         }
@@ -300,7 +301,7 @@ internal fun scopeLabel(scope: LockScope) = when (scope) {
 
 /** Le impostazioni che si vedono adesso: alcune ci sono solo se un'altra è accesa. */
 @Composable
-private fun shown(model: AppViewModel): (Setting) -> Boolean {
+private fun Reserved.shown(model: AppViewModel): (Setting) -> Boolean {
     val theme = model.app.settings.canChooseTheme
     val lock = model.app.lock.on
     val inside = model.app.indexer.on
@@ -322,7 +323,7 @@ private fun shown(model: AppViewModel): (Setting) -> Boolean {
 
 /** Le scelte senza un testo delle risorse, perché anche loro si trovino: numeri, estensioni, nomi delle lingue. */
 @Composable
-private fun extras(): Map<Setting, List<String>> {
+private fun Reserved.extras(): Map<Setting, List<String>> {
     val minutes = AppLock.WAITS.filter { it > 0 }.map { pluralStringResource(R.plurals.lock_wait_minutes, it, it) }
     val configuration = LocalConfiguration.current
     return remember(configuration, minutes) {
@@ -352,7 +353,7 @@ private fun scriptName(s: OcrScript) = when (s) {
 
 /** Una pagina: le sue voci in un riquadro, nell'ordine della descrizione; [flash] è quella raggiunta dalla ricerca. */
 @Composable
-fun SettingsPageView(page: SettingsPage, model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, flash: Setting?, onBack: () -> Unit, onFlashed: () -> Unit) {
+fun Reserved.SettingsPageView(page: SettingsPage, model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, flash: Setting?, onBack: () -> Unit, onFlashed: () -> Unit) {
     FilesTop(stringResource(page.title), onBack)
     val scroll = rememberSaveable(page, saver = ScrollState.Saver) { ScrollState(0) }
     val shown = shown(model)
@@ -370,7 +371,7 @@ fun SettingsPageView(page: SettingsPage, model: AppViewModel, files: FilesViewMo
 }
 
 @Composable
-private fun SettingRow(s: Setting, model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, mark: SettingMark) {
+private fun Reserved.SettingRow(s: Setting, model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, mark: SettingMark) {
     val settings = model.app.settings
     val m = mark(s)
     when (s) {
@@ -424,7 +425,7 @@ private fun SettingRow(s: Setting, model: AppViewModel, files: FilesViewModel, a
 
 /** Le scritture delle lingue in uso sono sempre accese; le altre si aggiungono qui. */
 @Composable
-private fun Scripts(settings: AppSettings, modifier: Modifier) = Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+private fun Reserved.Scripts(settings: AppSettings, modifier: Modifier) = Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
     val own = settings.ocrOwn
     Text(stringResource(R.string.settings_scripts), style = MaterialTheme.typography.bodyLarge)
     Text(stringResource(R.string.settings_scripts_detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -439,7 +440,7 @@ private fun Scripts(settings: AppSettings, modifier: Modifier) = Column(modifier
 
 /** La riga raggiunta dalla ricerca entra in vista e si illumina per un momento; con le animazioni tolte resta accesa e poi si spegne di colpo. */
 @Composable
-internal fun flashing(onDone: () -> Unit): Modifier {
+internal fun Reserved.flashing(onDone: () -> Unit): Modifier {
     val requester = remember { BringIntoViewRequester() }
     val glow = remember { Animatable(1f) }
     val context = LocalContext.current
@@ -458,7 +459,7 @@ internal fun flashing(onDone: () -> Unit): Modifier {
 
 /** L'informativa sulla privacy, letta dalle risorse: senza rete, e i collegamenti si aprono solo toccandoli. */
 @Composable
-fun PrivacyPage(onBack: () -> Unit) {
+fun Reserved.PrivacyPage(onBack: () -> Unit) {
     FilesTop(stringResource(R.string.settings_privacy), onBack)
     val context = LocalContext.current
     val configuration = LocalConfiguration.current

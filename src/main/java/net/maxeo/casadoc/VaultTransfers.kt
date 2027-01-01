@@ -48,14 +48,14 @@ class VaultTransfers(private val model: AppViewModel, private val items: VaultIt
 
     /** Che cosa di [ids] non si può spostare adesso: lo si sta registrando, modificando o montando. */
     private fun busy(ids: Set<String>): Boolean {
-        val working = model.inHand() + listOfNotNull(app.recordings.state.value?.document) + model.photoEditor.unfinishedIn()
+        val working = model.inHand() + listOfNotNull(app.recordings.state.value?.document) + model.photoEditor.unfinishedIn() + model.soundEditor.unfinishedIn()
         return working.any { it in ids }
     }
 
     /** Chiede di spostare in cassaforte; se è chiusa la si apre dopo aver detto di sì. */
     fun askMoveIn(documents: Set<String>, folders: List<String>) {
         val all = documents + model.documentsIn(folders.toSet())
-        if (busy(all)) model.say(UiText(R.string.vault_items_busy)) else items.ask = VaultAsk.MoveIn(all.toList(), folders)
+        if (busy(all)) model.say(UiText(R.string.vault_items_busy)) else items.ask = VaultAsk.MoveIn(all.toList(), folders, WindowDrafts.unknownIn(app, WindowDrafts.PAGES), WindowDrafts.unknownIn(app, WindowDrafts.COLLAGE))
     }
 
     fun moveIn(ask: VaultAsk.MoveIn) = model.vault.ensureOpen {

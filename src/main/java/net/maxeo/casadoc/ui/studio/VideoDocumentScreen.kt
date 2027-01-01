@@ -55,7 +55,7 @@ fun VideoDocumentScreen(model: AppViewModel, d: Document, project: VideoProject)
     val low = LocalConfiguration.current.screenHeightDp < 480
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
-    val preview = remember(covered) { if (covered) null else MontagePreview(context, Sources(context), scope) }
+    val preview = remember(covered) { if (covered) null else MontagePreview(context, Sources(context), scope, model.sound::mayPlay) }
     DisposableEffect(preview) { onDispose { preview?.release() } }
     var missing by remember { mutableStateOf<Set<File>?>(null) }
     LaunchedEffect(project) { missing = withContext(Dispatchers.IO) { project.media.filterTo(HashSet()) { !it.isFile } } }

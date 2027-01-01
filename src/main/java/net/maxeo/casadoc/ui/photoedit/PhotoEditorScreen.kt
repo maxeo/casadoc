@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui.photoedit
 
+import net.maxeo.casadoc.photoedit.PhotoCommands
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -148,7 +149,7 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
                     },
                     MenuAction(Icons.Gallery, tr(R.string.photoedit_add_photo), run = gallery),
                     MenuAction(Icons.Photo, tr(R.string.photoedit_take_photo)) { model.camera.layer() },
-                    if (project.layers.size > 1) MenuAction(Icons.Merge, tr(R.string.photoedit_merge_all)) { editor.merge(project.layers, project.layers.first()) } else null,
+                    if (project.layers.size > 1) MenuAction(Icons.Merge, tr(R.string.photoedit_merge_all)) { session.run(PhotoCommands.mergeAll()) } else null,
                 ))
                 Button({ save(false) }, Modifier.heightIn(min = 48.dp), enabled = !editor.saving && session.waiting.isEmpty(), contentPadding = PaddingValues(horizontal = 16.dp)) {
                     // accanto agli altri pulsanti c'è poco posto: coi caratteri molto grandi cresce meno
@@ -182,14 +183,14 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
                                 when (session.tool) {
                                     PhotoTool.LAYERS -> LayersPanel(editor, session, gallery, model::say)
                                     PhotoTool.MOVE -> MovePanel(session)
-                                    PhotoTool.ADJUST -> AdjustPanel(session, most) { model.improving.photo(session, it) }
+                                    PhotoTool.ADJUST -> AdjustPanel(session, most) { session.run(PhotoCommands.improve(PhotoCommands.LAYER of it?.id)) }
                                     PhotoTool.FILTERS -> FilterPanel(session)
                                     PhotoTool.TEXT -> TextPanel(editor, session, looking.of(project).zoom)
                                     PhotoTool.DRAW -> DrawPanel(editor, session, looking.of(project).zoom)
                                     PhotoTool.CUTOUT -> CutoutPanel(model, session)
-                                    PhotoTool.SELECT -> SelectPanel(editor, session)
+                                    PhotoTool.SELECT -> SelectPanel(session)
                                     PhotoTool.RETOUCH -> RetouchPanel(session)
-                                    PhotoTool.MASK -> MaskPanel(editor, session)
+                                    PhotoTool.MASK -> MaskPanel(session)
                                     PhotoTool.CROP -> CropPanel(session, crop) { crop = it }
                                     PhotoTool.SIZE -> SizePanel(session)
                                     null -> Unit
@@ -230,7 +231,7 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
     }
     if (session.writing != null || session.rewriting) WordsDialog(editor, session, looking.of(project).zoom)
     if (editor.warn) LostDialog(session.info.lost) { editor.warn = false }
-    if (editor.saving) SavingDialog(stringResource(R.string.retouch_saving_photo), null, editor.finishing, editor::stop.takeIf { editor.finishing != null })
+    if (editor.saving) SavingDialog(model.jobs, stringResource(R.string.retouch_saving_photo), null, editor.finishing, editor::stop.takeIf { editor.finishing != null })
 }
 
 /** Sotto questa altezza, in dp, il pannello lasciato si chiude. */
@@ -257,12 +258,12 @@ private fun View(
         val refused = { text: Int -> model.say(UiText(text)) }
         if (dropping) DropperTouch(model.photoEditor, session, looking) else when (tool) {
             PhotoTool.TEXT -> WordsTouch(session, looking, MoveTouch(session, looking, near, far, { setSnap(it) }, refused, { session.artOf(it) is Words }))
-            PhotoTool.DRAW -> if (freehand) SheetTouch(model.photoEditor, session, looking, dp, model::say)
+            PhotoTool.DRAW -> if (freehand) SheetTouch(session, looking, dp, model::say)
                 else FigureTouch(model.photoEditor, session, looking, dp, MoveTouch(session, looking, near, far, { setSnap(it) }, refused, { session.artOf(it) is Figure }, grips = true))
             PhotoTool.MOVE, PhotoTool.LAYERS -> MoveTouch(session, looking, near, far, { setSnap(it) }, refused)
-            PhotoTool.CUTOUT -> CutoutTouch(model.cutouts, session, looking, dp)
-            PhotoTool.SELECT -> PickTouch(model.photoEditor, session, looking, dp)
-            PhotoTool.RETOUCH, PhotoTool.MASK -> BrushTouch(model.photoEditor, session, looking, dp, tool == PhotoTool.MASK, model::say)
+            PhotoTool.CUTOUT -> CutoutTouch(model.cutouts, session, looking, dp, refused)
+            PhotoTool.SELECT -> PickTouch(session, looking, dp)
+            PhotoTool.RETOUCH, PhotoTool.MASK -> BrushTouch(session, looking, dp, tool == PhotoTool.MASK, model::say)
             PhotoTool.CROP -> CropTouch(session, looking, near, { cut }) { setCut(it) }
             else -> null
         }

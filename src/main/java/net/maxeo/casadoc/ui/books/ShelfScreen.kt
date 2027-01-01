@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui.books
 
+import java.io.File
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.ui.RowMenu
 import net.maxeo.casadoc.ui.MenuAction
@@ -93,7 +94,7 @@ fun ShelfScreen(model: AppViewModel, books: Books, onAddAudio: () -> Unit) {
         } else books.closeShelf()
     }
     // di un documento chiuso non si vede niente finché non si sblocca
-    val all = books.shelf.books?.filter { it.document == null || !model.closed(it.folder) }
+    val all = books.shelf.books?.filter { it.document?.let { _ -> !model.closed(it.folder) } ?: model.sees(File(it.path)) }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { }) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconAction(Icons.Back, stringResource(R.string.common_back)) {

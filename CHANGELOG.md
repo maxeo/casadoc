@@ -2,6 +2,22 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.15
+
+- From your computer: documents, books, sheets, presentations, archives, music and videos open in the browser without downloading them. Texts and tables can be edited there too
+- From your computer: upload whole folders, with pause and resume; undo, and restore from the trash
+- From your computer: edit a photo with the tools of the app: layers, filters, adjustments, text, cutout and retouching. If you close the page, the draft stays on the phone
+- From your computer: edit a video on a timeline, with cuts, effects, text and audio. The export is made by the phone, and then you can download it
+- Video editor: a change to a frame, its shape or its border now applies to the whole clip. With “From here on” the clip is split there, and only the second part changes
+- Video editor: it is clear which clip is selected, and on which track. Drag frames and texts directly on the picture, with guides at the center and the edges; quick scrolling of the timeline no longer moves a clip by mistake
+- Video editor in the browser: dragging is drawn by the computer, so it is smoother. Hold Alt to move the picture inside its frame
+- From another phone or a tablet, the browser now shows the whole app. The vault, the settings, the backups, the camera and the microphone stay only on the phone, and while the app is open there the vault is closed on the phone too
+- Audio editor, in the app and from the browser: cut and join, speed without changing the voice, even volume, bass and treble, pause removal, and background music that gets quieter under speech. On the phone you can also record a part. The original is never changed
+- Five new animated guides: use CasaDoc from your computer and from another phone, edit a photo or a video from your computer, cut an audio file
+- Fixed: in exported videos the sound could lag behind the picture, a little more after every cut
+- Fixed: title, cover and chapters could be lost in short M4A files
+- From your computer: choosing “No password” no longer shows a warning first. You still approve each new device on the phone
+
 ## 0.4.14.3
 
 - “Create a code”: for a Wi-Fi network you can choose from the networks nearby instead of typing the name. Android asks for the location permission for this, only when you tap “Choose the network”; the password still has to be typed

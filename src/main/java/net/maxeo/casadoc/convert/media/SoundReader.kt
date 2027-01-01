@@ -82,7 +82,16 @@ internal class SoundReader(context: Context, private val file: File) : Closeable
 
     /** I campioni da [from] a [to]; [open] arriva una volta, quando si sanno frequenza e canali (uno o due). */
     fun decode(from: Long, to: Long, step: (Long) -> Unit, open: (rate: Int, channels: Int) -> Unit, samples: (ShortArray, Int) -> Unit) {
-        val out = Cut(from, to, open, samples)
+        decode(from, step, Cut(from, to, { rate, channels, _ -> open(rate, channels) }) { b, n -> samples(b, n).let { true } })
+    }
+
+    /**
+     * Tutti i campioni, dal punto prima di [from] da cui si può cominciare, senza ritagliare niente: [open] sa anche il tempo del primo, che dopo uno spostamento è
+     * solo quello che dice il file. Falso da [samples] per smettere.
+     */
+    fun stream(from: Long, open: (rate: Int, channels: Int, time: Long) -> Unit, samples: (ShortArray, Int) -> Boolean) = decode(from, {}, Cut(0, 0, open, samples))
+
+    private fun decode(from: Long, step: (Long) -> Unit, out: Cut) {
         if (from > 0) extractor.seekTo(from, MediaExtractorCompat.SEEK_TO_PREVIOUS_SYNC)
         if (mime == MediaFormat.MIMETYPE_AUDIO_RAW) return raw(out, step)
         val codec = decoder()
@@ -178,7 +187,7 @@ internal class SoundReader(context: Context, private val file: File) : Closeable
     override fun close() = extractor.release()
 
     /** Tiene solo i campioni dentro i limiti, al campione esatto. */
-    private class Cut(private val from: Long, private val to: Long, private val open: (Int, Int) -> Unit, private val samples: (ShortArray, Int) -> Unit) {
+    private class Cut(private val from: Long, private val to: Long, private val open: (Int, Int, Long) -> Unit, private val samples: (ShortArray, Int) -> Boolean) {
         var opened = false
             private set
         private var rate = 0
@@ -192,7 +201,7 @@ internal class SoundReader(context: Context, private val file: File) : Closeable
                 opened = true
                 this.rate = rate
                 this.channels = minOf(channels, 2)
-                open(rate, this.channels)
+                open(rate, this.channels, time)
             }
             // a metà non può cambiare: il file che si scrive ne ha una sola
             if (rate != this.rate || minOf(channels, 2) != this.channels) throw UnreadableException(tr(R.string.common_damaged_or_unreadable))
@@ -205,7 +214,7 @@ internal class SoundReader(context: Context, private val file: File) : Closeable
             next += n
             if (end > begin) {
                 if (begin > 0) System.arraycopy(buffer, begin * this.channels, buffer, 0, (end - begin) * this.channels)
-                samples(buffer, (end - begin) * this.channels)
+                if (!samples(buffer, (end - begin) * this.channels)) return false
             }
             return to <= 0 || next < to * rate / 1_000_000
         }

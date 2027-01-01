@@ -14,8 +14,10 @@ import java.io.IOException
  * della cache la prima volta che si ascolta, e ci restano finché non si ascolta un altro libro così.
  */
 object NarratedBook {
-    /** Bloccante: prepara l'audio in [root], nella cartella [key]; [duration] legge quanto dura un file. Null se non c'è niente da sentire. */
-    fun load(narration: BookNarration, titles: List<String>, root: File, key: String, duration: (File) -> Double = AudioBook::duration): AudioBook? {
+    private const val FROM = "from"
+
+    /** Bloccante: prepara l'audio in [root], nella cartella [key], che ricorda il libro [source]; [duration] legge quanto dura un file. Null se non c'è niente da sentire. */
+    fun load(narration: BookNarration, titles: List<String>, root: File, key: String, source: File? = null, duration: (File) -> Double = AudioBook::duration): AudioBook? {
         val texts = narration.texts().filter { narration.size(it.audio) > 0 }
         val names = texts.map { it.audio }.distinct()
         if (names.isEmpty()) return null
@@ -23,6 +25,7 @@ object NarratedBook {
         synchronized(this) {
             root.listFiles().orEmpty().filter { it.name != key }.forEach { it.deleteRecursively() }
             folder.mkdirs()
+            source?.let { File(folder, FROM).writeText(it.path) }
             val files = names.mapIndexed { i, n -> File(folder, "$i." + n.substringAfterLast('/').substringAfterLast('.', "mp3").filter { it.isLetterOrDigit() }.take(5)) }
             val left = names.indices.filter { files[it].length() != narration.size(names[it]) }
             if (left.sumOf { narration.size(names[it]) } > folder.usableSpace - CasadocReader.RESERVE) throw FileProblem(UiText(R.string.common_no_space_on_phone))
@@ -39,6 +42,16 @@ object NarratedBook {
         val end = key("", file)
         root.listFiles().orEmpty().filter { it.name.endsWith(end) }.forEach { it.deleteRecursively() }
     }
+
+    /** I libri di cui c'è l'audio. */
+    fun sources(root: File): List<File> = root.listFiles().orEmpty().mapNotNull(::source)
+
+    /** Toglie l'audio di [files], e quello che non dice di chi è. */
+    fun drop(files: Set<File>, root: File) = synchronized(this) {
+        root.listFiles().orEmpty().filter { f -> source(f).let { it == null || it in files } }.forEach { it.deleteRecursively() }
+    }
+
+    private fun source(folder: File) = File(folder, FROM).takeIf { it.isFile }?.let { File(it.readText()) }
 
     private fun copy(narration: BookNarration, name: String, target: File) {
         val part = File(target.path + ".part")

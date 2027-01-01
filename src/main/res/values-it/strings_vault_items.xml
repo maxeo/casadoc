@@ -68,6 +68,8 @@
         <item quantity="other">Spostare %1$d documenti in cassaforte?</item>
     </plurals>
     <string name="vault_items_traces">I file che esistevano già possono aver lasciato tracce nella memoria del telefono, o copie in altre app.</string>
+    <string name="vault_items_pages_lost">Il PDF di foto lasciato a metà perderà le foto aggiunte prima dell\'aggiornamento dell\'app: non si sa da dove vengono. Per tenerle, annulla e finiscilo prima.</string>
+    <string name="vault_items_collage_lost">Il collage lasciato a metà perderà le foto aggiunte prima dell\'aggiornamento dell\'app: non si sa da dove vengono. Per tenerle, annulla e finiscilo prima.</string>
     <string name="vault_items_move_action">Sposta</string>
     <string name="vault_items_moving">Sposto %1$d di %2$d…</string>
     <plurals name="vault_items_moved_in">

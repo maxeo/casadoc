@@ -77,7 +77,7 @@ internal fun VoiceBar(voice: VoiceOver, record: () -> Unit) = Surface(color = Ma
             RecordButton(voice, record)
             Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
                 Elapsed(voice, TextAlign.Start)
-                Level(voice)
+                Level(voice.level)
             }
             VideoSound(voice, Modifier.weight(1.4f))
         } else Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(6.dp)) {
@@ -86,7 +86,7 @@ internal fun VoiceBar(voice: VoiceOver, record: () -> Unit) = Surface(color = Ma
                 RecordButton(voice, record)
                 Box(Modifier.weight(1f), Alignment.CenterEnd) { Elapsed(voice, TextAlign.End) }
             }
-            Level(voice)
+            Level(voice.level)
             VideoSound(voice, Modifier.fillMaxWidth())
         }
     }
@@ -114,9 +114,9 @@ private fun Elapsed(voice: VoiceOver, align: TextAlign) =
     Text(clock(voice.elapsed), textAlign = align, maxLines = 1, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), color = if (voice.phase == Phase.RECORDING) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
 
 @Composable
-private fun Level(voice: VoiceOver) = Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest).clearAndSetSemantics { }) {
+internal fun Level(level: Float) = Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest).clearAndSetSemantics { }) {
     // la radice alza la voce normale, che di picco sta fra un decimo e metà
-    Box(Modifier.fillMaxWidth(kotlin.math.sqrt(voice.level)).fillMaxHeight().background(if (voice.level > .97f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary))
+    Box(Modifier.fillMaxWidth(kotlin.math.sqrt(level)).fillMaxHeight().background(if (level > .97f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary))
 }
 
 @Composable

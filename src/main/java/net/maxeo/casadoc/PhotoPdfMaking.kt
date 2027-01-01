@@ -15,6 +15,8 @@ import com.tom_roush.pdfbox.pdmodel.PDDocument
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -56,7 +58,7 @@ enum class PagesStart { ANYWHERE, SCANNER, GALLERY }
  * Le pagine che si stanno preparando, foto, scansioni e pagine di altri PDF, nell'ordine in cui andranno. I file si copiano subito fra i file dell'app
  * e l'elenco si scrive a ogni cambiamento: anche se Android chiude l'app si ritrova tutto, finché non si salva o si lascia perdere.
  */
-class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateHandle, private val scope: CoroutineScope, private val say: (UiText) -> Unit) {
+class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateHandle, private val drafts: WindowDrafts, private val scope: CoroutineScope, private val say: (UiText) -> Unit) {
     /** Il nome del documento; null se non se ne sta facendo nessuno. */
     var name by mutableStateOf<String?>(null)
         private set
@@ -89,11 +91,11 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
     var left by mutableIntStateOf(0)
         private set
 
-    private val draft = app.getSharedPreferences("pages", Context.MODE_PRIVATE)
+    private val draft = drafts.saved("pages")
     private val remembered = app.getSharedPreferences("pages_sheet", Context.MODE_PRIVATE)
 
     // sotto shots/, dove la fotocamera può scrivere e Android non fa pulizia
-    private val folder = File(app.filesDir, "shots/pages")
+    private val folder = drafts.file(WindowDrafts.PAGES)
 
     /** Le immagini ancora da copiare. */
     private val arriving = mutableListOf<DraftArrival>()
@@ -108,9 +110,42 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
         val coming = lines(ARRIVING)
         when {
             saved.get<Boolean>(OPEN) == true && draft.contains(NAME) -> resume()
-            kept.isEmpty() && coming.isEmpty() -> clear()
+            !drafts.kept -> clear()
+            kept.isEmpty() && coming.isEmpty() -> nothingLeft()
             else -> left = kept.size + coming.size
         }
+        scope.launch { app.revision.drop(1).conflate().collect { missing() } }
+    }
+
+    private fun nothingLeft() {
+        val lost = lines(PHOTOS).size
+        clear()
+        tell(lost)
+    }
+
+    /** Un file entrato nella Cassaforte si porta via le sue copie: le pagine fatte con quelle si tolgono, e lo si dice. */
+    private suspend fun missing() {
+        if (name == null) {
+            if (left == 0) return
+            val now = withContext(Dispatchers.IO) { keptPhotos().size + lines(ARRIVING).size }
+            // quante mancano si dice quando si riprendono: adesso lo coprirebbe la domanda
+            if (name == null && left > 0) if (now == 0) nothingLeft() else left = now
+            return
+        }
+        // quella che si sta ancora copiando può non esserci
+        val files = (photos.map { it.file } + listOfNotNull(fromPdf.choice?.takeIf { !it.busy }?.file)).toSet()
+        val gone = withContext(Dispatchers.IO) { files.filterNotTo(HashSet()) { it.isFile } }
+        if (gone.isEmpty() || name == null) return
+        val lost = photos.count { it.file in gone }
+        if (fromPdf.choice?.file in gone) fromPdf.close()
+        photos.removeAll { it.file in gone }
+        keep()
+        tell(maxOf(lost, 1))
+    }
+
+    // chi guarda da un browser della Cassaforte non sa niente
+    private fun tell(lost: Int) {
+        if (lost > 0) say(UiText.plural(if (drafts.kept) R.plurals.pages_vaulted else R.plurals.edit_photos_lost, lost, lost))
     }
 
     private fun lines(key: String) = draft.getString(key, null).orEmpty().lines().filter { it.isNotEmpty() }
@@ -132,11 +167,14 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
         goal = PagesGoal.decode(draft.getString(GOAL, null)!!)
         photos.clear()
         photos += keptPhotos()
+        val lost = lines(PHOTOS).size - photos.size
         sheet = SheetSetup.decode(draft.getString(SHEET, null) ?: remembered.getString(SHEET, null))
         sameLook = draft.getBoolean(SAME, false)
         taking = PageLook.decode(listOfNotNull(draft.getString(TAKING, null))).appearance
         name = draft.getString(NAME, null)
         saved[OPEN] = true
+        if (lost > 0) keep(lines(ARRIVING))
+        tell(lost)
         inspect()
         arrive(lines(ARRIVING).map(DraftArrival::decode).map { it.copy(scan = it.scan ?: scans) })
     }
@@ -178,13 +216,13 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
         app.scope.launch(Dispatchers.IO) { old.forEach { it.delete() } }
     }
 
-    private fun keep() = draft.edit().putString(NAME, name).putString(GOAL, goal.encoded()).putBoolean(AUTOMATIC, automatic).putString(SHEET, sheet.encoded()).putBoolean(SAME, sameLook)
+    private fun keep(coming: List<String> = arriving.map { it.encoded() }) = draft.edit().putString(NAME, name).putString(GOAL, goal.encoded()).putBoolean(AUTOMATIC, automatic).putString(SHEET, sheet.encoded()).putBoolean(SAME, sameLook)
         .putString(TAKING, PageLook(appearance = taking).encoded())
         .putString(PHOTOS, photos.joinToString("\n") { DraftPage(it.turn, it.file.name, it.look, it.scan.takeIf { _ -> it.picture }, it.index, it.cut?.name, it.id.takeIf { id -> id != PhotoPage.idOf(it.file, it.index) }).encoded() })
-        .putString(ARRIVING, arriving.joinToString("\n") { it.encoded() }).apply()
+        .putString(ARRIVING, coming.joinToString("\n")).apply()
 
-    /** Un file nuovo fra quelli della bozza. */
-    internal fun fresh(extension: String) = File(folder.also { it.mkdirs() }, "${UUID.randomUUID()}.$extension")
+    /** Un file nuovo fra quelli della bozza, che viene da [origin] ([WindowDrafts.origin]). */
+    internal fun fresh(extension: String, origin: String?) = File(folder.also { it.mkdirs() }, WindowDrafts.copyName(origin, extension))
 
     /** Copia le immagini di [uris] e le mette in fondo; [scan] se vengono dallo scanner. */
     fun add(uris: List<Uri>, scan: Boolean = false) = arrive(uris.map { DraftArrival("$it", scan) })
@@ -267,7 +305,7 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
         val drawn = runCatching {
             PdfPages(page.file).use { if (photo) it.cut(index, c!!.left, c.top, c.right, c.bottom, c.side.coerceIn(PhotoPdf.SCAN_SIDE, 4000)) else it.render(index, 3508) }
         }.getOrNull() ?: return null
-        val file = fresh("jpg")
+        val file = fresh("jpg", WindowDrafts.originOf(page.file))
         return try {
             file.outputStream().use { drawn.compress(Bitmap.CompressFormat.JPEG, 92, it) }
             file
@@ -292,8 +330,8 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
     private fun copy(uri: Uri): File? {
         val type = app.contentResolver.getType(uri)
         // di un file del telefono il tipo lo dice il nome
-        val file = fresh(if (type == null && uri.scheme == "file") FileTypes.extensionOf(uri.path!!).ifEmpty { "jpg" } else FileTypes.all.firstOrNull { type in it.mimes }?.extension ?: "jpg")
-        return runCatching { app.contentResolver.openInputStream(uri)!!.use { input -> file.outputStream().use { input.copyTo(it) } } }.map { file }.getOrElse {
+        val file = fresh(if (type == null && uri.scheme == "file") FileTypes.extensionOf(uri.path!!).ifEmpty { "jpg" } else FileTypes.all.firstOrNull { type in it.mimes }?.extension ?: "jpg", WindowDrafts.origin(app, uri))
+        return runCatching { app.contentResolver.openInputStream(uri)!!.use { input -> file.outputStream().use { input.copyTo(it) } } }.map { file.takeIf(File::isFile) }.getOrElse {
             file.delete()
             null
         }
@@ -322,7 +360,7 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
     }
 
     /** Il file in cui la fotocamera scrive il prossimo scatto. */
-    fun shot(): File = fresh("jpg").also { saved[SHOT] = it.path }
+    fun shot(): File = fresh("jpg", WindowDrafts.OUT).also { saved[SHOT] = it.path }
 
     internal fun addShot(file: File, taken: Boolean) {
         if (saved.get<String>(SHOT) == file.path) saved[SHOT] = null
@@ -391,7 +429,7 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
     private fun change(made: Set<String> = emptySet(), next: (List<PhotoPage>) -> List<PhotoPage>): () -> Unit {
         val before = photos.toList()
         arrange(next(before))
-        return { if (name != null) arrange(PageOrder.back(before, photos.toList(), made) { it.id }) }
+        return { if (name != null) arrange(PageOrder.back(before.filter { it.file.isFile }, photos.toList(), made) { it.id }) }
     }
 
     private val PhotoPage.adjustable get() = picture || cut != null

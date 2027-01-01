@@ -19,6 +19,8 @@
 
   // i gesti dei passi; [names] sono le chiavi dei testi da mettere nei segnaposto della frase (%1$s…), di solito il nome di un tasto
   G.tap = (at, act, arg, more) => Object.assign({ do: 'tap', at, act, arg }, more);
+  /** Un tocco fatto col mouse, in una pagina aperta dal computer: cambia solo la scritta accanto al dito. */
+  G.click = (at, act, arg, more) => G.tap(at, act, arg, Object.assign({ say: 'guides_do_click' }, more));
   G.hold = (at, act, arg, more) => Object.assign({ do: 'hold', at, act, arg }, more);
   /** Tocca il campo e scrive [text] una lettera alla volta: [act] riceve il testo scritto fin lì, quindi deve solo impostarlo. */
   G.type = (at, act, text, more) => Object.assign({ do: 'type', at, act, arg: text }, more);
@@ -178,13 +180,13 @@
       this.tip.style.transform = `translate(${Math.min(360 - half, Math.max(half, x))}px,${y < h + 70 ? y + 42 : y - h - 42}px) translateX(-50%)`;
     }
 
-    /** L'etichetta del gesto [gesture]; senza, la toglie. */
-    label(gesture) {
-      if (gesture) {
-        this.tip.textContent = G.plain(this.k.w(GESTURES[gesture]));
+    /** L'etichetta del gesto del passo [step] (o [step.say], se ne ha una sua); senza, la toglie. */
+    label(step) {
+      if (step) {
+        this.tip.textContent = G.plain(this.k.w(step.say ?? GESTURES[step.do]));
         this.point(this.at);
       }
-      this.tip.classList.toggle('on', !!gesture);
+      this.tip.classList.toggle('on', !!step);
     }
 
     /** Il dito sparisce, con la sua etichetta. */
@@ -315,7 +317,7 @@
         if (this.n < this.N) {
           const st = this.g.steps[this.n];
           p.point(p.where(st.at, st.do == 'scroll'));
-          p.label(st.do);
+          p.label(st);
           f.style.opacity = 1;
         } else this.done = 1;
         return this.show(this);
@@ -339,7 +341,7 @@
         f.style.opacity = 1;
         await go(p.where(st.at, st.do == 'scroll'), 850);
         // arriva, dice che gesto fa, preme: tre momenti staccati, così il tocco non si perde nel movimento
-        p.label(st.do);
+        p.label(st);
         await wait(450, o);
         // un tocco è leggero, la pressione lunga si fa sentire
         f.classList.toggle('light', st.do == 'tap' || st.do == 'type');

@@ -1,10 +1,9 @@
 package net.maxeo.casadoc.ui
 
+import net.maxeo.casadoc.audio.sound
 import androidx.annotation.StringRes
 import android.app.Activity
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -118,10 +117,11 @@ fun SpokenFilePanel(file: File, item: ManifestItem, say: (UiText) -> Unit, expor
 fun SpeechSession(document: SpokenDocument, title: String, page: Int, at: Double) {
     val context = LocalContext.current
     val app = context.applicationContext as CasadocApp
+    val speech = context.sound().speech
     DisposableEffect(document) {
-        app.speech.load(document, title, page, at)
+        speech.load(document, title, page, at)
         // se la schermata si ricrea, per esempio per il tema scuro, si continua
-        onDispose { if ((context as? Activity)?.isChangingConfigurations != true && !app.lock.covering) app.speech.stop() }
+        onDispose { if ((context as? Activity)?.isChangingConfigurations != true && !app.lock.covering) speech.stop() }
     }
 }
 
@@ -159,7 +159,7 @@ class SpeechMenu(private val title: String, private val document: SpokenDocument
             if (copy != null || !paragraphs.isNullOrEmpty()) add(MenuAction(Icons.Copy, stringResource(copy?.label ?: if (document?.sections == 1) R.string.audio_copy_all else R.string.audio_copy_this)) {
                 try {
                     val (text, done) = copy?.text?.invoke() ?: (paragraphs.orEmpty().joinToString("\n\n") { it.text } to UiText(R.string.audio_text_copied))
-                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(title, text))
+                    copyText(context, text, title)
                     say(done)
                 } catch (e: RuntimeException) {
                     // oltre circa un megabyte gli appunti di Android non lo accettano
@@ -200,7 +200,7 @@ class SpeechMenu(private val title: String, private val document: SpokenDocument
 @Composable
 fun ReadingPanel(title: String, document: SpokenDocument?, page: Int, say: (UiText) -> Unit, onClose: () -> Unit, copy: CopyText? = null, instead: (@Composable () -> Unit)? = null,
                  export: Boolean = false, howTo: MenuAction? = null, onPage: (() -> Unit)? = null, above: @Composable () -> Unit = {}, abovePage: @Composable (Int) -> Unit = {}) {
-    val speech = (LocalContext.current.applicationContext as CasadocApp).speech
+    val speech = LocalContext.current.sound().speech
     val menu = remember(document, title) { SpeechMenu(title, document, speech, say, copy) }
     val paragraphs = if (document == null) null else speech.paragraphs
     PanelScreen(title, onClose, action = {

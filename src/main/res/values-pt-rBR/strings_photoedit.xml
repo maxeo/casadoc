@@ -98,6 +98,7 @@
     <string name="photoedit_width">Largura</string>
     <string name="photoedit_height">Altura</string>
     <string name="photoedit_size_limit">No máximo %1$s pixels por lado e %2$s megapixels.</string>
+    <string name="photoedit_frame_size">Um quadro do vídeo mantém o tamanho.</string>
     <string name="photoedit_anchor">Onde a imagem fica quando a tela muda.</string>
     <string name="photoedit_anchor_top_left">Superior esquerdo</string>
     <string name="photoedit_anchor_top">Superior</string>

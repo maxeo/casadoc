@@ -12,6 +12,9 @@
     <string name="zones_draw_free">No vídeo, passe o dedo em volta do que você quer ocultar.</string>
     <string name="zones_center">Colocar no centro</string>
     <string name="zones_follow">Avance aos poucos: quando a área não estiver mais no lugar, mova-a. Entre uma correção e outra ela se move sozinha.</string>
+    <string name="zones_apply_all">Toda a área</string>
+    <string name="zones_apply_here">Este ponto</string>
+    <string name="zones_apply_hint">O que você mudar vale para toda a área. Para seguir algo que se move, avance e escolha “Este ponto”.</string>
     <string name="zones_outside">A área não está neste quadro.</string>
     <string name="zones_turn_left">Girar para a esquerda</string>
     <string name="zones_turn_right">Girar para a direita</string>

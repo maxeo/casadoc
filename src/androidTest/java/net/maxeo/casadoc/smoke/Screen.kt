@@ -269,14 +269,14 @@ internal class Screen {
         if (shot.config == Bitmap.Config.HARDWARE) shot.copy(Bitmap.Config.ARGB_8888, false) else shot
     }
 
-    /** Quanta parte dello schermo ha più o meno la tinta di [color]: dice se una pagina, una foto o un video si è disegnato davvero. */
-    fun share(color: Int): Float {
+    /** Quanta parte dello schermo, fino a [down] della sua altezza, ha più o meno la tinta di [color]: dice se una pagina, una foto o un video si è disegnato davvero. */
+    fun share(color: Int, down: Float = 1f): Float {
         val shot = picture()
         val wanted = FloatArray(3).also { Color.colorToHSV(color, it) }
         val point = FloatArray(3)
         var hit = 0
         var all = 0
-        for (y in 0 until shot.height step 12) for (x in 0 until shot.width step 12) {
+        for (y in 0 until (shot.height * down).toInt() step 12) for (x in 0 until shot.width step 12) {
             Color.colorToHSV(shot.getPixel(x, y), point)
             val apart = abs(point[0] - wanted[0]).let { minOf(it, 360 - it) }
             if (apart < 14 && point[1] > 0.55f && point[2] > 0.3f) hit++

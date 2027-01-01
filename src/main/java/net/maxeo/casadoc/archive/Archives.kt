@@ -15,10 +15,10 @@ object Archives {
 
     /**
      * Mette [files], cartelle comprese, in un archivio nuovo. Si scrive accanto a [target] con un nome provvisorio: se si annulla
-     * o va storto non resta niente. La password c'è solo per gli zip.
+     * o va storto non resta niente. La password c'è solo per gli zip. [only] dice che cosa ci entra.
      */
-    fun create(files: List<File>, target: File, format: ArchiveFormat, password: String?, progress: Progress, level: CompressionLevel = CompressionLevel.NORMAL) =
-        write(Compressor.collect(files), target, format, password, progress, level)
+    fun create(files: List<File>, target: File, format: ArchiveFormat, password: String?, progress: Progress, level: CompressionLevel = CompressionLevel.NORMAL, only: (File) -> Boolean = { true }) =
+        write(Compressor.collect(files, only), target, format, password, progress, level)
 
     /** Come [create], con le voci già decise. */
     fun write(sources: List<Source>, target: File, format: ArchiveFormat, password: String?, progress: Progress, level: CompressionLevel = CompressionLevel.NORMAL) =

@@ -83,6 +83,14 @@ class HttpServerTest {
         assertEquals(200, s.ask("POST /", "Origin: http://127.0.0.1:${s.port}").status)
     }
 
+    /** La cornice di un file non è di nessuno, e può solo leggere le sue strade. */
+    @Test fun aSealedFrameMayOnlyRead() {
+        val s = HttpServer(HERE, 0, framed = { it.startsWith("/view/") }) { HttpResponse.bytes(200, "text/plain", "ok".toByteArray()) }.also { server = it }
+        assertEquals(200, s.ask("GET /view/a", "Origin: null").status)
+        for (line in listOf("GET /", "GET /views", "GET /x/view/", "POST /view/a", "HEAD /view/a")) assertEquals(line, 403, s.ask(line, "Origin: null").status)
+        assertEquals(403, s.ask("GET /view/a", "Origin: http://evil.example").status)
+    }
+
     @Test fun brokenRequestsAreRefused() {
         val s = start()
         for ((line, status) in listOf("GET  /" to 400, "GET" to 400, "GET http://x/" to 400, "GET x" to 400, "PUT /" to 405, "OPTIONS /" to 405, "TRACE /" to 405, "get /" to 405,

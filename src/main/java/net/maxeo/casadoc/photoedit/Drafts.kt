@@ -13,8 +13,11 @@ import net.maxeo.casadoc.video.Pose
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import java.util.Locale
 
 /** In che formato si salva; quelli con [layers] si riaprono con tutto ancora modificabile. */
 enum class SaveFormat(val extension: String, val mime: String, val layers: Boolean) {
@@ -80,7 +83,16 @@ data class DraftInfo(
     val exif: Boolean = false,
     /** Finita, ma forse non ancora nel montaggio: finché non ci arriva, a dire che questi file servono c'è solo la bozza (vedi `library/MadeFiles.kt`). */
     val ready: ReadyPhoto? = null,
+    /** Il contenuto di [origin] quando si è cominciato, da [Drafts.mark]: un altro file col suo nome non è lui. Dal browser senza non si riapre. */
+    val mark: String? = null,
+    /** I file entrati come livelli, se si sa quali. */
+    val added: List<Added> = emptyList(),
+    /** Ci è entrata una foto che non si sa da quale file viene: dal browser non si può dire se si vedrebbe. */
+    val unknown: Boolean = false,
 )
+
+/** Un file finito in un'immagine, e il suo contenuto di allora (vedi [Drafts.mark]). */
+data class Added(val file: File, val mark: String)
 
 /** Le immagini a livelli aperte, ognuna in una cartella di [root] coi suoi punti: si salvano a ogni passo, e si ritrovano se Android chiude l'app. */
 class Drafts(val root: File) {
@@ -94,7 +106,12 @@ class Drafts(val root: File) {
     fun last(): String? = root.listFiles().orEmpty().filter { File(it, FILE).isFile }.maxByOrNull { File(it, FILE).lastModified() }?.name
 
     /** I documenti da cui vengono quelle lasciate a metà: dentro ce n'è l'immagine. */
-    fun documents(): Set<String> = root.listFiles().orEmpty().mapNotNullTo(HashSet()) { f -> runCatching { load(f.name)?.second?.origin?.let { it.document ?: it.item } }.getOrNull() }
+    fun documents(): Set<String> = all().values.mapNotNullTo(HashSet()) { (i, _) -> i.origin.let { it.document ?: it.item } }
+
+    /** Tutte, con la data dell'ultimo passo. Non ne tocca i punti: possono essere aperte. */
+    fun all(): Map<String, Pair<DraftInfo, Long>> = root.listFiles().orEmpty().mapNotNull { f ->
+        runCatching { File(f, FILE).let { f.name to (info((Json.parse(it.readText()) as JsonObject)["info"] as JsonObject) to it.lastModified()) } }.getOrNull()
+    }.toMap()
 
     fun save(id: String, project: PhotoProject, info: DraftInfo) {
         val target = File(folder(id), FILE)
@@ -127,13 +144,15 @@ class Drafts(val root: File) {
         folder(id).deleteRecursively()
     }
 
-    /** Butta quelle a metà, che non si possono riprendere; [open] resta. */
-    fun tidy(open: String?) = root.listFiles().orEmpty().filter { it.name != open && !File(it, FILE).isFile }.forEach { it.deleteRecursively() }
+    /** Butta quelle a metà, che non si possono riprendere; [open] restano. */
+    fun tidy(open: Set<String>) = root.listFiles().orEmpty().filter { it.name !in open && !File(it, FILE).isFile }.forEach { it.deleteRecursively() }
 
     private fun write(i: DraftInfo) = JsonObject(
         "title" to JsonText(i.title), "origin" to write(i.origin), "target" to i.target?.let(::write), "format" to i.format?.let { JsonText(it.name) }, "stamp" to i.stamp?.let(::JsonText),
         "lost" to JsonArray(i.lost.map { JsonText(it.name) }), "changed" to JsonBool(i.changed), "exif" to JsonBool(i.exif),
         "ready" to i.ready?.let { JsonObject("photo" to it.photo?.let(::JsonText), "layers" to it.layers?.let(::JsonText), "whole" to if (it.whole) JsonBool(true) else null) },
+        "mark" to i.mark?.let(::JsonText), "added" to i.added.takeIf { it.isNotEmpty() }?.let { all -> JsonArray(all.map { JsonObject("file" to JsonText(it.file.path), "mark" to JsonText(it.mark)) }) },
+        "unknown" to if (i.unknown) JsonBool(true) else null,
     )
 
     private fun write(p: PhotoPlace) = JsonObject("path" to p.path?.let(::JsonText), "volume" to p.volume?.let(::JsonText), "document" to p.document?.let(::JsonText), "item" to p.item?.let(::JsonText),
@@ -145,6 +164,7 @@ class Drafts(val root: File) {
         o["title"].text!!, place(o["origin"] as JsonObject), (o["target"] as? JsonObject)?.let(::place), o["format"].text?.let { f -> SaveFormat.entries.find { it.name == f } }, o["stamp"].text,
         (o["lost"] as? JsonArray)?.items.orEmpty().mapNotNull { x -> Lost.entries.find { it.name == x.text } }.toSet(), (o["changed"] as? JsonBool)?.value == true, (o["exif"] as? JsonBool)?.value == true,
         (o["ready"] as? JsonObject)?.let { ReadyPhoto(it["photo"].text, it["layers"].text, (it["whole"] as? JsonBool)?.value == true) },
+        o["mark"].text, (o["added"] as? JsonArray)?.items.orEmpty().map { x -> (x as JsonObject).let { Added(File(it["file"].text!!), it["mark"].text!!) } }, (o["unknown"] as? JsonBool)?.value == true,
     )
 
     private fun place(o: JsonObject) = PhotoPlace(o["path"].text, o["volume"].text, o["document"].text, o["item"].text,
@@ -157,5 +177,29 @@ class Drafts(val root: File) {
         internal const val FILE = "project.json"
 
         fun stamp(f: File) = "${f.length()}-${f.lastModified()}"
+
+        // di un file grande bastano la misura, il principio e la fine
+        private const val MUCH = 16L shl 20
+
+        /** Di che cosa è fatto [f]: a differenza di [stamp] non si può indovinare né ripetere con un altro file. Bloccante. */
+        fun mark(f: File): String = RandomAccessFile(f, "r").use { r ->
+            val digest = MessageDigest.getInstance("SHA-256")
+            val length = r.length()
+            digest.update("$length:".toByteArray())
+            val buffer = ByteArray(1 shl 16)
+            fun part(from: Long, until: Long) {
+                r.seek(from)
+                var left = until - from
+                while (left > 0) {
+                    val n = r.read(buffer, 0, minOf(left, buffer.size.toLong()).toInt())
+                    if (n < 0) break
+                    digest.update(buffer, 0, n)
+                    left -= n
+                }
+            }
+            part(0, minOf(length, MUCH))
+            if (length > MUCH) part(maxOf(MUCH, length - MUCH), length)
+            digest.digest().joinToString("") { "%02x".format(Locale.ROOT, it) }
+        }
     }
 }

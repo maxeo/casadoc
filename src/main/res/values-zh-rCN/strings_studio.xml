@@ -149,7 +149,6 @@
     <string name="studio_broken">无法显示预览</string>
     <string name="studio_selected">已选中</string>
     <string name="studio_inset_drag">小窗：可拖到任意位置</string>
-    <string name="studio_trim_edges">拖动两端可缩短或延长</string>
     <plurals name="studio_clips">
         <item quantity="other">%1$d 个片段</item>
     </plurals>
@@ -165,8 +164,6 @@
     <string name="over_last">轨道 A 至少要保留一个片段。</string>
     <string name="over_no_room">轨道 %1$s 的这里没有空位。</string>
     <string name="over_no_room_sound">音频轨道 %1$d 的这里没有空位。</string>
-    <string name="over_status">轨道 %1$s 的片段 · 再点一次可更改外观</string>
-    <string name="over_status_sound">音频轨道 %1$d · 再点一次可调整</string>
     <string name="over_choose">选择轨道 %1$s 的片段</string>
     <string name="over_choose_sound">选择音频轨道 %1$d 的音频</string>
     <string name="over_show">显示轨道 %1$s</string>
@@ -198,5 +195,4 @@
     <string name="voice_name">录制的人声</string>
     <string name="voice_remove">移除人声</string>
     <string name="voice_choose">选择音频轨道 %1$d 录制的人声</string>
-    <string name="voice_status">录制的人声 · 再点一次可调整</string>
 </resources>

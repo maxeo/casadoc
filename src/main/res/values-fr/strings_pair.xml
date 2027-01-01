@@ -15,11 +15,7 @@
     <string name="pair_center">Recentrer les cadrages</string>
     <string name="pair_done">Terminé</string>
     <string name="pair_style">Apparence</string>
-    <string name="pair_until">D’ici à %1$s</string>
     <string name="pair_whole">Tout le clip</string>
-    <string name="pair_to_change">D’ici au prochain changement</string>
-    <string name="pair_to_end">D’ici à la fin du clip</string>
-    <string name="pair_applies">Les modifications valent de %1$s à %2$s</string>
     <string name="pair_only_first">Ici, il n’y a que A</string>
     <string name="pair_single">Ce clip n’a qu’une caméra</string>
     <string name="pair_pause">Mettez en pause pour modifier</string>
@@ -30,4 +26,12 @@
     <string name="pair_down">Déplacer en bas</string>
     <string name="pair_opacity">Opacité</string>
     <string name="pair_feather">Bord adouci</string>
+    <string name="pair_onward">À partir d’ici</string>
+    <string name="pair_onward_detail">Le clip est coupé ici, à %1$s : seule la deuxième partie change</string>
+    <string name="pair_onward_start">Tu es au début du clip : à partir d’ici, c’est déjà tout le clip</string>
+    <string name="pair_onward_short">Trop près du bord du clip pour le couper ici</string>
+    <string name="pair_changes">L’apparence change dans ce clip : tes modifications valent partout</string>
+    <string name="pair_changes_split">Couper là où ça change</string>
+    <string name="pair_inside_no_room">Pas de place ici : agrandis d’abord l’image</string>
+    <string name="move_drag_hint">Faites glisser pour déplacer</string>
 </resources>

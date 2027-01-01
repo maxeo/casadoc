@@ -22,7 +22,6 @@ import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.ClipSound
 import net.maxeo.casadoc.video.HiddenZone
 import net.maxeo.casadoc.video.Keep
-import net.maxeo.casadoc.video.KeepEdits
 import net.maxeo.casadoc.video.PairPoint
 import net.maxeo.casadoc.video.SecondSpan
 import net.maxeo.casadoc.video.VideoDocument
@@ -36,6 +35,11 @@ import net.maxeo.casadoc.video.ZoneShape
 import net.maxeo.casadoc.video.ZoneTimes
 import kotlin.math.cos
 import kotlin.math.sin
+import net.maxeo.casadoc.studio.VideoCommands.PIECE
+import net.maxeo.casadoc.studio.VideoCommands.SECOND
+import net.maxeo.casadoc.studio.VideoCommands.KEEP
+import net.maxeo.casadoc.studio.VideoCommands.ZONES
+import net.maxeo.casadoc.studio.VideoCommands
 
 /**
  * Lo spazio delle zone nascoste. Il pezzo si vede da solo e intero, a velocità normale e senza le altre tracce: così la zona si mette sull'immagine com'è nel file, anche
@@ -112,6 +116,18 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
     var redrawing by mutableStateOf(false)
         private set
 
+    private var spot by mutableStateOf<Boolean?>(null)
+
+    /** Se le modifiche valgono solo da questo punto, e non per tutta la zona. Una zona che ne segue già qualcosa si corregge punto per punto: spostarla tutta scoprirebbe il resto. */
+    var here: Boolean
+        get() = spot ?: ((current?.keys?.size ?: 0) > 1)
+        set(value) {
+            settle(commit = true)
+            spot = value
+        }
+
+    private fun HiddenZone.put(key: ZoneKey) = if (here) with(key) else moved(key)
+
     private var kind = ZoneKind.COVER
     private var moving: Job? = null
     private var warned = false
@@ -147,6 +163,7 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
             frame = first.second
             position = maxOf(0, frame - begin)
             chosen = null
+            spot = null
             redrawing = false
             preview.zoning = alone.id
             preview.keeping = keep
@@ -248,6 +265,7 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
 
     fun select(z: HiddenZone?) {
         settle(commit = true)
+        if (chosen != z?.id) spot = null
         chosen = z?.id
         redrawing = false
         if (!keeping) z?.let { kind = it.kind }
@@ -293,9 +311,12 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
         val again = current.takeIf { redrawing }
         stopDrawing()
         val key = ZoneKey(frame, center.x, center.y, points = points)
-        if (again != null) return change(again.with(key))
+        if (again != null) return change(again.put(key))
         val z = HiddenZone(if (keeping) Keep.ID else VideoProjects.newId(), c.start, c.end, kind, shape, points, listOf(key.copy(points = null)))
-        if (commit(if (keeping) listOf(z) else c.zones + z)) chosen = z.id
+        if (commit(if (keeping) listOf(z) else c.zones + z)) {
+            chosen = z.id
+            spot = null
+        }
     }
 
     /** Un passo del gesto: di quanto si sposta, si ingrandisce e gira, in gradi, intorno a [at]; tutto da 0 a 1 dell'immagine. */
@@ -310,7 +331,7 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
         val (px, py) = (now.x - pivot.x) * aspect to now.y - pivot.y
         val x = pivot.x + (px * cos(r) - py * sin(r)).toFloat() * k / aspect + dx
         val y = pivot.y + (px * sin(r) + py * cos(r)).toFloat() * k + dy
-        val next = z.with(ZoneKey(frame, x.coerceIn(HiddenZone.PLACE), y.coerceIn(HiddenZone.PLACE), scale, ((now.turn + turn) % 360 + 360) % 360))
+        val next = z.put(ZoneKey(frame, x.coerceIn(HiddenZone.PLACE), y.coerceIn(HiddenZone.PLACE), scale, ((now.turn + turn) % 360 + 360) % 360))
         draft = next
         val c = piece ?: return
         if (keeping) preview.attempt(c.id, Keep.of(next, soft)) else preview.attempt(c.id, c.zones.map { if (it.id == next.id) next else it })
@@ -386,19 +407,14 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
     private fun commit(zones: List<HiddenZone>): Boolean {
         val t = target ?: return false
         val by = -offset
-        val next = if (t.keep) KeepEdits.change(session.project, t.id, t.second, zones.firstOrNull()?.let { Keep.of(it, soft).later(by) })
-            else ZoneEdits.change(session.project, t.id, t.second) { zones.map { it.later(by) } }
-        if (next == session.project) return true
-        val weight = VideoDocument.weight(next)
-        if (weight > CasadocFormat.MAX_JSON_BYTES && weight > VideoDocument.weight(session.project)) {
-            say(UiText(R.string.zones_heavy))
-            return false
-        }
-        if (weight > CasadocFormat.MAX_JSON_BYTES * 9 / 10 && !warned) {
+        val before = session.project
+        val order = if (t.keep) VideoCommands.keep(PIECE of t.id, SECOND of t.second, KEEP of zones.firstOrNull()?.let { Keep.of(it, soft).later(by) })
+            else VideoCommands.zones(PIECE of t.id, SECOND of t.second, ZONES of zones.map { it.later(by) })
+        if (!session.run(order)) return false
+        if (session.project != before && !warned && VideoDocument.weight(session.project) > CasadocFormat.MAX_JSON_BYTES * 9 / 10) {
             warned = true
             say(UiText(R.string.zones_heavy_soon))
         }
-        session.step(next)
         return true
     }
 

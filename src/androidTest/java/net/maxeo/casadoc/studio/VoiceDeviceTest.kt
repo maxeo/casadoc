@@ -16,6 +16,7 @@ import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.audio.SpeechFile
 import net.maxeo.casadoc.audio.VoiceRecorder
 import net.maxeo.casadoc.media.LocalPlayer
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.ui.studio.MontagePreview
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.Sound
@@ -148,7 +149,7 @@ class VoiceDeviceTest {
         val from = 2 * s
         val file = File(folder, "voce.m4a").also { it.delete() }
         val clock = VoiceClock(from, rate)
-        val recorder = VoiceRecorder(file, clock) { Log.w("VoiceTest", "fermata: $it") }
+        val recorder = VoiceRecorder(Reserved(activity), file, clock) { Log.w("VoiceTest", "fermata: $it") }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         lateinit var preview: MontagePreview
         main { preview = MontagePreview(context, sources, scope); preview.show(p, from, emptySet()) }

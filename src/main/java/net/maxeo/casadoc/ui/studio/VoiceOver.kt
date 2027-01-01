@@ -27,6 +27,7 @@ import net.maxeo.casadoc.audio.VoiceRecorder
 import net.maxeo.casadoc.camera.Microphones
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.studio.Sources
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.SoundEdits
 import net.maxeo.casadoc.video.VideoProject
@@ -34,6 +35,12 @@ import net.maxeo.casadoc.video.VideoProjects
 import net.maxeo.casadoc.video.VoiceClock
 import net.maxeo.casadoc.video.VoiceTakes
 import java.io.File
+import net.maxeo.casadoc.studio.VideoCommands.FILE
+import net.maxeo.casadoc.studio.VideoCommands.AT
+import net.maxeo.casadoc.studio.VideoCommands.FROM
+import net.maxeo.casadoc.studio.VideoCommands.TO
+import net.maxeo.casadoc.studio.VideoCommands.INSTEAD
+import net.maxeo.casadoc.studio.VideoCommands
 
 /** La voce registrata guardando il montaggio: a che punto si è, e la registrazione in corso. Tutto sul thread principale. */
 @Stable
@@ -42,7 +49,9 @@ internal class VoiceOver(private val model: AppViewModel, private val s: EditorS
 
     private val app = model.app
     private val outputs = app.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-    private val microphones = Microphones(app)
+    // il lasciapassare arriva con chi ha aperto il microfono: [enter]
+    private var reserved: Reserved? = null
+    private var microphones: Microphones? = null
 
     var phase by mutableStateOf(Phase.CLOSED)
         private set
@@ -102,8 +111,10 @@ internal class VoiceOver(private val model: AppViewModel, private val s: EditorS
         if (phase == Phase.CLOSED || phase == Phase.READY) headphones = outputs.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in HEADPHONES }
     }
 
-    fun enter() {
+    fun enter(reserved: Reserved) {
         if (open || s.project.clips.isEmpty()) return
+        this.reserved = reserved
+        microphones = Microphones(reserved, app)
         preview.pause()
         s.clear()
         take = null
@@ -120,7 +131,7 @@ internal class VoiceOver(private val model: AppViewModel, private val s: EditorS
 
     private fun end() {
         outputs.unregisterAudioDeviceCallback(plugged)
-        microphones.stop()
+        microphones?.stop()
         preview.volume = 1f
         recorder = null
         file = null
@@ -138,13 +149,13 @@ internal class VoiceOver(private val model: AppViewModel, private val s: EditorS
     suspend fun listen() {
         if (phase != Phase.READY && phase != Phase.COUNTING) return
         try {
-            microphones.start(null)
+            microphones?.start(null)
             while (true) {
-                level = microphones.level()
+                level = microphones?.level() ?: 0f
                 delay(TICK)
             }
         } finally {
-            microphones.stop()
+            microphones?.stop()
         }
     }
 
@@ -174,7 +185,7 @@ internal class VoiceOver(private val model: AppViewModel, private val s: EditorS
             }
             phase = Phase.STARTING
             level = 0f
-            microphones.stop()
+            microphones?.stop()
             // il montaggio può essere ancora in preparazione, per esempio senza quella da rifare
             val ready = preview.settled()
             if (!ready || !openMicrophone()) {
@@ -199,9 +210,10 @@ internal class VoiceOver(private val model: AppViewModel, private val s: EditorS
     private suspend fun openMicrophone(): Boolean {
         // anche quella dei documenti usa il microfono
         if (app.recordings.state.value != null) return false
+        val reserved = reserved ?: return false
         val clock = VoiceClock(from, VoiceRecorder.RATE)
         val target = withContext(Dispatchers.IO) { model.studio.voices.create() }
-        val made = VoiceRecorder(target, clock) { why -> app.scope.launch(Dispatchers.Main) { halted(why) } }
+        val made = VoiceRecorder(reserved, target, clock) { why -> app.scope.launch(Dispatchers.Main) { halted(why) } }
         recorder = made
         file = target
         this.clock = clock
@@ -268,12 +280,14 @@ internal class VoiceOver(private val model: AppViewModel, private val s: EditorS
                 return@launch
             }
             val gone = SoundEdits.find(s.project, old)?.file
-            s.step(VoiceTakes.add(s.project, voice, old), old)
+            val before = s.project.sounds.mapTo(HashSet()) { it.id }
+            s.run(VideoCommands.addVoice(FILE of voice.file.path, AT of voice.at, FROM of voice.start, TO of voice.end, INSTEAD of old))
+            val added = s.project.sounds.find { it.id !in before }?.id
             // annullando non ci si torna più: il file di quella rifatta non serve a nessuno
             if (gone != null && s.history.run { past + now + future }.none { gone in it.files }) withContext(Dispatchers.IO) { model.studio.voices.discard(gone) }
             s.clear()
-            s.selectedSound = voice.id
-            take = voice.id
+            s.selectedSound = added
+            take = added
             notice = why
             end()
         }

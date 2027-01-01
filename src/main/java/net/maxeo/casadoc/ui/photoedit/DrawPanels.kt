@@ -1,5 +1,8 @@
 package net.maxeo.casadoc.ui.photoedit
 
+import net.maxeo.casadoc.photoedit.PhotoCommands.art
+import net.maxeo.casadoc.photoedit.PhotoCommands.LAYER
+import net.maxeo.casadoc.photoedit.PhotoCommands.ART
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import net.maxeo.casadoc.ui.window.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -135,15 +138,17 @@ internal fun DrawPanel(editor: PhotoEditor, session: PhotoSession, zoom: Float) 
         return
     }
     Part(stringResource(R.string.photoedit_chosen_shape))
-    val live = { f: Figure -> editor.sketch(layer.id, f, zoom) }
+    session.work.zoom = zoom
+    val live = { f: Figure -> session.run(art(LAYER of layer.id, ART of f), live = true); Unit }
     val step = { f: Figure -> editor.redraw(layer.id, f, zoom) }
+    val done = session.work::redraw
     // lo spessore in proporzione all'immagine, qualunque sia la grandezza a cui la si guarda
     val short = minOf(session.project.width, session.project.height).toFloat()
     val scale = ArtDraw.way(c).zoom.toFloat()
     ColorRow(stringResource(R.string.photoedit_color), session, figure.color) { step(figure.copy(color = it ?: figure.color)) }
-    PartSlider(stringResource(R.string.photoedit_thickness), sqrt(figure.thick * scale / short / 0.12f).coerceIn(0f, 1f), editor::redraw, if (figure.open || figure.fill == null) 0.05f else 0f, 0.25f) { live(figure.copy(thick = it * it * 0.12f * short / scale)) }
+    PartSlider(stringResource(R.string.photoedit_thickness), sqrt(figure.thick * scale / short / 0.12f).coerceIn(0f, 1f), done, if (figure.open || figure.fill == null) 0.05f else 0f, 0.25f) { live(figure.copy(thick = it * it * 0.12f * short / scale)) }
     if (!figure.open) ColorRow(stringResource(R.string.photoedit_fill_color), session, figure.fill, none = figure.thick > 0) { step(figure.copy(fill = it)) }
-    if (figure.kind == FigureKind.RECTANGLE) PartSlider(stringResource(R.string.photoedit_corners), figure.round, editor::redraw, 0f, 0f) { live(figure.copy(round = it)) }
+    if (figure.kind == FigureKind.RECTANGLE) PartSlider(stringResource(R.string.photoedit_corners), figure.round, done, 0f, 0f) { live(figure.copy(round = it)) }
     SwitchRow(stringResource(R.string.photoedit_shadow), null, figure.shadow, Modifier.padding(horizontal = 20.dp)) { step(figure.copy(shadow = it)) }
     ChipRow { TextButton({ session.selected = session.project.layers.firstOrNull { it.adjustment == null }?.id }) { Text(stringResource(R.string.photoedit_new_shape)) } }
 }
@@ -161,9 +166,10 @@ internal fun TextPanel(editor: PhotoEditor, session: PhotoSession, zoom: Float) 
         OutlinedButton({ session.writing = Spot(p.width / 2.0, p.height / 2.0) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.photoedit_text_new)) }
     }
     if (a == null || c?.made == null) return
-    val live = { w: Words -> editor.sketch(layer.id, w, zoom) }
+    session.work.zoom = zoom
+    val live = { w: Words -> session.run(art(LAYER of layer.id, ART of w), live = true); Unit }
     val step = { w: Words -> editor.redraw(layer.id, w, zoom) }
-    val done = { editor.redraw() }
+    val done = session.work::redraw
     ColorRow(stringResource(R.string.photoedit_color), session, a.color) { step(a.copy(color = it ?: a.color)) }
     val short = minOf(p.width, p.height).toFloat()
     val scale = ArtDraw.way(c).zoom.toFloat()

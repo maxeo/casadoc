@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui.apps
 
+import net.maxeo.casadoc.ui.files.WindowJobs
 import android.app.Activity
 import android.app.Application
 import android.content.BroadcastReceiver
@@ -35,6 +36,7 @@ import net.maxeo.casadoc.files.FileOperations
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.ui.Notice
+import net.maxeo.casadoc.ui.Viewer
 import net.maxeo.casadoc.ui.files.PhoneStorage
 import java.io.File
 import java.util.UUID
@@ -90,12 +92,12 @@ class CacheCleared(val before: AppCache, val after: AppCache?) {
 }
 
 /** Lo stato di «Applicazioni»: l'elenco, che cosa si cerca, quella aperta. */
-class AppsViewModel(application: Application, private val saved: SavedStateHandle) : AndroidViewModel(application) {
+class AppsViewModel @JvmOverloads constructor(application: Application, private val saved: SavedStateHandle, private val viewer: Viewer? = null) : AndroidViewModel(application) {
     private val app = application as CasadocApp
     private val installed = InstalledApps(application)
     private val archiver = AppArchiver(application)
     private val settings = application.getSharedPreferences("apps", Context.MODE_PRIVATE)
-    private val jobs = app.files
+    private val jobs = WindowJobs(app.files, viewer, viewModelScope)
     private val storage = PhoneStorage(application)
     private val operations = FileOperations({ Environment.getExternalStorageDirectory() })
 
@@ -323,6 +325,7 @@ class AppsViewModel(application: Application, private val saved: SavedStateHandl
 
     /** Archivia [apps] una dopo l'altra: Android può chiedere conferma per ognuna, e dicendo di no a una ci si ferma. */
     fun archive(apps: List<InstalledApp>, done: Int = 0) {
+        viewer?.let { return it.refused() }
         if (!InstalledApps.ARCHIVES) return
         selected = emptySet()
         val a = apps.getOrNull(done) ?: return jobs.say(if (apps.size == 1) UiText(R.string.apps_archived_one, apps[0].name.take(40)) else UiText.plural(R.plurals.apps_archived_many, apps.size, apps.size))
@@ -335,6 +338,7 @@ class AppsViewModel(application: Application, private val saved: SavedStateHandl
 
     /** Fa riscaricare [apps] allo store che le ha installate, una dopo l'altra; l'elenco si aggiorna quando arrivano. */
     fun restore(apps: List<InstalledApp>, done: Int = 0) {
+        viewer?.let { return it.refused() }
         if (!InstalledApps.ARCHIVES) return
         selected = emptySet()
         val a = apps.getOrNull(done) ?: return jobs.say(if (apps.size == 1) UiText(R.string.apps_restoring_one, apps[0].name.take(40)) else UiText.plural(R.plurals.apps_restoring_many, apps.size, apps.size))
@@ -371,12 +375,14 @@ class AppsViewModel(application: Application, private val saved: SavedStateHandl
     fun systemPage(id: String) = start(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", id, null)), UiText(R.string.apps_android_page_failed))
 
     fun askUsage() {
+        viewer?.let { return it.refused() }
         // su alcuni telefoni si apre solo l'elenco, senza andare all'app
         val own = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.fromParts("package", app.packageName, null))
         if (runCatching { app.startActivity(own.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isFailure) start(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS), UiText(R.string.apps_android_page_failed))
     }
 
     private fun start(intent: Intent?, otherwise: UiText) {
+        viewer?.let { return it.refused() }
         if (intent == null || runCatching { app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isFailure) jobs.say(otherwise)
     }
 

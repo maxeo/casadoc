@@ -37,6 +37,7 @@ import net.maxeo.casadoc.Tool
 import net.maxeo.casadoc.VideoEditor
 import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.ConfirmDialog
 import net.maxeo.casadoc.ui.IconAction
@@ -53,6 +54,7 @@ import net.maxeo.casadoc.ui.files.PickRequest
 import net.maxeo.casadoc.ui.files.rememberFilePicker
 import net.maxeo.casadoc.ui.relativeDay
 import net.maxeo.casadoc.ui.rememberPicture
+import net.maxeo.casadoc.ui.window.ModalBottomSheet
 import net.maxeo.casadoc.video.CopyName
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
@@ -81,10 +83,12 @@ private fun ProjectsScreen(model: AppViewModel) {
     var projects by remember { mutableStateOf<List<VideoProject>?>(null) }
     var revision by remember { mutableIntStateOf(0) }
     // si rilegge anche tornando dall'editor
-    LaunchedEffect(revision, studio.open, studio.camera) { if (studio.open == null && studio.camera == null) projects = withContext(Dispatchers.IO) { studio.projects.list() } }
+    LaunchedEffect(revision, studio.open, studio.camera) { if (studio.open == null && studio.camera == null) projects = withContext(Dispatchers.IO) { studio.projects.list().filter { model.shows(it.files) } } }
     var creating by rememberSaveable { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<VideoProject?>(null) }
     var deleting by remember { mutableStateOf<VideoProject?>(null) }
+    // un progetto aperto altrove si salva da lì: cambiargli nome o eliminarlo qui si perderebbe
+    fun free(p: VideoProject, block: () -> Unit) = model.elsewhere("project:${p.id}")?.let { h -> model.say(h.browser?.let { UiText(R.string.edit_held, it) } ?: UiText(R.string.webedit_phone_has)) } ?: block()
     val sources = remember { Sources(context.applicationContext) }
     val rows = rememberLazyListState()
     fun duplicate(p: VideoProject) {
@@ -92,7 +96,7 @@ private fun ProjectsScreen(model: AppViewModel) {
             projects = editor.writing {
                 val names = CopyName({ tr(R.string.studio_copy_name, it) }, { name, n -> tr(R.string.studio_copy_name_number, name, n) })
                 studio.projects.load(p.id)?.let { studio.projects.save(it.copy(id = VideoProjects.newId(), name = names.of(it.name, studio.projects.list().map(VideoProject::name)))) }
-                studio.projects.list()
+                studio.projects.list().filter { model.shows(it.files) }
             } ?: return@launch
             // la copia è la più recente: sta in cima
             rows.scrollToItem(0)
@@ -126,11 +130,11 @@ private fun ProjectsScreen(model: AppViewModel) {
             if (list != null && list.isEmpty()) Text(stringResource(R.string.studio_projects_empty), Modifier.padding(24.dp), style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyColumn(Modifier.fillMaxWidth().weight(1f), rows, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(list.orEmpty(), key = { it.id }) { p -> ProjectRow(p, { studio.open = p.id }, { renaming = p }, { editor.saveAs(p.id) }, { duplicate(p) }, { deleting = p }) }
+                items(list.orEmpty(), key = { it.id }) { p -> ProjectRow(p, { studio.open = p.id }, { free(p) { renaming = p } }, { editor.saveAs(p.id) }, { duplicate(p) }, { free(p) { deleting = p } }) }
             }
             // l'esportazione in corso, da seguire e fermare anche da qui
-            val job by model.app.files.state.collectAsState()
-            if (studio.open == null) Box(Modifier.onSizeChanged { raised.value = with(density) { it.height.toDp() } }) { job?.let { JobCard(it, model.app.files::cancel, Modifier) } }
+            val job by model.jobs.state.collectAsState()
+            if (studio.open == null) Box(Modifier.onSizeChanged { raised.value = with(density) { it.height.toDp() } }) { job?.let { JobCard(it, model.jobs::cancel, Modifier) } }
         }
     }
     if (creating) ModalBottomSheet({ creating = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {

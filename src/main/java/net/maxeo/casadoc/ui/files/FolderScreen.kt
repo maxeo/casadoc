@@ -97,7 +97,7 @@ fun FolderScreen(model: AppViewModel, files: FilesViewModel, folder: File, selec
                 add(MenuAction(if (files.grid) Icons.List else Icons.Grid, if (files.grid) stringResource(R.string.files_show_list) else stringResource(R.string.settings_grid), run = files::toggleGrid))
                 add(MenuAction(Icons.Eye, if (files.hiddenShown) stringResource(R.string.files_hide_hidden) else stringResource(R.string.settings_show_hidden), run = files::toggleHiddenHere))
                 if (folder != top) add(MenuAction(Icons.Star, if (folder.path in files.favorites) stringResource(R.string.files_favorite_remove) else stringResource(R.string.files_favorite_add)) { files.toggleFavorites(listOf(folder)) })
-                add(MenuAction(Icons.Copy, stringResource(R.string.common_copy_path)) { copyText(model.app, folder.path) })
+                add(MenuAction(Icons.Copy, stringResource(R.string.common_copy_path)) { model.copy(folder.path) })
                 add(MenuAction(Icons.Info, stringResource(R.string.common_info), run = onInfo))
                 if (folder != top) {
                     add(MenuAction(Icons.Edit, stringResource(R.string.library_rename_folder)) { renaming = true })
@@ -272,7 +272,7 @@ fun TrashScreen(files: FilesViewModel, selecting: Boolean, onAccess: (() -> Unit
     if (files.trashLocked) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         val app = LocalContext.current.applicationContext as CasadocApp
         Text(stringResource(R.string.lock_trash_hidden), Modifier.weight(1f), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-        TextButton({ app.scope.launch { app.lock.ask() } }) { Text(stringResource(R.string.lock_open)) }
+        TextButton({ app.scope.launch { files.lock.ask() } }) { Text(stringResource(R.string.lock_open)) }
     }
     val note = trashNote(files.trashDays, onAccess == null)
     when {

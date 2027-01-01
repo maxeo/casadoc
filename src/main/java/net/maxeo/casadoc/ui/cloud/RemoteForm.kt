@@ -119,6 +119,7 @@ class RemoteForm(private val app: CasadocApp, private val scope: CoroutineScope,
             try {
                 var now = account
                 RemoteStores.signIn(account.kind)?.let { page ->
+                    // l'accesso si fa nel browser del telefono
                     val got = page.run(app)
                     now = account.copy(name = account.name.ifEmpty { got.name }, fields = account.fields + got.fields)
                 }

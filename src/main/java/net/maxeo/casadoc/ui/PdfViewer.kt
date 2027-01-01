@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui
 
+import net.maxeo.casadoc.audio.sound
 import android.app.Activity
 import android.app.ActivityManager
 import android.content.Context
@@ -37,7 +38,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.AlertDialog
+import net.maxeo.casadoc.ui.window.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -131,7 +132,6 @@ import net.maxeo.casadoc.pdf.PdfTooLongException
 import net.maxeo.casadoc.pdf.PdfWindows
 import net.maxeo.casadoc.pdf.SearchStep
 import net.maxeo.casadoc.pdf.heavyPdf
-import net.maxeo.casadoc.ui.files.copyText
 import net.maxeo.casadoc.ui.pdf.PasswordDialog
 import java.io.File
 import java.io.IOException
@@ -265,6 +265,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
     var at by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val app = context.applicationContext as CasadocApp
+    val speech = context.sound().speech
     val settings = app.settings
     val pager = rememberPagerState { pages?.count ?: 0 }
     val list = rememberLazyListState()
@@ -443,7 +444,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
     var stopped by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(ocr, ocr?.ready) { if (ocr != null && ocr.ready && !stopped && settings.readScans) ocr.start(page) }
     val scanning = scanning(read?.text, ocr)
-    val long = group?.takeIf { windows != null }?.let { LongPdf(stringResource(R.string.pdf_long, it), copyFrom(app.speech, windows!!.count)) }
+    val long = group?.takeIf { windows != null }?.let { LongPdf(stringResource(R.string.pdf_long, it), copyFrom(speech, windows!!.count)) }
     // riconosciute altre pagine su richiesta, il testo da ascoltare si rifà; se la voce sta leggendo no
     var redo by remember { mutableIntStateOf(0) }
     val spoken = if (file == null || !aloud && panel != PdfPanel.TEXT) null
@@ -457,15 +458,15 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
         }
     val hasSpoken by rememberUpdatedState(spoken != null)
     if (long != null && ocr != null) LaunchedEffect(ocr) {
-        snapshotFlow { ocr.progress != null }.drop(1).collect { if (!it && hasSpoken && !app.speech.state.value.playing) redo++ }
+        snapshotFlow { ocr.progress != null }.drop(1).collect { if (!it && hasSpoken && !speech.state.value.playing) redo++ }
     }
     if (spoken != null) SpeechSession(spoken.document, item.title, page, 0.0)
     // sulle pagine si legge solo un testo di cui si sa dov'è; intanto che lo si prepara si aspetta lì
     val unplaced = if (long != null && spoken != null) !spoken.placed else read != null && (read.text == null || (if (scanning) ocr?.progress == null else read.text?.pages?.none { it.placed } != false))
     val textOnly = panel == PdfPanel.TEXT || aloud && (settings.readAsText || unplaced)
     val inPlace = aloud && !textOnly && pages != null
-    val listening = rememberPdfListening(spoken.takeIf { inPlace }, app.speech, sight, there) { readFrom.also { readFrom = null } }
-    val menu = remember(spoken, long == null) { SpeechMenu(item.title, spoken?.document, app.speech, say, long?.copy) }
+    val listening = rememberPdfListening(spoken.takeIf { inPlace }, speech, sight, there) { readFrom.also { readFrom = null } }
+    val menu = remember(spoken, long == null) { SpeechMenu(item.title, spoken?.document, speech, say, long?.copy) }
     val typing = WindowInsets.isImeVisible
     val docked = compiling || inPlace && !typing
     val density = LocalDensity.current
@@ -749,7 +750,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
                 }, bottom)
             }
         }
-        if (listening != null) PdfBackToPlace(listening, sight, app.speech, Modifier.align(Alignment.BottomCenter)) { scope.launch { listening.back(sight) } }
+        if (listening != null) PdfBackToPlace(listening, sight, speech, Modifier.align(Alignment.BottomCenter)) { scope.launch { listening.back(sight) } }
     }
         if (compiling) FillPanel(steps, current, names, fill, low, asked, FillActions(
             write = { field, text -> (fill ?: PdfFill(item.id).also(onFill)).write(field, text) },
@@ -757,9 +758,9 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
             sign = { signing = true }, go = ::go, close = { current = -1 }))
         else if (docked) when {
             ocr?.progress != null && scanning -> WaitingDock(null) { OcrProgress(ocr) }
-            spoken == null || app.speech.paragraphs == null -> WaitingDock(null)
-            app.speech.paragraph < 0 -> WaitingDock(stringResource(R.string.audio_no_words))
-            else -> SpeechDock(spoken.document, app.speech, flat = true, menu::openPages)
+            spoken == null || speech.paragraphs == null -> WaitingDock(null)
+            speech.paragraph < 0 -> WaitingDock(stringResource(R.string.audio_no_words))
+            else -> SpeechDock(spoken.document, speech, flat = true, menu::openPages)
         }
     }
     if (inPlace) menu.Sheets()

@@ -13,7 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import net.maxeo.casadoc.ui.window.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -57,6 +57,7 @@ import net.maxeo.casadoc.ui.Banner
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.SectionTitle
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.ui.files.FilesTop
 import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.files.Line
@@ -65,12 +66,12 @@ import net.maxeo.casadoc.ui.files.rememberFilePicker
 
 /** Un collegamento da aggiungere o modificare: prima il servizio, poi i suoi campi; si salva solo se la prova riesce. */
 @Composable
-fun RemoteFormScreen(files: FilesViewModel, form: RemoteForm) = Column(Modifier.fillMaxSize()) {
+fun Reserved.RemoteFormScreen(files: FilesViewModel, form: RemoteForm) = Column(Modifier.fillMaxSize()) {
     FilesTop(stringResource(if (form.saved != null) R.string.cloud_edit else R.string.cloud_add), files::back)
     LaunchedEffect(form.done) {
         val done = form.done ?: return@LaunchedEffect
         files.jobs.say(UiText(R.string.cloud_saved))
-        files.go(if (form.saved == null) files.remote.top(done.id, done.name) else Place.Home)
+        files.go(if (form.saved == null) checkNotNull(files.remote).top(done.id, done.name) else Place.Home)
     }
     val scroll = rememberScrollState()
     // l'attesa e l'esito stanno in fondo: accettata un'impronta il modulo si allunga, e resterebbero fuori dallo schermo

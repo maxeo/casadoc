@@ -55,6 +55,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.developer.AppSpace
 import net.maxeo.casadoc.developer.Codec
 import net.maxeo.casadoc.developer.Codecs
@@ -74,7 +75,7 @@ import java.io.IOException
 
 /** Una pagina con la testata e un elenco che può essere lungo, in mezzo allo schermo se è largo. */
 @Composable
-private fun ListPage(title: Int, close: () -> Unit, copied: (() -> String)?, content: LazyListScope.() -> Unit) {
+private fun Reserved.ListPage(title: Int, close: () -> Unit, copied: (() -> String)?, content: LazyListScope.() -> Unit) {
     BackHandler(onBack = close)
     val context = LocalContext.current
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -93,13 +94,13 @@ private fun ListPage(title: Int, close: () -> Unit, copied: (() -> String)?, con
 private fun LazyListScope.waiting() = item { Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) { CircularProgressIndicator() } }
 
 @Composable
-private fun Detail(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Reserved.Detail(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 // ---------------------------------------------------------------- codec
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CodecsPage(close: () -> Unit) {
+internal fun Reserved.CodecsPage(close: () -> Unit) {
     val all by produceState<List<Codec>?>(null) { value = withContext(Dispatchers.IO) { Codecs.read() } }
     var video by rememberSaveable { mutableStateOf(true) }
     val shown = all.orEmpty().filter { it.video == video }
@@ -121,7 +122,7 @@ internal fun CodecsPage(close: () -> Unit) {
 }
 
 @Composable
-private fun CodecRow(c: Codec) = Panel(Modifier.fillMaxWidth()) {
+private fun Reserved.CodecRow(c: Codec) = Panel(Modifier.fillMaxWidth()) {
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }.padding(horizontal = 16.dp, vertical = 10.dp)) {
         Text(c.name, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
         Detail("${c.mime} · " + stringResource(if (c.hardware) R.string.dev_hardware else R.string.dev_software_kind))
@@ -141,7 +142,7 @@ private sealed interface Inspected {
 }
 
 @Composable
-internal fun InspectPage(close: () -> Unit) {
+internal fun Reserved.InspectPage(close: () -> Unit) {
     val context = LocalContext.current
     var file by rememberSaveable { mutableStateOf<Uri?>(null) }
     val pick = rememberFilePicker(PickKind.FILES, multiple = false) { it.firstOrNull()?.let { uri -> file = uri } }
@@ -163,7 +164,7 @@ internal fun InspectPage(close: () -> Unit) {
             Inspected.Failed -> item { Text(stringResource(R.string.dev_inspect_failed), color = MaterialTheme.colorScheme.error) }
             else -> {}
         }
-        if (report != null) report(report)
+        if (report != null) report(this@InspectPage, report)
     }
 }
 
@@ -178,17 +179,17 @@ private fun inspect(context: Context, uri: Uri, goOn: () -> Boolean): Inspected 
     Inspected.Reading
 }
 
-private fun LazyListScope.report(r: CasadocReport) {
+private fun LazyListScope.report(reserved: Reserved, r: CasadocReport) {
     item {
         Panel(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(6.dp)) {
                 Text(r.problem?.toString() ?: stringResource(R.string.dev_inspect_good), style = MaterialTheme.typography.titleMedium,
                     color = if (r.problem == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
-                Detail(stringResource(R.string.dev_inspect_versions, r.container?.toString() ?: "–", r.version ?: "–"))
-                if (r.parts.isNotEmpty()) Detail(stringResource(R.string.dev_inspect_size, sizeText(r.packed), sizeText(r.unpacked)))
+                reserved.Detail(stringResource(R.string.dev_inspect_versions, r.container?.toString() ?: "–", r.version ?: "–"))
+                if (r.parts.isNotEmpty()) reserved.Detail(stringResource(R.string.dev_inspect_size, sizeText(r.packed), sizeText(r.unpacked)))
                 if (r.missing.isNotEmpty()) Text(stringResource(R.string.dev_inspect_missing, Formats.commas(r.missing)), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 r.digest?.let {
-                    Detail(stringResource(if (r.verified) R.string.dev_inspect_verified else R.string.dev_inspect_unverified))
+                    reserved.Detail(stringResource(if (r.verified) R.string.dev_inspect_verified else R.string.dev_inspect_unverified))
                     SelectionContainer { Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace) }
                 }
             }
@@ -199,7 +200,7 @@ private fun LazyListScope.report(r: CasadocReport) {
         Panel(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Text(p.name, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
-                Detail(Formats.bytes(p.size))
+                reserved.Detail(Formats.bytes(p.size))
                 if (!p.known) Text(stringResource(R.string.dev_inspect_unknown), color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodyMedium)
                 if (!p.listed) Text(stringResource(R.string.dev_inspect_unlisted), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 Text("SHA-256 ${p.sha}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = FontFamily.Monospace)
@@ -239,7 +240,7 @@ private fun SpacePart.label() = when (this) {
 }
 
 @Composable
-internal fun SpacePage(model: AppViewModel, close: () -> Unit) {
+internal fun Reserved.SpacePage(model: AppViewModel, close: () -> Unit) {
     val app = model.app
     val scope = rememberCoroutineScope()
     val space = remember { AppSpace(app.dataDir, app.filesDir, app.cacheDir, app.noBackupFilesDir) }

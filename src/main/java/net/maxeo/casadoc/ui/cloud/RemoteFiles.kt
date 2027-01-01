@@ -53,7 +53,7 @@ import net.maxeo.casadoc.ui.files.Step
 import java.io.File
 import java.util.UUID
 
-/** I collegamenti in «Telefono»: la cartella che si guarda, che cosa ci si fa, e il modulo per aggiungerne. */
+/** I collegamenti in «Telefono»: la cartella che si guarda, che cosa ci si fa, e il modulo per aggiungerne. Solo dal telefono: chi guarda da un browser non ne ha uno. */
 class RemoteFiles(private val app: CasadocApp, private val scope: CoroutineScope, private val operations: FileOperations, private val scan: (Collection<File>) -> Unit) {
     private val remotes: Remotes get() = app.remotes
     private val jobs get() = app.files

@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.developer.DeveloperTools
 import net.maxeo.casadoc.developer.Trials
 import net.maxeo.casadoc.ui.ConfirmDialog
@@ -39,7 +40,7 @@ import net.maxeo.casadoc.ui.settings.flashing
 
 /** I gruppi di strumenti, in cima alle opzioni sviluppatore. */
 @Composable
-internal fun ToolGroups(model: AppViewModel, flash: DeveloperItem?, onFlashed: () -> Unit, open: (DeveloperItem) -> Unit) {
+internal fun Reserved.ToolGroups(model: AppViewModel, flash: DeveloperItem?, onFlashed: () -> Unit, open: (DeveloperItem) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var asking by remember { mutableStateOf<DeveloperItem?>(null) }
@@ -82,7 +83,7 @@ internal fun ToolGroups(model: AppViewModel, flash: DeveloperItem?, onFlashed: (
 }
 
 @Composable
-private fun ToolRow(item: DeveloperItem, modifier: Modifier, onClick: () -> Unit) =
+private fun Reserved.ToolRow(item: DeveloperItem, modifier: Modifier, onClick: () -> Unit) =
     Row(modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -94,7 +95,7 @@ private fun ToolRow(item: DeveloperItem, modifier: Modifier, onClick: () -> Unit
 
 /** La pagina di uno strumento che ne ha una. */
 @Composable
-internal fun ToolPage(item: DeveloperItem, model: AppViewModel, close: () -> Unit) = when (item) {
+internal fun Reserved.ToolPage(item: DeveloperItem, model: AppViewModel, close: () -> Unit) = when (item) {
     DeveloperItem.CODECS -> CodecsPage(close)
     DeveloperItem.INSPECT -> InspectPage(close)
     else -> SpacePage(model, close)

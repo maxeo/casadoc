@@ -23,11 +23,16 @@ import net.maxeo.casadoc.cloud.RemoteSecrets
 import net.maxeo.casadoc.files.FileOperations
 import net.maxeo.casadoc.files.Trashing
 import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
+import net.maxeo.casadoc.pdf.PdfPages
 import net.maxeo.casadoc.photo.Thumbnails
+import net.maxeo.casadoc.ui.edit.pageWords
 import net.maxeo.casadoc.ui.files.PhoneStorage
 import net.maxeo.casadoc.view.card.barcode.Barcode
+import net.maxeo.casadoc.web.screen.PhoneScreens
+import net.maxeo.casadoc.webedit.EditSite
 import java.io.File
 import java.io.IOException
 import java.security.SecureRandom
@@ -52,6 +57,8 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
         val guests: List<Guest> = emptyList(),
         val asking: List<Asking> = emptyList(),
         val shut: Boolean = false,
+        /** Chi sta usando l'app dal suo schermo ([screens]). */
+        val watching: Guest? = null,
         /** Perché non si è acceso, o si è spento da solo. */
         val problem: UiText? = null,
         /** La porta voluta è occupata: si propone questa. */
@@ -64,7 +71,13 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
     private val secrets = RemoteSecrets(RemoteSecrets.phoneKey("web"))
     private val random = SecureRandom()
     private val storage = PhoneStorage(app)
+
+    // più lunghi del sito: spento e riacceso, un caricamento a metà riprende
+    private val uploads = Uploads(SystemClock::elapsedRealtime)
     @Volatile private var running: Running? = null
+
+    /** L'app sullo schermo di un altro telefono. */
+    internal val screens = PhoneScreens(app) { show() }
     @Volatile private var password: String? = null
     private var watching: Job? = null
     private var following: Job? = null
@@ -217,9 +230,31 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
 
     private fun serve(place: LocalAddress, port: Int): Running {
         val host = "${place.address.hostAddress}:$port"
-        val site = WebSite({ host }, access, listOf(DocumentShelf(app.library, ::held, ::documentsChanged), phone()), { entry }, scans, { name -> app.assets.open("web-access/$name").use { it.readBytes() } },
-            ::webTexts, ::code, ::picture, SystemClock::elapsedRealtime)
-        return Running(HttpServer(place.address, port, allowed = place::near, handle = site::handle), site, place)
+        val shelves = listOf(DocumentShelf(app.library, ::held, ::documentsChanged, { app.lock.on && app.lock.isLocked(it) }) { app.recordings.state.value?.document == it }, phone())
+        val site = WebSite({ host }, access, shelves, { entry }, scans, { name -> app.assets.open("web-access/$name").use { it.readBytes() } },
+            ::webTexts, ::code, ::picture, SystemClock::elapsedRealtime, uploads, Frames({ asset("viewer/$it") }, { asset("editor/$it") }, { asset("web-access/frame/$it")!! }), { pageWords(tr(R.string.common_text)) }, ::leaves,
+            screens, EditSite(app.browserEditing, shelves, SystemClock::elapsedRealtime))
+        return Running(HttpServer(place.address, port, allowed = place::near, framed = { it.startsWith(Openings.WAY) }, handle = site::handle), site, place)
+    }
+
+    private fun asset(path: String): ByteArray? = try {
+        app.assets.open(path).use { it.readBytes() }
+    } catch (e: IOException) {
+        null
+    }
+
+    private fun leaves(file: File): Leaves? = try {
+        val pages = PdfPages(file)
+        object : Leaves {
+            override val count = pages.count
+            override fun size(index: Int) = pages.size(index)?.let { it.width to it.height }
+            override fun image(index: Int, side: Int) = pages.render(index, side)?.let(Thumbnails::encode)
+            override fun close() = pages.close()
+        }
+    } catch (e: Exception) {
+        // rovinato, o chiuso con una password
+        AppLog.warning(TAG, LogEvent.WEB, e)
+        null
     }
 
     /** Spegne, e chi era dentro è fuori. */
@@ -235,17 +270,23 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
         following?.cancel()
         files?.let(app.contentResolver::unregisterContentObserver)
         files = null
+        screens.clear()
         access.clear()
         state.value = idle().copy(problem = why)
         if (r == null) return
         // chiudere un collegamento tocca la rete
-        closing = app.scope.launch(Dispatchers.IO) { r.server.close() }
+        closing = app.scope.launch(Dispatchers.IO) {
+            r.server.close()
+            r.site.close()
+        }
         if (why != null) WebService.tell(app, why)
     }
 
     private fun show() {
         val r = running ?: return
-        state.value = idle().copy(address = "http://${r.server.host}", guests = access.guests, asking = access.asking, shut = access.shut)
+        // chi è stato scollegato non lascia lo schermo acceso
+        if (screens.shown?.guest?.inside == false) return screens.end()
+        state.value = idle().copy(address = "http://${r.server.host}", watching = screens.shown?.guest, guests = access.guests, asking = access.asking, shut = access.shut)
     }
 
     private fun watch(r: Running) {
@@ -275,6 +316,10 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
                 delay(EVERY)
                 // l'hotspot del telefono per Android non è una rete, e lì nessuno avvisa
                 if (!withContext(Dispatchers.IO) { r.place.alive() }) return@launch changed()
+                withContext(Dispatchers.IO) {
+                    r.site.tidy()
+                    uploads.tidy()
+                }
                 if (r.site.quiet > UNUSED && access.asking.isEmpty()) return@launch end(UiText(R.string.web_idle_stopped))
                 show()
             }
@@ -324,14 +369,15 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
 
     private fun phone(): PhoneShelf {
         val operations = FileOperations(::volumeOf)
-        val own = listOfNotNull(app.dataDir, app.filesDir, app.cacheDir, app.noBackupFilesDir) + app.getExternalFilesDirs(null).filterNotNull().mapNotNull { it.parentFile } +
-            app.externalCacheDirs.filterNotNull() + app.externalMediaDirs.orEmpty().filterNotNull()
-        return PhoneShelf({ if (storage.granted()) storage.volumes().map { Memory(it.root, it.name.toString()) } else emptyList() }, own, operations,
-            { Trashing(::volumeOf, storage.primary, storage.systemTrash) }) { files ->
-            storage.scan(files)
-            app.scope.launch { app.files.changed() }
-        }
+        return PhoneShelf({ if (storage.granted()) storage.volumes().map { Memory(it.root, it.name.toString()) } else emptyList() }, Visible.ownFolders(app), operations,
+            { Trashing(::volumeOf, storage.primary, storage.systemTrash) }, { files ->
+                storage.scan(files)
+                app.scope.launch { app.files.changed() }
+            }, storage::trashed, storage::untrash, ::usual)
     }
+
+    private fun usual() = storage.shortcuts().map { Usual(it.folder, tr(it.label), false) } +
+        app.getSharedPreferences("files", Context.MODE_PRIVATE).getString("favorites", "").orEmpty().split('\n').filter { it.isNotEmpty() }.map(::File).map { Usual(it, it.name, true) }
 
     private fun volumeOf(file: File): File = storage.volumes().map { it.root }.filter { file.startsWith(it) }.maxByOrNull { it.path.length } ?: storage.primary
 

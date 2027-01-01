@@ -4,6 +4,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** Filtro del secondo ordine (formule di Robert Bristow-Johnson), con uno stato per canale. */
 internal class Biquad private constructor(
@@ -42,6 +43,24 @@ internal class Biquad private constructor(
             val alpha = sin(w) / (2 * q)
             val c = cos(w)
             return make((1 - c) / 2, 1 - c, (1 - c) / 2, 1 + alpha, -2 * c, 1 - alpha, channels)
+        }
+
+        /** Alza o abbassa di [db] tutto quello che sta sotto [frequency]. */
+        fun lowShelf(sampleRate: Int, channels: Int, frequency: Double, db: Double): Biquad {
+            val w = omega(sampleRate, frequency)
+            val a = 10.0.pow(db / 40)
+            val c = cos(w)
+            val s = 2 * sqrt(a) * sin(w) / 2 * sqrt(2.0)
+            return make(a * (a + 1 - (a - 1) * c + s), 2 * a * (a - 1 - (a + 1) * c), a * (a + 1 - (a - 1) * c - s), a + 1 + (a - 1) * c + s, -2 * (a - 1 + (a + 1) * c), a + 1 + (a - 1) * c - s, channels)
+        }
+
+        /** Lo stesso con quello che sta sopra. */
+        fun highShelf(sampleRate: Int, channels: Int, frequency: Double, db: Double): Biquad {
+            val w = omega(sampleRate, frequency)
+            val a = 10.0.pow(db / 40)
+            val c = cos(w)
+            val s = 2 * sqrt(a) * sin(w) / 2 * sqrt(2.0)
+            return make(a * (a + 1 + (a - 1) * c + s), -2 * a * (a - 1 + (a + 1) * c), a * (a + 1 + (a - 1) * c - s), a + 1 - (a - 1) * c + s, 2 * (a - 1 - (a + 1) * c), a + 1 - (a - 1) * c - s, channels)
         }
 
         fun peak(sampleRate: Int, channels: Int, frequency: Double, q: Double, db: Double): Biquad {

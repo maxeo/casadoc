@@ -28,6 +28,11 @@
     <string name="edit_cannot_save_here">«%1$s» non si riesce a salvare: qui non si può scrivere.</string>
     <string name="edit_photo_failed">La foto %1$d non si riesce a leggere: toglila e riprova.</string>
     <string name="edit_pdf_failed">Il PDF non si riesce a scrivere: forse manca spazio sul telefono.</string>
+    <plurals name="pages_vaulted">
+        <item quantity="one">Una pagina è stata tolta: quando un file entra nella Cassaforte se ne vanno anche le sue copie.</item>
+        <item quantity="many">%1$d pagine sono state tolte: quando un file entra nella Cassaforte se ne vanno anche le sue copie.</item>
+        <item quantity="other">%1$d pagine sono state tolte: quando un file entra nella Cassaforte se ne vanno anche le sue copie.</item>
+    </plurals>
     <plurals name="edit_photos_lost">
         <item quantity="one">Una foto non si riesce a leggere.</item>
         <item quantity="many">%1$d foto non si riescono a leggere.</item>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_app">アプリを使う</string>
+    <string name="screen_page">ページを使う</string>
+    <string name="screen_view">スマートフォンのアプリ</string>
+    <string name="screen_sound">音はここではなく、CasaDocのあるスマートフォンから出ます。</string>
+    <string name="screen_busy_title">アプリは使用中です</string>
+    <string name="screen_busy">「%1$s」の画面で使われています。ここで開くと、向こうでは閉じます。</string>
+    <string name="screen_here">ここで開く</string>
+    <string name="screen_taken">アプリは別のデバイスで開かれました。</string>
+    <string name="screen_closed">アプリはスマートフォンから閉じられました。</string>
+    <string name="screen_cannot">このスマートフォンはアプリをここに表示できません。ページはいつもどおり使えます。</string>
+    <string name="screen_keyboard">キーボード</string>
+    <string name="screen_paste">入力または貼り付け</string>
+    <string name="screen_paste_how">ここにテキストを入力するか貼り付けてください。アプリのカーソルの位置に入ります。</string>
+    <string name="screen_send">挿入</string>
+    <string name="screen_take_copy">テキストの準備ができました。</string>
+    <string name="screen_only_phone">これはスマートフォンでのみできます。</string>
+    <string name="screen_locked">保護されたものはここからロック解除できません。見るにはスマートフォンでロックを解除してください。</string>
+    <string name="screen_vault_title">金庫は今は閉じています</string>
+    <string name="screen_vault_text">CasaDocは「%1$s」の画面でも開いています。そこから誰も金庫を見られないように、このスマートフォンでも閉じたままになります。</string>
+    <string name="screen_vault_close">向こうを閉じて入る</string>
+    <string name="screen_open_on">アプリは%1$sで開いています</string>
+    <string name="screen_open_note">開いている間、金庫は閉じたままです。</string>
+    <string name="screen_wish_title">「%1$s」がアプリを使おうとしています</string>
+    <string name="screen_wish_text">アプリはその画面に表示されます。そこから誰も金庫を見られないように、ここの金庫は閉じ、向こうでアプリが開いている間は閉じたままになります。</string>
+    <string name="screen_wish_allow">金庫を閉じる</string>
+    <string name="screen_private_wait">スマートフォンの応答を待っています。非公開のものが開いているため、使っている人の許可が必要です。</string>
+    <string name="screen_private_no">スマートフォンで拒否されました。非公開のものが開いています。あとでもう一度お試しください。ページはいつもどおり使えます。</string>
+    <string name="screen_sound_taken">スマートフォンで再生中または録音中です。終わってからもう一度お試しください。</string>
+</resources>

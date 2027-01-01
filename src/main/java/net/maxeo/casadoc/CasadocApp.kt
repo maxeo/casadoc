@@ -40,6 +40,7 @@ import net.maxeo.casadoc.ocr.OcrEngine
 import net.maxeo.casadoc.ocr.OcrStore
 import net.maxeo.casadoc.photo.Thumbnails
 import net.maxeo.casadoc.ui.files.FileJobs
+import net.maxeo.casadoc.ui.files.PhoneStorage
 import net.maxeo.casadoc.ui.web.CodeReader
 import net.maxeo.casadoc.vault.Vault
 import net.maxeo.casadoc.updates.Updates
@@ -47,7 +48,10 @@ import net.maxeo.casadoc.vault.VaultContent
 import net.maxeo.casadoc.vault.VaultDisk
 import net.maxeo.casadoc.vault.VaultPlace
 import net.maxeo.casadoc.video.ProjectPlace
+import net.maxeo.casadoc.web.Visible
 import net.maxeo.casadoc.web.WebAccess
+import net.maxeo.casadoc.webedit.BrowserEditing
+import net.maxeo.casadoc.webedit.Editors
 import net.maxeo.casadoc.widget.Widgets
 import java.io.File
 import java.util.UUID
@@ -92,13 +96,22 @@ class CasadocApp : Application() {
         private set
 
     /** Lo scaffale, il libro aperto nel lettore e il suo ascolto. */
-    val books by lazy { net.maxeo.casadoc.books.Books(this) }
+    val books get() = sound.books
+
+    /** Quello che si ascolta dal telefono; chi guarda da un browser ha il suo. */
+    val sound = net.maxeo.casadoc.audio.WindowSound(this, null)
 
     /** Le operazioni lunghe sui file del telefono. */
     val files by lazy { FileJobs(this).also { widgets.follow(it.revision) } }
 
+    /** Che cosa dei file del telefono si vede anche da un altro dispositivo. */
+    val visible by lazy { PhoneStorage(this).let { s -> Visible({ if (s.granted()) s.volumes().map { it.root } else emptyList() }, Visible.ownFolders(this)) } }
+
     /** Il modello per scontornare le foto, e il suo scaricamento. */
     val cutout by lazy { CutoutDownload(noBackupFilesDir) { fetch -> (files.state.value == null).also { files.start(UiText(R.string.cutout_downloading), block = fetch) } } }
+
+    /** I soggetti scontornati, nelle foto aperte. */
+    val cutouts by lazy { Cutouts(this) }
 
     /** I file aperti di recente. */
     lateinit var recents: RecentFiles
@@ -135,7 +148,13 @@ class CasadocApp : Application() {
     fun remoteWork() = WorkFiles.folder("remote")
 
     /** I file aperti adesso nei visori: la loro copia non si butta. */
-    @Volatile var shown: Set<File> = emptySet()
+    val shown: Set<File> get() = showing.values.flatMapTo(HashSet()) { it }
+    private val showing = java.util.concurrent.ConcurrentHashMap<Any, Set<File>>()
+
+    /** La finestra di [model] mostra [files], e non più quelli di prima. */
+    fun shows(model: Any, files: Set<File>) {
+        if (files.isEmpty()) showing.remove(model) else showing[model] = files
+    }
 
     /** I widget della schermata iniziale. */
     lateinit var widgets: Widgets
@@ -143,6 +162,19 @@ class CasadocApp : Application() {
 
     /** Le immagini che l'editor video fa per i progetti. */
     val made by lazy { MadeFiles(library) }
+
+    /** Le immagini e i montaggi che si stanno modificando, sul telefono o in un browser. */
+    val photoDesk by lazy { PhotoDesk(this) }
+    val montageDesk by lazy { MontageDesk(this) }
+    val soundDesk by lazy { SoundDesk(this) }
+
+    /** Le miniature e gli ascolti preparati, che se ne vanno coi loro file. */
+    val traces by lazy { CacheTraces(this) }
+
+    /** Chi sta modificando che cosa, fra il telefono e i browser. */
+    val editors = Editors()
+    private val browsing = lazy { BrowserEditing(this) }
+    val browserEditing by browsing
 
     /** Il documento che si sta scrivendo: chi lo cambia da fuori passa da lì ([DocumentSession.outside]). */
     var writing: DocumentSession? = null
@@ -203,6 +235,8 @@ class CasadocApp : Application() {
                 library.tidyTrash(settings.keepTrash)
                 made.tidy()
             }
+            soundDesk.follow()
+            traces.follow()
             recordings.recover()
         }
     }

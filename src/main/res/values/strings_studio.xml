@@ -149,7 +149,6 @@
     <string name="studio_broken">I can’t show the preview</string>
     <string name="studio_selected">selected</string>
     <string name="studio_inset_drag">Inset: drag it where you like</string>
-    <string name="studio_trim_edges">Drag the edges to shorten or lengthen</string>
     <plurals name="studio_clips">
         <item quantity="one">%1$d clip</item>
         <item quantity="other">%1$d clips</item>
@@ -166,8 +165,6 @@
     <string name="over_last">Track A needs at least one clip.</string>
     <string name="over_no_room">There’s no room on track %1$s here.</string>
     <string name="over_no_room_sound">There’s no room on audio track %1$d here.</string>
-    <string name="over_status">Clip on track %1$s · tap it again to change how it looks</string>
-    <string name="over_status_sound">Audio track %1$d · tap it again to adjust it</string>
     <string name="over_choose">Select the clip on track %1$s</string>
     <string name="over_choose_sound">Select the audio on audio track %1$d</string>
     <string name="over_show">Show track %1$s</string>
@@ -199,5 +196,4 @@
     <string name="voice_name">Recorded voice</string>
     <string name="voice_remove">Remove the voice</string>
     <string name="voice_choose">Select the recorded voice on audio track %1$d</string>
-    <string name="voice_status">Recorded voice · tap it again to adjust it</string>
 </resources>

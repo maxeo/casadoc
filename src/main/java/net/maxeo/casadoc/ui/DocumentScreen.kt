@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui
 
+import net.maxeo.casadoc.audio.sound
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -48,7 +49,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import net.maxeo.casadoc.ui.window.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -293,7 +294,7 @@ private fun NotesBar(model: AppViewModel, session: DocumentSession, d: Document,
     var picking by rememberSaveable { mutableStateOf(false) }
     val files = rememberFilePicker(PickKind.FILES) { model.attach(d.id, it, photos = false) }
     val photos = rememberFilePicker(PickKind.MEDIA, limit = 30) { model.attach(d.id, it, photos = true) }
-    val record = rememberMicrophone(model) { model.record(d.id) }
+    val record = rememberMicrophone(model) { model.record(it, d.id) }
     fun attempt(block: () -> Unit) = try {
         block()
     } catch (e: ActivityNotFoundException) {
@@ -357,7 +358,7 @@ private fun NotesContent(model: AppViewModel, session: DocumentSession, open: Op
     // quello che si aggiunge arriva in cima, fuori dalle cartelle: lo si va a vedere
     val known = remember(d.id) { m.attachments.mapTo(HashSet()) { it.id } }
     LaunchedEffect(m) { if (m.attachments.count { known.add(it.id) && it.folder == null } > 0) onEnter("") }
-    val player by model.app.player.state.collectAsState()
+    val player by model.sound.player.state.collectAsState()
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = (minOf(maxWidth, CONTENT_WIDTH) / 116.dp).toInt().coerceIn(2, 6)
@@ -447,12 +448,13 @@ private val itemDialog = mutableStateOf<ItemDialog?>(null)
 private fun ItemDialogs(session: DocumentSession) {
     val x = itemDialog.value ?: return
     val app = LocalContext.current.applicationContext as net.maxeo.casadoc.CasadocApp
+    val player = LocalContext.current.sound().player
     DisposableEffect(session) { onDispose { itemDialog.value = null } }
     if (x.rename) NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), x.item.title, stringResource(R.string.common_rename), { itemDialog.value = null }) { name ->
         session.change { app.library.renameItem(session.id, x.list, x.item.id, name) }
     } else TrashDialog(app.settings, if (x.list == Collection.AUDIO) stringResource(R.string.document_delete_recording) else stringResource(R.string.document_delete_attachment),
         pluralStringResource(R.plurals.library_delete_one, app.settings.keepTrash, app.settings.keepTrash, x.item.title), { itemDialog.value = null }) {
-        if (app.player.state.value.key == audioKey(session.id, x.item)) app.player.stop()
+        if (player.state.value.key == audioKey(session.id, x.item)) player.stop()
         session.change(UiText(R.string.library_named_in_trash, x.item.title.take(40))) { app.library.trashItem(session.id, x.list, x.item.id) }
     }
 }
@@ -464,6 +466,7 @@ private fun itemActions(model: AppViewModel, d: Document, list: Collection, a: M
     add(MenuAction(Icons.Save, tr(R.string.common_copy_to)) { save(d.id, option) })
     if (list == Collection.ATTACHMENTS) add(MenuAction(Icons.Document, tr(R.string.library_copy_out)) { model.bundles.copyOut(d.id, a.id) })
     if (d.canEdit) {
+        if (list == Collection.AUDIO) addAll(retouchActions(model, d.file(a.file), a, FileKind.AUDIO, d))
         add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { itemDialog.value = ItemDialog(list, a, rename = true) })
         add(MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { itemDialog.value = ItemDialog(list, a, rename = false) })
     }
@@ -471,7 +474,7 @@ private fun itemActions(model: AppViewModel, d: Document, list: Collection, a: M
 
 @Composable
 private fun RecordingCard(model: AppViewModel, d: Document, a: ManifestItem, state: PlayerState, modifier: Modifier) {
-    val player: AudioPlayer = model.app.player
+    val player: AudioPlayer = model.sound.player
     val key = audioKey(d.id, a)
     val active = state.key == key
     val save = LocalSave.current

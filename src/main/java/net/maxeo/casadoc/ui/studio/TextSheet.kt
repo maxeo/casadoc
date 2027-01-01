@@ -32,7 +32,6 @@ import net.maxeo.casadoc.studio.PairStill
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.studio.TitleArt
 import net.maxeo.casadoc.l10n.UiText
-import net.maxeo.casadoc.video.Captions
 import net.maxeo.casadoc.video.ClipLooks
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.Title as Written
@@ -40,10 +39,16 @@ import net.maxeo.casadoc.video.TitleAlign
 import net.maxeo.casadoc.video.TitleBack
 import net.maxeo.casadoc.video.TitleStyle
 import net.maxeo.casadoc.video.VideoProject
-import net.maxeo.casadoc.video.VideoProjects
 import net.maxeo.casadoc.video.at
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import net.maxeo.casadoc.studio.VideoCommands.TITLE
+import net.maxeo.casadoc.studio.VideoCommands.WORDS
+import net.maxeo.casadoc.studio.VideoCommands.STAYS
+import net.maxeo.casadoc.studio.VideoCommands.STYLE
+import net.maxeo.casadoc.studio.VideoCommands.TEXT
+import net.maxeo.casadoc.studio.VideoCommands.AT
+import net.maxeo.casadoc.studio.VideoCommands
 
 private const val TYPED = 200
 private const val PREVIEW = 640
@@ -105,23 +110,19 @@ internal fun TextSheet(id: String?, s: EditorSession, size: Pair<Int, Int>, sour
     FlowRow(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp, Alignment.End)) {
         val red = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
         if (caption) TextButton({
-            s.step(Captions.remove(s.project))
+            s.run(VideoCommands.removeCaptions())
             say(UiText(R.string.studio_captions_removed))
             close()
         }, Modifier.heightIn(min = 48.dp), colors = red) { Text(stringResource(R.string.studio_captions_remove)) }
         if (title != null) TextButton({
-            s.step(Edits.removeTitle(s.project, title.id))
+            s.run(VideoCommands.removeText(TITLE of title.id))
             close()
         }, Modifier.heightIn(min = 48.dp), colors = red) { Text(stringResource(R.string.studio_text_remove)) }
         Button({
             val clean = text.trim()
             if (clean.isEmpty()) return@Button say(UiText(R.string.studio_write_first))
             val us = length?.let { it * 1_000_000L }
-            val written = if (title != null) Edits.editTitle(s.project, title.id, clean, us)
-            else Edits.addTitle(s.project, VideoProjects.newId(), clean, s.position, us ?: 3_000_000L)
-            val made = title?.id ?: written.titles.last().id
-            // lo stile di un sottotitolo vale per tutti
-            s.step(if (caption) Captions.style(written, style.orNull()) else written.copy(titles = written.titles.map { if (it.id == made) it.copy(style = style.orNull()) else it }))
+            s.run(if (title != null) VideoCommands.text(TITLE of title.id, WORDS of clean, STAYS of us, STYLE of style) else VideoCommands.addText(TEXT of clean, AT of s.position, STAYS of us, STYLE of style))
             close()
         }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(if (title != null) R.string.common_done else R.string.studio_add)) }
     }

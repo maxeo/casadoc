@@ -1,5 +1,35 @@
 package net.maxeo.casadoc.ui.photoedit
 
+import net.maxeo.casadoc.photoedit.PhotoCommands.ungroup
+import net.maxeo.casadoc.photoedit.PhotoCommands.tag
+import net.maxeo.casadoc.photoedit.PhotoCommands.show
+import net.maxeo.casadoc.photoedit.PhotoCommands.shift
+import net.maxeo.casadoc.photoedit.PhotoCommands.rename
+import net.maxeo.casadoc.photoedit.PhotoCommands.remove
+import net.maxeo.casadoc.photoedit.PhotoCommands.out
+import net.maxeo.casadoc.photoedit.PhotoCommands.opacity
+import net.maxeo.casadoc.photoedit.PhotoCommands.mergeGroup
+import net.maxeo.casadoc.photoedit.PhotoCommands.mergeDown
+import net.maxeo.casadoc.photoedit.PhotoCommands.merge
+import net.maxeo.casadoc.photoedit.PhotoCommands.lock
+import net.maxeo.casadoc.photoedit.PhotoCommands.into
+import net.maxeo.casadoc.photoedit.PhotoCommands.group
+import net.maxeo.casadoc.photoedit.PhotoCommands.duplicate
+import net.maxeo.casadoc.photoedit.PhotoCommands.clip
+import net.maxeo.casadoc.photoedit.PhotoCommands.blend
+import net.maxeo.casadoc.photoedit.PhotoCommands.addEmpty
+import net.maxeo.casadoc.photoedit.PhotoCommands.VALUE
+import net.maxeo.casadoc.photoedit.PhotoCommands.TAG
+import net.maxeo.casadoc.photoedit.PhotoCommands.OVER
+import net.maxeo.casadoc.photoedit.PhotoCommands.ON
+import net.maxeo.casadoc.photoedit.PhotoCommands.NAME
+import net.maxeo.casadoc.photoedit.PhotoCommands.LAYERS
+import net.maxeo.casadoc.photoedit.PhotoCommands.LAYER
+import net.maxeo.casadoc.photoedit.PhotoCommands.GROUP
+import net.maxeo.casadoc.photoedit.PhotoCommands.BY
+import net.maxeo.casadoc.photoedit.PhotoCommands.BLEND
+import net.maxeo.casadoc.photoedit.PhotoOrder
+import net.maxeo.casadoc.photoedit.PhotoCommands
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -15,7 +45,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
+import net.maxeo.casadoc.ui.window.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -65,12 +95,10 @@ import net.maxeo.casadoc.photoedit.Blend
 import net.maxeo.casadoc.photoedit.Edits
 import net.maxeo.casadoc.photoedit.Group
 import net.maxeo.casadoc.photoedit.Layer
-import net.maxeo.casadoc.photoedit.PhotoProject
 import net.maxeo.casadoc.photoedit.Picture
 import net.maxeo.casadoc.photoedit.PixelRef
 import net.maxeo.casadoc.photoedit.PixelStore
 import net.maxeo.casadoc.photoedit.Tags
-import net.maxeo.casadoc.photoedit.clippings
 import net.maxeo.casadoc.retouch.RetouchPhoto
 import net.maxeo.casadoc.ui.AppMenu
 import net.maxeo.casadoc.ui.IconAction
@@ -92,7 +120,7 @@ internal fun LayersPanel(editor: PhotoEditor, session: PhotoSession, onAdd: () -
         Hint(stringResource(R.string.photoedit_layers_detail) + if (p.layers.size > 1) " " + stringResource(R.string.photoedit_layers_hold) else "")
         ChipRow {
             TextButton(onAdd) { Icon(Icons.Add, null); Text(stringResource(R.string.photoedit_add_photo), Modifier.padding(start = 8.dp)) }
-            TextButton(editor::addEmpty) { Icon(Icons.Add, null); Text(stringResource(R.string.photoedit_add_empty), Modifier.padding(start = 8.dp)) }
+            TextButton({ session.run(addEmpty(OVER of session.selected)) }) { Icon(Icons.Add, null); Text(stringResource(R.string.photoedit_add_empty), Modifier.padding(start = 8.dp)) }
         }
     }
     @Composable
@@ -104,12 +132,12 @@ internal fun LayersPanel(editor: PhotoEditor, session: PhotoSession, onAdd: () -
         }
     }
     rows(p.layers, 0)
-    if (coloring.isNotEmpty()) TagDialog(coloring.mapNotNull { p.find(it)?.tag }.distinct().singleOrNull(), { coloring = emptyList() }) { tag ->
-        session.step(coloring.fold(p) { now, id -> Edits.update(now, id) { it.copy(tag = tag) } })
+    if (coloring.isNotEmpty()) TagDialog(coloring.mapNotNull { p.find(it)?.tag }.distinct().singleOrNull(), { coloring = emptyList() }) { picked ->
+        session.run(tag(LAYERS of coloring, TAG of picked))
         coloring = emptyList()
         session.picked = emptySet()
     }
-    p.find(renaming)?.let { l -> NameDialog(stringResource(R.string.common_rename), stringResource(R.string.photoedit_layer_name), l.name, stringResource(R.string.common_rename), { renaming = null }) { n -> session.update(l.id) { it.copy(name = n) } } }
+    p.find(renaming)?.let { l -> NameDialog(stringResource(R.string.common_rename), stringResource(R.string.photoedit_layer_name), l.name, stringResource(R.string.common_rename), { renaming = null }) { n -> session.run(rename(LAYER of l.id, NAME of n)) } }
 }
 
 private fun tagName(tag: Int): Int? = when (tag) {
@@ -137,8 +165,8 @@ private fun Picked(editor: PhotoEditor, session: PhotoSession, picked: List<Stri
     val p = session.project
     val ids = picked.toSet()
     val layers = picked.mapNotNull(p::find)
-    fun step(next: PhotoProject) {
-        session.step(next)
+    fun step(order: PhotoOrder) {
+        session.run(order)
         session.picked = emptySet()
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -148,29 +176,21 @@ private fun Picked(editor: PhotoEditor, session: PhotoSession, picked: List<Stri
     }
     ChipRow {
         val seen = layers.any { it.visible }
-        TextButton({ step(picked.fold(p) { now, id -> Edits.update(now, id) { it.copy(visible = !seen) } }) }) { Text(stringResource(if (seen) R.string.photoedit_hide else R.string.photoedit_show)) }
-        TextButton({ step(layers.fold(p) { now, l -> Edits.duplicate(now, l.id, tr(R.string.photoedit_copy_of, l.name)) }) }) { Text(stringResource(R.string.photoedit_duplicate)) }
+        TextButton({ step(show(LAYERS of picked, ON of !seen)) }) { Text(stringResource(if (seen) R.string.photoedit_hide else R.string.photoedit_show)) }
+        TextButton({ val chosen = session.selected; step(duplicate(LAYERS of picked)); session.selected = chosen }) { Text(stringResource(R.string.photoedit_duplicate)) }
         if (picked.size > 1) {
             TextButton({
-                val all = Edits.together(p, ids)
-                if (all == null) say(UiText(R.string.photoedit_not_together)) else {
-                    val id = Edits.newId()
-                    step(Edits.group(p, all, id, tr(R.string.photoedit_group)))
-                    session.selected = id
-                }
+                if (Edits.together(p, ids) == null) say(UiText(R.string.photoedit_not_together)) else step(group(LAYERS of picked))
             }) { Text(stringResource(R.string.photoedit_make_group)) }
             TextButton({
                 val all = Edits.together(p, ids)
                 // quelli nascosti sparirebbero, e una regolazione in fondo cambierebbe solo il vuoto
-                if (all == null) say(UiText(R.string.photoedit_not_together)) else if (all.any { !it.visible } || all[0].content is Adjust) say(UiText(R.string.photoedit_not_merged)) else {
-                    session.picked = emptySet()
-                    editor.merge(all, all[0])
-                }
+                if (all == null) say(UiText(R.string.photoedit_not_together)) else if (all.any { !it.visible } || all[0].content is Adjust) say(UiText(R.string.photoedit_not_merged)) else step(merge(LAYERS of picked))
             }) { Text(stringResource(R.string.photoedit_merge_picked)) }
         }
         TextButton(onColor) { Text(stringResource(R.string.photoedit_color)) }
         val rest = Edits.remove(p, ids)
-        TextButton({ step(rest) }, enabled = rest != p) { Text(stringResource(R.string.common_delete), color = if (rest != p) MaterialTheme.colorScheme.error else Color.Unspecified) }
+        TextButton({ step(remove(LAYERS of picked)) }, enabled = rest != p) { Text(stringResource(R.string.common_delete), color = if (rest != p) MaterialTheme.colorScheme.error else Color.Unspecified) }
     }
 }
 
@@ -185,7 +205,7 @@ private fun LayerRow(editor: PhotoEditor, session: PhotoSession, l: Layer, depth
         Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
     ) {
         IconAction(if (l.visible) Icons.Eye else HiddenIcon, stringResource(if (l.visible) R.string.photoedit_hide_named else R.string.photoedit_show_named, name)) {
-            session.update(l.id) { it.copy(visible = !it.visible) }
+            session.run(show(LAYERS of listOf(l.id), ON of !l.visible))
             // tolta la foto «com'era» si lavora su quello che copriva
             if (l.visible && chosen && !picking && l.name == tr(R.string.photoedit_layer_as_it_was)) Edits.siblings(session.project, l.id).let { all -> all.take(all.indexOfFirst { it.id == l.id }).let { under -> under.lastOrNull { it.visible } ?: under.lastOrNull() } }?.let { session.selected = it.id }
         }
@@ -208,58 +228,49 @@ private fun LayerRow(editor: PhotoEditor, session: PhotoSession, l: Layer, depth
             if (l.locked) Icon(Icons.Lock, stringResource(R.string.photoedit_locked), Modifier.size(18.dp))
         }
         // qui al posto del menu c'è il segno, largo uguale: i nomi non si spostano
-        if (picking) Box(Modifier.size(48.dp), Alignment.Center) { if (chosen) Icon(Icons.Check, null) } else RowMenu(stringResource(R.string.photoedit_layer_menu, name)) { actions(editor, session, l, onColor, onRename) }
+        if (picking) Box(Modifier.size(48.dp), Alignment.Center) { if (chosen) Icon(Icons.Check, null) } else RowMenu(stringResource(R.string.photoedit_layer_menu, name)) { actions(session, l, onColor, onRename) }
     }
 }
 
-private fun actions(editor: PhotoEditor, session: PhotoSession, l: Layer, onColor: () -> Unit, onRename: () -> Unit): List<MenuAction> {
+private fun actions(session: PhotoSession, l: Layer, onColor: () -> Unit, onRename: () -> Unit): List<MenuAction> {
     val p = session.project
     val near = Edits.siblings(p, l.id)
     val at = near.indexOfFirst { it.id == l.id }
-    fun step(next: net.maxeo.casadoc.photoedit.PhotoProject) = session.step(next)
-    val below = near.getOrNull(at - 1)
-    // «unisci sotto» vale fra due livelli che si vedono; quelli agganciati si uniscono insieme alla loro base
-    val joined = near.clippings().let { all -> all.firstOrNull { g -> g.any { it.id == l.id } }?.takeIf { it.size > 1 && it[0].id != l.id } ?: below?.takeIf { b -> !l.clipped && !b.clipped && b.content !is Adjust }?.let { listOf(it, l) + near.drop(at + 1).takeWhile { x -> x.clipped } } }
     return menuGroups(
         listOf(
             MenuAction(Icons.Edit, tr(R.string.common_rename), run = onRename),
             MenuAction(Icons.Marker, tr(R.string.photoedit_tag), run = onColor),
             MenuAction(Icons.Copy, tr(R.string.photoedit_duplicate)) {
-                val next = Edits.duplicate(p, l.id, tr(R.string.photoedit_copy_of, l.name))
-                step(next)
-                session.selected = Edits.siblings(next, l.id).getOrNull(at + 1)?.id
+                session.run(duplicate(LAYERS of listOf(l.id)))
             },
-            if (l.locked) MenuAction(Icons.Lock, tr(R.string.photoedit_unlock)) { session.update(l.id) { it.copy(locked = false) } } else MenuAction(Icons.Lock, tr(R.string.photoedit_lock)) { session.update(l.id) { it.copy(locked = true) } },
+            if (l.locked) MenuAction(Icons.Lock, tr(R.string.photoedit_unlock)) { session.run(lock(LAYER of l.id, ON of false)) } else MenuAction(Icons.Lock, tr(R.string.photoedit_lock)) { session.run(lock(LAYER of l.id, ON of true)) },
         ),
         listOfNotNull(
-            if (at < near.lastIndex) MenuAction(Icons.Up, tr(R.string.photoedit_up)) { step(Edits.shift(p, l.id, 1)) } else null,
-            if (at > 0) MenuAction(Icons.Down, tr(R.string.photoedit_down)) { step(Edits.shift(p, l.id, -1)) } else null,
-            if (at < near.lastIndex) MenuAction(Icons.Up, tr(R.string.photoedit_top)) { step(Edits.shift(p, l.id, near.size)) } else null,
-            if (at > 0) MenuAction(Icons.Down, tr(R.string.photoedit_bottom)) { step(Edits.shift(p, l.id, -near.size)) } else null,
+            if (at < near.lastIndex) MenuAction(Icons.Up, tr(R.string.photoedit_up)) { session.run(shift(LAYER of l.id, BY of 1)) } else null,
+            if (at > 0) MenuAction(Icons.Down, tr(R.string.photoedit_down)) { session.run(shift(LAYER of l.id, BY of -1)) } else null,
+            if (at < near.lastIndex) MenuAction(Icons.Up, tr(R.string.photoedit_top)) { session.run(shift(LAYER of l.id, BY of near.size)) } else null,
+            if (at > 0) MenuAction(Icons.Down, tr(R.string.photoedit_bottom)) { session.run(shift(LAYER of l.id, BY of -near.size)) } else null,
         ),
         listOfNotNull(
-            if (l.clipped) MenuAction(ClippedIcon, tr(R.string.photoedit_unclip)) { step(Edits.clip(p, l.id, false)) } else if (at > 0) MenuAction(ClippedIcon, tr(R.string.photoedit_clip)) { step(Edits.clip(p, l.id, true)) } else null,
-            joined?.takeIf { l.visible }?.let { all -> MenuAction(Icons.Merge, tr(R.string.photoedit_merge_down)) { editor.merge(all, all[0]) } },
-            if (l.content is Group) MenuAction(Icons.Merge, tr(R.string.photoedit_merge_group)) { editor.merge(listOf(l), l) } else null,
+            if (l.clipped) MenuAction(ClippedIcon, tr(R.string.photoedit_unclip)) { session.run(clip(LAYER of l.id, ON of false)) } else if (at > 0) MenuAction(ClippedIcon, tr(R.string.photoedit_clip)) { session.run(clip(LAYER of l.id, ON of true)) } else null,
+            if (PhotoCommands.joined(p, l.id) != null) MenuAction(Icons.Merge, tr(R.string.photoedit_merge_down)) { session.run(mergeDown(LAYER of l.id)) } else null,
+            if (l.content is Group) MenuAction(Icons.Merge, tr(R.string.photoedit_merge_group)) { session.run(mergeGroup(LAYER of l.id)) } else null,
         ),
         listOfNotNull(
-            if (l.content is Group) MenuAction(Icons.Split, tr(R.string.photoedit_ungroup)) {
-                step(Edits.ungroup(p, l.id))
-                session.selected = l.content.layers.lastOrNull()?.id
-            } else null,
+            if (l.content is Group) MenuAction(Icons.Split, tr(R.string.photoedit_ungroup)) { session.run(ungroup(LAYER of l.id)) } else null,
             // i gruppi più vicini: di più riempirebbero il menu
             *near.withIndex().filter { (_, g) -> g.content is Group && g.id != l.id }.sortedBy { (i, _) -> kotlin.math.abs(i - at) }.take(3)
-                .map { (_, g) -> MenuAction(Icons.Folder, tr(R.string.photoedit_into_group, g.name.ifBlank { tr(R.string.common_unnamed) })) { step(Edits.into(p, l.id, g.id)); session.selected = l.id } }.toTypedArray(),
-            if (Edits.around(p, l.id).isNotEmpty()) MenuAction(Icons.Folder, tr(R.string.photoedit_out_of_group)) { step(Edits.out(p, l.id)); session.selected = l.id } else null,
+                .map { (_, g) -> MenuAction(Icons.Folder, tr(R.string.photoedit_into_group, g.name.ifBlank { tr(R.string.common_unnamed) })) { session.run(into(LAYER of l.id, GROUP of g.id)) } }.toTypedArray(),
+            if (Edits.around(p, l.id).isNotEmpty()) MenuAction(Icons.Folder, tr(R.string.photoedit_out_of_group)) { session.run(out(LAYER of l.id)) } else null,
         ),
-        listOfNotNull(if (Edits.remove(p, l.id) != p) MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { step(Edits.remove(p, l.id)) } else null),
+        listOfNotNull(if (Edits.remove(p, l.id) != p) MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { session.run(remove(LAYERS of listOf(l.id))) } else null),
     )
 }
 
 /** Opacità e fusione del livello scelto. */
 @Composable
 private fun Chosen(session: PhotoSession, l: Layer) = Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)).padding(vertical = 4.dp)) {
-    PartSlider(stringResource(R.string.photoedit_opacity), l.opacity, session::settle, 0f, 1f) { v -> session.update(l.id, live = true) { it.copy(opacity = v) } }
+    PartSlider(stringResource(R.string.photoedit_opacity), l.opacity, session::settle, 0f, 1f) { v -> session.run(opacity(LAYER of l.id, VALUE of v), live = true) }
     var open by remember { mutableStateOf(false) }
     ChipRow {
         // la fusione di un gruppo che lascia passare tutto è quella dei suoi livelli
@@ -273,7 +284,7 @@ private fun Chosen(session: PhotoSession, l: Layer) = Column(Modifier.fillMaxWid
                     }
                 }, {
                     open = false
-                    session.update(l.id) { it.copy(blend = b) }
+                    session.run(blend(LAYER of l.id, BLEND of b))
                 }, trailingIcon = { if (b == l.blend) Icon(Icons.Check, stringResource(R.string.photoedit_chosen)) })
             }
         }

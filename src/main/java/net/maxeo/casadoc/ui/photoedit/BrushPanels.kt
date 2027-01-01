@@ -1,5 +1,26 @@
 package net.maxeo.casadoc.ui.photoedit
 
+import net.maxeo.casadoc.photoedit.PhotoCommands.wandAgain
+import net.maxeo.casadoc.photoedit.PhotoCommands.separate
+import net.maxeo.casadoc.photoedit.PhotoCommands.selectNone
+import net.maxeo.casadoc.photoedit.PhotoCommands.selectInverted
+import net.maxeo.casadoc.photoedit.PhotoCommands.selectAll
+import net.maxeo.casadoc.photoedit.PhotoCommands.maskToSelection
+import net.maxeo.casadoc.photoedit.PhotoCommands.maskSelection
+import net.maxeo.casadoc.photoedit.PhotoCommands.maskRemove
+import net.maxeo.casadoc.photoedit.PhotoCommands.maskOn
+import net.maxeo.casadoc.photoedit.PhotoCommands.maskInvert
+import net.maxeo.casadoc.photoedit.PhotoCommands.grow
+import net.maxeo.casadoc.photoedit.PhotoCommands.feather
+import net.maxeo.casadoc.photoedit.PhotoCommands.erase
+import net.maxeo.casadoc.photoedit.PhotoCommands.TOLERANCE
+import net.maxeo.casadoc.photoedit.PhotoCommands.OUTSIDE
+import net.maxeo.casadoc.photoedit.PhotoCommands.ON
+import net.maxeo.casadoc.photoedit.PhotoCommands.MOVE
+import net.maxeo.casadoc.photoedit.PhotoCommands.LAYER
+import net.maxeo.casadoc.photoedit.PhotoCommands.GROW
+import net.maxeo.casadoc.photoedit.PhotoCommands.FEATHER
+import net.maxeo.casadoc.photoedit.PhotoCommands.EVERYWHERE
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -22,12 +43,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import net.maxeo.casadoc.PhotoEditor
 import net.maxeo.casadoc.PhotoHand
 import net.maxeo.casadoc.PhotoSession
 import net.maxeo.casadoc.PhotoTool
@@ -132,7 +151,7 @@ private fun Act(icon: ImageVector, text: String, enabled: Boolean = true, onClic
 
 /** Scegliere una zona, e che cosa farne. */
 @Composable
-internal fun SelectPanel(editor: PhotoEditor, session: PhotoSession) {
+internal fun SelectPanel(session: PhotoSession) {
     val hand = session.hand
     val p = session.project
     IconChips(Picking.entries, hand.picking, { it.icon }, { it.label }) { hand.picking = it }
@@ -145,12 +164,13 @@ internal fun SelectPanel(editor: PhotoEditor, session: PhotoSession) {
             Joining.INTERSECT -> R.string.photoedit_join_intersect
         })
     }) { hand.joining = it }
+    val again: () -> Unit = { session.run(wandAgain(TOLERANCE of hand.tolerance, EVERYWHERE of hand.everywhere)) }
     when (hand.picking) {
         Picking.WAND -> {
-            PartSlider(stringResource(R.string.photoedit_tolerance), hand.tolerance, editor::again, 0f, 0.35f) { hand.tolerance = it }
+            PartSlider(stringResource(R.string.photoedit_tolerance), hand.tolerance, again, 0f, 0.35f) { hand.tolerance = it }
             SwitchRow(stringResource(R.string.photoedit_everywhere), stringResource(R.string.photoedit_everywhere_detail), hand.everywhere, Modifier.padding(horizontal = 20.dp)) {
                 hand.everywhere = it
-                editor.again()
+                again()
             }
         }
         Picking.BRUSH -> {
@@ -161,9 +181,9 @@ internal fun SelectPanel(editor: PhotoEditor, session: PhotoSession) {
     }
     val some = p.selection != null
     ChipRow {
-        TextButton({ editor.pick { all(it) } }) { Text(stringResource(R.string.photoedit_select_all)) }
-        TextButton(editor::unpick, enabled = some) { Text(stringResource(R.string.photoedit_select_none)) }
-        TextButton({ editor.pick { inverted(it) } }) { Text(stringResource(R.string.photoedit_select_invert)) }
+        TextButton({ session.run(selectAll()) }) { Text(stringResource(R.string.photoedit_select_all)) }
+        TextButton({ session.run(selectNone()) }, enabled = some) { Text(stringResource(R.string.photoedit_select_none)) }
+        TextButton({ session.run(selectInverted()) }) { Text(stringResource(R.string.photoedit_select_invert)) }
     }
     if (!some) return
     HorizontalDivider(Modifier.padding(top = 4.dp))
@@ -176,10 +196,10 @@ internal fun SelectPanel(editor: PhotoEditor, session: PhotoSession) {
     }
     val free = l != null && !l.locked && l.content !is Adjust
     ChipRow {
-        Act(EraserIcon, stringResource(R.string.photoedit_erase_inside), free) { editor.erase(outside = false) }
-        Act(EraserIcon, stringResource(R.string.photoedit_erase_outside), free) { editor.erase(outside = true) }
-        Act(CutIcon, stringResource(R.string.photoedit_cut_layer), free) { editor.separate(move = true) }
-        Act(Icons.Copy, stringResource(R.string.photoedit_copy_layer), l != null && l.content !is Adjust) { editor.separate(move = false) }
+        Act(EraserIcon, stringResource(R.string.photoedit_erase_inside), free) { session.run(erase(LAYER of l?.id, OUTSIDE of false)) }
+        Act(EraserIcon, stringResource(R.string.photoedit_erase_outside), free) { session.run(erase(LAYER of l?.id, OUTSIDE of true)) }
+        Act(CutIcon, stringResource(R.string.photoedit_cut_layer), free) { session.run(separate(LAYER of l?.id, MOVE of true)) }
+        Act(Icons.Copy, stringResource(R.string.photoedit_copy_layer), l != null && l.content !is Adjust) { session.run(separate(LAYER of l?.id, MOVE of false)) }
         Act(AdjustIcon, stringResource(R.string.photoedit_adjust_here)) {
             session.selected = p.layers.lastOrNull { it.adjustment == null }?.id
             session.tool = PhotoTool.ADJUST
@@ -188,9 +208,9 @@ internal fun SelectPanel(editor: PhotoEditor, session: PhotoSession) {
     Part(stringResource(R.string.photoedit_edges))
     ValueSlider(stringResource(R.string.photoedit_edge_by), hand.edge.toFloat(), 1f..(minOf(p.width, p.height) / 12f).coerceIn(20f, 200f), 10f, { Formats.number(it.roundToInt().toLong()) }, {}) { hand.edge = it.roundToInt() }
     ChipRow {
-        TextButton({ editor.pick { grown(it, hand.edge) } }) { Text(stringResource(R.string.photoedit_grow)) }
-        TextButton({ editor.pick { grown(it, -hand.edge) } }) { Text(stringResource(R.string.photoedit_shrink)) }
-        TextButton({ editor.pick { feathered(it, hand.edge) } }) { Text(stringResource(R.string.photoedit_feather)) }
+        TextButton({ session.run(grow(GROW of hand.edge)) }) { Text(stringResource(R.string.photoedit_grow)) }
+        TextButton({ session.run(grow(GROW of -hand.edge)) }) { Text(stringResource(R.string.photoedit_shrink)) }
+        TextButton({ session.run(feather(FEATHER of hand.edge)) }) { Text(stringResource(R.string.photoedit_feather)) }
     }
 }
 
@@ -219,7 +239,7 @@ internal fun RetouchPanel(session: PhotoSession) {
 
 /** Dove si vede il livello scelto. */
 @Composable
-internal fun MaskPanel(editor: PhotoEditor, session: PhotoSession) {
+internal fun MaskPanel(session: PhotoSession) {
     val hand = session.hand
     val l = session.layer
     Hint(stringResource(R.string.photoedit_mask_detail))
@@ -230,13 +250,13 @@ internal fun MaskPanel(editor: PhotoEditor, session: PhotoSession) {
     PartSlider(stringResource(R.string.photoedit_hardness), hand.hardness, {}, 0f, 0.6f) { hand.hardness = it }
     PartSlider(stringResource(R.string.photoedit_strength), hand.strength, {}, 0.05f, 0.5f) { hand.strength = it }
     val m = l.mask
-    if (m != null) SwitchRow(stringResource(R.string.photoedit_mask_on), stringResource(R.string.photoedit_mask_on_detail), m.on, Modifier.padding(horizontal = 20.dp)) { on -> session.update(l.id) { it.copy(mask = m.copy(on = on)) } }
+    if (m != null) SwitchRow(stringResource(R.string.photoedit_mask_on), stringResource(R.string.photoedit_mask_on_detail), m.on, Modifier.padding(horizontal = 20.dp)) { on -> session.run(maskOn(LAYER of l.id, ON of on)) }
     ChipRow {
-        if (session.project.selection != null) Act(SelectIcon, stringResource(R.string.photoedit_mask_selection)) { editor.maskWithSelection() }
+        if (session.project.selection != null) Act(SelectIcon, stringResource(R.string.photoedit_mask_selection)) { session.run(maskSelection(LAYER of l.id)) }
         if (m != null) {
-            Act(InvertIcon, stringResource(R.string.photoedit_mask_invert)) { editor.invertMask() }
-            Act(SelectIcon, stringResource(R.string.photoedit_mask_to_selection)) { editor.pick { from(it, m) } }
-            Act(Icons.Trash, stringResource(R.string.photoedit_mask_remove)) { session.update(l.id) { it.copy(mask = null) } }
+            Act(InvertIcon, stringResource(R.string.photoedit_mask_invert)) { session.run(maskInvert(LAYER of l.id)) }
+            Act(SelectIcon, stringResource(R.string.photoedit_mask_to_selection)) { session.run(maskToSelection(LAYER of l.id)) }
+            Act(Icons.Trash, stringResource(R.string.photoedit_mask_remove)) { session.run(maskRemove(LAYER of l.id)) }
         }
     }
 }

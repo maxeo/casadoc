@@ -15,11 +15,7 @@
     <string name="pair_center">Volver a centrar</string>
     <string name="pair_done">Listo</string>
     <string name="pair_style">Aspecto</string>
-    <string name="pair_until">De aquí a %1$s</string>
     <string name="pair_whole">Todo el clip</string>
-    <string name="pair_to_change">De aquí al próximo cambio</string>
-    <string name="pair_to_end">De aquí al final del clip</string>
-    <string name="pair_applies">Los cambios valen de %1$s a %2$s</string>
     <string name="pair_only_first">Aquí solo está A</string>
     <string name="pair_single">Este clip tiene una sola cámara</string>
     <string name="pair_pause">Pausa para editar</string>
@@ -30,4 +26,12 @@
     <string name="pair_down">Mover abajo</string>
     <string name="pair_opacity">Opacidad</string>
     <string name="pair_feather">Borde suave</string>
+    <string name="pair_onward">De aquí en adelante</string>
+    <string name="pair_onward_detail">El clip se divide aquí, en %1$s: solo cambia la segunda parte</string>
+    <string name="pair_onward_start">Estás al principio del clip: de aquí en adelante ya es todo el clip</string>
+    <string name="pair_onward_short">Demasiado cerca del borde del clip para dividirlo aquí</string>
+    <string name="pair_changes">Dentro de este clip cambia el aspecto: lo que edites vale en todo él</string>
+    <string name="pair_changes_split">Dividir donde cambia</string>
+    <string name="pair_inside_no_room">Aquí no hay espacio: primero amplía la imagen</string>
+    <string name="move_drag_hint">Arrastra para mover</string>
 </resources>

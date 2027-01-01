@@ -96,11 +96,21 @@ class ExportPlanTest {
         assertEquals(listOf(0.0, 61.5), read.map { it.start })
         assertEquals("Perché", read[0].title)
         assertEquals("è".repeat(127), read[1].title)
-        // se l'indice è in testa, o il capitolo è uno, il file non si tocca
-        for ((f, n) in listOf(mp4("moov" to 0, "mdat" to 100) to 2, mp4("mdat" to 9, "moov" to 0) to 1)) {
-            val before = f.readBytes()
-            ChapterWriter.write(f, List(n) { it * 1.0 to "Uno" })
-            assertArrayEquals(before, f.readBytes())
-        }
+        // se il capitolo è uno, il file non si tocca
+        val one = mp4("mdat" to 9, "moov" to 0)
+        val before = one.readBytes()
+        ChapterWriter.write(one, listOf(0.0 to "Uno"))
+        assertArrayEquals(before, one.readBytes())
+    }
+
+    @Test fun `in un file corto l'indice è in testa, e i capitoli ci vanno lo stesso`() {
+        val file = mp4("ftyp" to 16, "moov" to 0, "free" to 30, "mdat" to 100)
+        val before = file.readBytes()
+        ChapterWriter.write(file, listOf(0.0 to "Uno", 2.5 to "Due"))
+        assertEquals(listOf(0.0 to "Uno", 2.5 to "Due"), Mp4.chapters(file).map { it.start to it.title })
+        // il suono resta allo stesso posto, e di indici ce n'è uno: quello di prima è spazio vuoto
+        val after = file.readBytes()
+        "free".toByteArray().copyInto(before, 28)
+        assertArrayEquals(before, after.copyOf(before.size))
     }
 }

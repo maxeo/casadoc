@@ -30,7 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import net.maxeo.casadoc.ui.window.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -222,9 +222,10 @@ fun PlayerControls(player: Listening, state: PlayerState, position: Double, segm
 
 // ---------------------------------------------------------------- registrazione
 
-/** La registrazione in corso: tempo, livello del microfono, pausa e fine; con [ask] alla fine si chiede il nome. */
+/** La registrazione in corso: tempo, livello del microfono, pausa e fine; con [ask] alla fine si chiede il nome. Da un browser si vede soltanto che c'è. */
 @Composable
 fun RecorderBar(recordings: Recordings, state: RecordingState, modifier: Modifier = Modifier, ask: Boolean = false) {
+    val reserved = LocalReserved.current
     val levels = remember { mutableStateListOf<Float>().apply { repeat(BARS) { add(0f) } } }
     var elapsed by remember { mutableLongStateOf(state.elapsed()) }
     val owner = LocalLifecycleOwner.current
@@ -234,7 +235,7 @@ fun RecorderBar(recordings: Recordings, state: RecordingState, modifier: Modifie
             while (true) {
                 elapsed = state.elapsed()
                 levels.removeAt(0)
-                levels.add(recordings.level())
+                levels.add(if (reserved == null) 0f else recordings.level())
                 delay(100)
             }
         }
@@ -257,10 +258,11 @@ fun RecorderBar(recordings: Recordings, state: RecordingState, modifier: Modifie
                 }
                 Text(if (state.paused) stringResource(R.string.audio_recording_paused_title, state.title) else state.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            FilledTonalIconButton(recordings::togglePause, Modifier.size(50.dp), colors = IconButtonDefaults.filledTonalIconButtonColors(red.copy(alpha = 0.16f), MaterialTheme.colorScheme.onErrorContainer)) {
+            if (reserved == null) return@Row
+            FilledTonalIconButton({ recordings.togglePause(reserved) }, Modifier.size(50.dp), colors = IconButtonDefaults.filledTonalIconButtonColors(red.copy(alpha = 0.16f), MaterialTheme.colorScheme.onErrorContainer)) {
                 Icon(if (state.paused) Icons.Mic else Icons.Pause, if (state.paused) stringResource(R.string.audio_recording_resume) else stringResource(R.string.audio_recording_pause), Modifier.size(24.dp))
             }
-            FilledIconButton({ recordings.stop(ask) }, Modifier.size(50.dp), colors = IconButtonDefaults.filledIconButtonColors(red, MaterialTheme.colorScheme.onError)) {
+            FilledIconButton({ recordings.stop(reserved, ask) }, Modifier.size(50.dp), colors = IconButtonDefaults.filledIconButtonColors(red, MaterialTheme.colorScheme.onError)) {
                 Icon(Icons.Stop, stringResource(R.string.audio_recording_stop), Modifier.size(24.dp))
             }
         }

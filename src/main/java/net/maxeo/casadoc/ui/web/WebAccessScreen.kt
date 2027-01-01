@@ -19,7 +19,8 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import net.maxeo.casadoc.ui.Reserved
+import net.maxeo.casadoc.ui.window.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -58,6 +59,7 @@ import net.maxeo.casadoc.ui.SectionTitle
 import net.maxeo.casadoc.ui.Toggle
 import net.maxeo.casadoc.ui.files.FilesTop
 import net.maxeo.casadoc.ui.files.askNotifications
+import net.maxeo.casadoc.ui.guides.HowToMenu
 import net.maxeo.casadoc.web.Asking
 import net.maxeo.casadoc.web.Entry
 import net.maxeo.casadoc.web.Passwords
@@ -69,7 +71,7 @@ internal val ComputerIcon = Icons.stroke("Computer", "M5 5h14q1 0 1 1v9H4V6q0-1 
 
 /** «Dal computer»: accendere la pagina che si apre dal browser, vedere chi c'è e scegliere come si entra. */
 @Composable
-internal fun WebAccessScreen(model: AppViewModel) {
+internal fun Reserved.WebAccessScreen(model: AppViewModel) {
     val web = model.app.web
     val s by web.state.collectAsState()
     val context = LocalContext.current
@@ -84,7 +86,7 @@ internal fun WebAccessScreen(model: AppViewModel) {
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { start() }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().imePadding()) {
-            FilesTop(stringResource(R.string.web_title), close) {}
+            FilesTop(stringResource(R.string.web_title), close) { HowToMenu(model, "computer", "otherphone", "webphoto", "webvideo") }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 24.dp), Arrangement.spacedBy(10.dp)) {
                 s.problem?.let { Banner(Icons.Info, it.toString()) }
                 if (s.address == null) {
@@ -114,7 +116,7 @@ internal fun WebAccessScreen(model: AppViewModel) {
 }
 
 @Composable
-private fun On(web: WebAccess, s: WebAccess.State, scan: () -> Unit) {
+private fun Reserved.On(web: WebAccess, s: WebAccess.State, scan: () -> Unit) {
     Panel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.web_how), style = MaterialTheme.typography.bodyLarge)
@@ -131,6 +133,17 @@ private fun On(web: WebAccess, s: WebAccess.State, scan: () -> Unit) {
         Banner(Icons.Warning, web.shutText.map { stringResource(it) }.joinToString(" "))
         OutlinedButton(web::reopen, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.web_reopen)) }
     }
+    s.watching?.let { g ->
+        Panel(Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.screen_open_on, g.name), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.screen_open_note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                }
+                TextButton(web.screens::end) { Text(stringResource(R.string.common_close)) }
+            }
+        }
+    }
     Panel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             if (s.guests.isEmpty()) Text(stringResource(R.string.web_nobody), Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -146,8 +159,7 @@ private fun On(web: WebAccess, s: WebAccess.State, scan: () -> Unit) {
 }
 
 @Composable
-private fun Ways(web: WebAccess, s: WebAccess.State) {
-    var opening by remember { mutableStateOf(false) }
+private fun Reserved.Ways(web: WebAccess, s: WebAccess.State) {
     var writing by remember { mutableStateOf(false) }
     SectionTitle(stringResource(R.string.web_entry), Modifier.padding(start = 4.dp, top = 12.dp))
     Panel(Modifier.fillMaxWidth()) {
@@ -158,17 +170,15 @@ private fun Ways(web: WebAccess, s: WebAccess.State) {
                 SelectionContainer(Modifier.weight(1f)) { Text(s.password.orEmpty(), fontFamily = FontFamily.Monospace) }
                 TextButton({ writing = true }) { Text(stringResource(R.string.web_password_change)) }
             }
-            Way(R.string.web_entry_open, R.string.web_entry_open_note, s.entry == Entry.OPEN) { if (s.entry != Entry.OPEN) opening = true }
+            Way(R.string.web_entry_open, R.string.web_entry_open_note, s.entry == Entry.OPEN) { web.choose(Entry.OPEN) }
             if (s.guests.isNotEmpty()) Text(stringResource(R.string.web_change_clears), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
     }
-    if (opening) ConfirmDialog(stringResource(R.string.web_entry_open), stringResource(R.string.web_open_warning), stringResource(R.string.web_continue_open), danger = true, { opening = false },
-        stringResource(R.string.web_set_password) to { web.choose(Entry.PASSWORD) }) { web.choose(Entry.OPEN) }
     if (writing) PasswordDialog(web) { writing = false }
 }
 
 @Composable
-private fun Way(title: Int, note: Int, on: Boolean, choose: () -> Unit) = Row(Modifier.fillMaxWidth().selectable(on, role = Role.RadioButton, onClick = choose).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+private fun Reserved.Way(title: Int, note: Int, on: Boolean, choose: () -> Unit) = Row(Modifier.fillMaxWidth().selectable(on, role = Role.RadioButton, onClick = choose).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
     Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
     RadioButton(on, null)
     Column(Modifier.weight(1f)) {
@@ -178,7 +188,7 @@ private fun Way(title: Int, note: Int, on: Boolean, choose: () -> Unit) = Row(Mo
 }
 
 @Composable
-private fun PasswordDialog(web: WebAccess, close: () -> Unit) {
+private fun Reserved.PasswordDialog(web: WebAccess, close: () -> Unit) {
     // non si salva: ruotando il telefono si riscrive
     var text by remember { mutableStateOf("") }
     var weak by remember { mutableStateOf(false) }
@@ -208,7 +218,7 @@ private fun PasswordDialog(web: WebAccess, close: () -> Unit) {
 }
 
 @Composable
-private fun Port(web: WebAccess, s: WebAccess.State) {
+private fun Reserved.Port(web: WebAccess, s: WebAccess.State) {
     var writing by rememberSaveable { mutableStateOf(false) }
     SectionTitle(stringResource(R.string.cloud_field_port), Modifier.padding(start = 4.dp, top = 12.dp))
     Panel(Modifier.fillMaxWidth()) {
@@ -227,7 +237,7 @@ private fun Port(web: WebAccess, s: WebAccess.State) {
 }
 
 @Composable
-private fun PortDialog(s: WebAccess.State, close: () -> Unit, done: (Int) -> Unit) {
+private fun Reserved.PortDialog(s: WebAccess.State, close: () -> Unit, done: (Int) -> Unit) {
     var text by rememberSaveable { mutableStateOf("${s.port}") }
     val port = text.toIntOrNull()
     val problem = when {
@@ -250,7 +260,7 @@ private fun PortDialog(s: WebAccess.State, close: () -> Unit, done: (Int) -> Uni
 
 /** Un dispositivo chiede di entrare senza password: si vede sopra qualunque schermata. */
 @Composable
-internal fun AskingDialog(model: AppViewModel) {
+internal fun Reserved.AskingDialog(model: AppViewModel) {
     // nasce aprendo la sua schermata: leggerlo fa ripassare di qui
     model.webOpen
     val web = model.app.webOrNull ?: return
@@ -263,4 +273,19 @@ internal fun AskingDialog(model: AppViewModel) {
         // da lì si vedono anche i documenti protetti
         confirmButton = { TextButton({ model.viewModelScope.launch { if (model.app.lock.ask()) web.answer(asking, true) } }) { Text(stringResource(R.string.intro_allow)) } },
         dismissButton = { TextButton({ web.answer(asking, false) }) { Text(stringResource(R.string.web_deny)) } })
+}
+
+/** Aprire l'app su un altro schermo chiude la Cassaforte che qui si sta usando: lo decide chi ha in mano il telefono. */
+@Composable
+internal fun Reserved.ScreenWishDialog(model: AppViewModel) {
+    // leggerla fa ripassare di qui quando si apre: prima non c'è niente da chiedere
+    if (model.app.vault.open == null) return
+    val screens = model.app.webOrNull?.screens ?: return
+    val guest = screens.wish ?: return
+    // toccare fuori non è una risposta
+    AlertDialog({},
+        title = { Text(stringResource(R.string.screen_wish_title, guest.name), style = MaterialTheme.typography.headlineSmall) },
+        text = { Text(stringResource(R.string.screen_wish_text), style = MaterialTheme.typography.bodyLarge) },
+        confirmButton = { TextButton({ screens.reply(true) }) { Text(stringResource(R.string.screen_wish_allow)) } },
+        dismissButton = { TextButton({ screens.reply(false) }) { Text(stringResource(R.string.web_deny)) } })
 }

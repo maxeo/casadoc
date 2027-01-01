@@ -60,9 +60,13 @@ data class PlayerState(
  * acceso [PlaybackService], così l'ascolto continua a schermo spento, e mostra i comandi di sistema. Si usa dal thread
  * principale.
  */
-class AudioPlayer(private val context: Context, private val scope: CoroutineScope) : Listening {
+class AudioPlayer(private val context: Context, private val scope: CoroutineScope, private val away: Away? = null) : Listening {
     private val _state = MutableStateFlow(PlayerState())
     override val state: StateFlow<PlayerState> = _state.asStateFlow()
+
+    /** L'ultimo file caricato. */
+    var file: File? = null
+        private set
 
     private var player: MediaPlayer? = null
     private var source: Closeable? = null
@@ -114,18 +118,19 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
     fun load(key: String, content: Content, title: String, subtitle: String, duration: Double) {
         if (_state.value.key == key && !_state.value.failed) return
         release()
+        file = content.file
         _state.value = PlayerState(key, title, subtitle, duration = duration, speed = _state.value.speed, traces = content.leavesTraces)
         target = positions[key]?.takeIf { it > 0 }
         // la copia sta sul disco: di quello che non è un file si ascolta l'originale, senza potersi spostare
-        val file = content.file.takeIf { content.leavesTraces }
+        val original = content.file.takeIf { content.leavesTraces }
         val copy = try {
-            file != null && SeekableAudio.needed(file)
+            original != null && SeekableAudio.needed(original)
         } catch (e: IOException) {
             false
         }
         if (copy) copying = scope.launch {
             val better = try {
-                SeekableAudio.copy(file!!, File(context.cacheDir, "audio"))
+                SeekableAudio.copy(original!!, File(context.cacheDir, "audio"))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -212,7 +217,7 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
 
     private fun start() {
         val p = player ?: return
-        if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+        if (away?.mayPlay?.invoke() == false || audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
             wantsPlay = false
             return
         }
@@ -234,7 +239,7 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
         }
         _state.value = _state.value.copy(playing = true)
         publish()
-        PlaybackService.start(context)
+        if (away == null) PlaybackService.start(context)
     }
 
     override fun pause() {
@@ -305,6 +310,7 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
         prepared = false
         wantsPlay = false
         target = null
+        (context.applicationContext as CasadocApp).traces.released()
     }
 
     private fun free() {
@@ -341,7 +347,7 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
     // lo stato per i comandi di sistema (notifica, cuffie, schermata di blocco)
     private fun publish() {
         val s = _state.value
-        if (!sessionUsed && !s.playing) return
+        if (away != null || !sessionUsed && !s.playing) return
         sessionUsed = true
         val quiet = s.hidden(app.lock.on)
         session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, if (quiet) tr(R.string.app_name) else s.title)

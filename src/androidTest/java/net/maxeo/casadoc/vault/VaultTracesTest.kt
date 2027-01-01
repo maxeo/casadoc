@@ -9,6 +9,8 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -26,9 +28,20 @@ import net.maxeo.casadoc.archive.Archives
 import net.maxeo.casadoc.audio.Mark
 import net.maxeo.casadoc.audio.Place
 import net.maxeo.casadoc.audio.SpokenPages
+import net.maxeo.casadoc.edit.Draft
+import net.maxeo.casadoc.edit.EditTarget
+import net.maxeo.casadoc.edit.TextEncoding
+import net.maxeo.casadoc.edit.office.OfficeDraft
 import net.maxeo.casadoc.format.DialogueVersion
+import net.maxeo.casadoc.format.JsonObject
+import net.maxeo.casadoc.format.JsonText
+import net.maxeo.casadoc.lock.LockScope
 import net.maxeo.casadoc.photo.Thumbnails
 import net.maxeo.casadoc.ui.ArchiveThumbnails
+import net.maxeo.casadoc.web.DocumentShelf
+import net.maxeo.casadoc.web.Edits
+import net.maxeo.casadoc.web.Passage
+import net.maxeo.casadoc.web.digest
 import net.maxeo.casadoc.widget.Listened
 import net.maxeo.casadoc.widget.ListeningSource
 import org.junit.After
@@ -76,6 +89,40 @@ class VaultTracesTest {
         made.forEach { app.library.delete(it) }
         folders.forEach { app.library.deleteFolder(it) }
         app.shareFolder().deleteRecursively()
+    }
+
+    /** Salvando dal browser la versione di prima va nel Cestino: entra in cassaforte il documento, e lì in chiaro non ne resta niente. */
+    @Test fun olderVersionsInTheTrash() {
+        val shelf = DocumentShelf(app.library, { null }, {})
+        fun edit(at: String, text: String) = Edits.save(shelf, at, JsonObject("digest" to JsonText(digest(shelf.read(at, 1 shl 20))), "text" to JsonText(text)), HashSet(), Passage { true })
+        fun old() = app.library.trashed().map { it.id }.toSet()
+        val before = old()
+        val table = file("prova tabella.csv", "a,b\n1,2\n".toByteArray()).let { app.library.idOf(it)!! }
+        val note = app.library.create("Prova appunti").also(made::add).also { app.library.saveText(it, "prima") }
+        val item = app.library.addAttachment(note, "allegato di prima".byteInputStream(), "prova.txt", null)
+        val other = file("prova altra.txt", "prima".toByteArray()).let { app.library.idOf(it)!! }
+        try {
+            edit("docs:i/$table", "a,b\n1,3\n")
+            edit("docs:i/$table", "a,b\n1,4\n")
+            val ofTable = old() - before
+            assertEquals(2, ofTable.size)
+            edit("docs:i/$note", "dopo")
+            edit("docs:a/$note/$item", "allegato di dopo")
+            val ofNote = old() - before - ofTable
+            assertEquals(2, ofNote.size)
+            edit("docs:i/$other", "dopo")
+            val ofOther = old() - before - ofTable - ofNote
+            // una rimessa fra i documenti è di chi l'ha voluta
+            val back = ofTable.first().also(made::add)
+            app.library.restore(back)
+            forget(app.library.home(table))
+            assertEquals(before + ofNote + ofOther, old())
+            assertTrue(app.library.has(back))
+            forget(app.library.home(note))
+            assertEquals("quella di un altro resta", before + ofOther, old())
+        } finally {
+            (old() - before).forEach(app.library::deleteTrashed)
+        }
     }
 
     @Test fun lastListened() {
@@ -168,6 +215,58 @@ class VaultTracesTest {
         assertEquals("le nuove restano", new, folder.list().orEmpty().toSet())
     }
 
+    private fun wav(pitch: Int) = ByteBuffer.allocate(44 + 16_000).order(ByteOrder.LITTLE_ENDIAN).apply {
+        put("RIFF".toByteArray()).putInt(36 + 16_000).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(8000).putInt(16_000).putShort(2).putShort(16)
+        put("data".toByteArray()).putInt(16_000)
+        repeat(8000) { putShort(((it * pitch) % 20_000 - 10_000).toShort()) }
+    }.array()
+
+    /** L'onda di un audio è sua come le miniature di una foto: anche quella di quando aveva un altro nome, e quella che si sta leggendo. */
+    @Test fun wavesOfSounds() {
+        val maps = app.soundDesk.maps
+        val folder = File(app.cacheDir, "sound-maps")
+        fun names() = folder.list().orEmpty().toSet()
+        // quelle lasciate da altre prove
+        maps.tidy()
+        val other = file("altro.wav", wav(7)).also { f -> maps.of(f) {} }
+        val before = names()
+        val id = app.library.idOf(file("voce.wav", wav(11)).also { f -> maps.of(f) {} })!!
+        app.library.rename(id, "nuovo")
+        val now = app.library.file(id)!!
+        maps.of(now) {}
+        assertTrue((names() - before).isNotEmpty())
+        forget(app.library.home(id))
+        assertEquals("in cassaforte", before, names())
+        assertNull(maps.known(now))
+
+        val read = file("letta adesso.wav", wav(13))
+        var once = true
+        maps.of(read) { if (once) VaultTraces(app).forget(listOf(read)).also { once = false } }
+        assertEquals("mentre si leggeva", false, once)
+        assertEquals("mentre si leggeva", before, names())
+        assertNull(maps.known(read))
+
+        val gone = file("eliminato.wav", wav(17)).also { f -> maps.of(f) {} }
+        assertNotNull(maps.known(gone))
+        app.library.delete(app.library.idOf(gone)!!)
+        ask { app.changed() }
+        until("eliminato") { names() == before && maps.known(gone) == null }
+
+        val place = app.library.createFolder("Prova ${UUID.randomUUID()}", null).also(folders::add)
+        val inside = file("chiuso.wav", wav(19))
+        app.library.moveTo(place, listOf(app.library.idOf(inside)!!))
+        try {
+            ask { app.lock.choose(LockScope.FOLDERS, setOf(place)) }
+            maps.of(inside) {}
+            assertNotNull("aperta la si tiene", maps.known(inside))
+            ask { app.lock.close() }
+            until("chiusa") { names() == before && maps.known(inside) == null }
+            assertNotNull("quella di un altro resta", maps.known(other))
+        } finally {
+            ask { app.lock.choose(LockScope.OFF, emptySet()) }
+        }
+    }
+
     /** Lo scaffale ricorda titolo, autore e copertina di un libro col percorso che aveva quando lo ha letto. */
     @Test fun booksOfAnotherName() {
         val folder = File(app.cacheDir, "books")
@@ -192,6 +291,28 @@ class VaultTracesTest {
         } finally {
             folder.deleteRecursively()
             if (kept.exists()) kept.renameTo(folder)
+        }
+    }
+
+    /** Una bozza ha dentro il testo del file, sul telefono e per chi guarda da un browser; finché lo spostamento non è riuscito resta. */
+    @Test fun unsavedDrafts() {
+        val folder = File(app.filesDir, "draft").also { it.deleteRecursively() }
+        val (moved, other) = List(2) { app.library.idOf(file("bozza$it.txt", "prima".toByteArray()))!! }
+        fun text(at: String, target: EditTarget) = File(folder, at).also { Draft(target, "bozza.txt", "", "x", TextEncoding(Charsets.UTF_8, false), null, true, "mai salvata").write(it) }
+        fun office(at: String, target: EditTarget) = File(folder, at).also { it.mkdirs() }.also { OfficeDraft(target, "bozza.docx", "x", emptyList(), 0, 0, null).write(File(it, "draft.json")) }
+        val photo = File(folder, "screen/pages/foto.jpg").also { it.parentFile!!.mkdirs() }.also { it.writeText("foto") }
+        try {
+            val first = listOf(text("draft.txt", EditTarget.LibraryFile(moved)), office("screen/office", EditTarget.Attachment(moved, "uno")))
+            val second = listOf(text("screen/draft.txt", EditTarget.LibraryFile(other)), office("office", EditTarget.Phone(app.library.file(other)!!.path)))
+            VaultTraces(app).forget(listOf(app.library.file(moved)!!))
+            assertTrue("l'originale c'è ancora", (first + second + photo).all { it.exists() })
+            forget(app.library.home(moved))
+            assertEquals(emptyList<File>(), (first + photo).filter { it.exists() })
+            assertTrue("quelle di un altro restano", second.all { it.exists() })
+            forget(app.library.home(other))
+            assertEquals(emptyList<File>(), second.filter { it.exists() })
+        } finally {
+            folder.deleteRecursively()
         }
     }
 

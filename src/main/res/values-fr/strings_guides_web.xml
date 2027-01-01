@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_computer">Utiliser CasaDoc depuis l\'ordinateur</string>
+    <string name="guide_computer_detail">Ouvrir, modifier et transférer des fichiers dans le navigateur</string>
+    <string name="guide_computer_1">Dans %1$s, sous %2$s, appuyez sur %3$s.</string>
+    <string name="guide_computer_2">Appuyez sur %1$s\u00A0: une adresse apparaît.</string>
+    <string name="guide_computer_3">Sur l\'ordinateur, connecté au même réseau Wi-Fi, ouvrez le navigateur et tapez cette adresse.</string>
+    <string name="guide_computer_4">Sur le téléphone, appuyez sur %1$s et visez le code affiché sur l\'ordinateur.</string>
+    <string name="guide_computer_5">Voici les fichiers du téléphone. Cliquez sur un fichier pour le choisir, deux fois pour l\'ouvrir.</string>
+    <string name="guide_computer_6">Cliquez sur %1$s pour l\'avoir aussi sur l\'ordinateur.</string>
+    <string name="guide_computer_7">Avec %1$s, vous mettez sur le téléphone un fichier de l\'ordinateur. Vous pouvez aussi le faire glisser sur la page.</string>
+    <string name="guide_computer_8">Quand vous avez fini, cliquez en haut sur %1$s.</string>
+    <string name="guide_computer_end">C\'est fait. Le coffre-fort, les paramètres, les sauvegardes, l\'appareil photo et le micro restent uniquement sur le téléphone.</string>
+
+    <string name="guide_otherphone">CasaDoc depuis un autre téléphone</string>
+    <string name="guide_otherphone_detail">L\'app entière dans le navigateur, sur une tablette aussi</string>
+    <string name="guide_otherphone_1">Dans %1$s, sous %2$s, appuyez sur %3$s.</string>
+    <string name="guide_otherphone_2">Appuyez sur %1$s\u00A0: une adresse apparaît.</string>
+    <string name="guide_otherphone_3">Sur l\'autre téléphone, connecté au même réseau Wi-Fi, ouvrez le navigateur et tapez cette adresse.</string>
+    <string name="guide_otherphone_4">Sur ce téléphone, appuyez sur %1$s et visez le code.</string>
+    <string name="guide_otherphone_5">Voici votre app, elle s\'utilise comme d\'habitude. Appuyez sur le dossier.</string>
+    <string name="guide_otherphone_6">Pour passer à la page des fichiers, appuyez sur %1$s.</string>
+    <string name="guide_otherphone_7">Appuyez sur %1$s.</string>
+    <string name="guide_otherphone_end">C\'est fait. Le son sort du téléphone avec CasaDoc. Le coffre-fort, les paramètres, les sauvegardes, l\'appareil photo et le micro restent uniquement là-bas, et tant que l\'app est ouverte ailleurs, le coffre-fort y est fermé aussi.</string>
+
+    <string name="guide_webphoto">Modifier une photo depuis l\'ordinateur</string>
+    <string name="guide_webphoto_detail">Les mêmes outils que sur le téléphone, sur un grand écran</string>
+    <string name="guide_webphoto_1">Dans la page ouverte sur l\'ordinateur, cliquez sur la photo.</string>
+    <string name="guide_webphoto_2">Cliquez sur %1$s.</string>
+    <string name="guide_webphoto_3">Cliquez sur %1$s. Les autres outils sont à côté, des calques au texte.</string>
+    <string name="guide_webphoto_4">Choisissez un filtre\u00A0: la photo change aussitôt.</string>
+    <string name="guide_webphoto_5">Cliquez sur %1$s.</string>
+    <string name="guide_webphoto_6">Choisissez le format et cliquez sur %1$s.</string>
+    <string name="guide_webphoto_end">C\'est fait\u00A0: la nouvelle photo est sur le téléphone et l\'original ne change pas. Si vous vous arrêtez en route, le brouillon reste sur le téléphone.</string>
+
+    <string name="guide_webvideo">Monter une vidéo depuis l\'ordinateur</string>
+    <string name="guide_webvideo_detail">Couper, assembler et exporter dans le navigateur</string>
+    <string name="guide_webvideo_1">Dans la page ouverte sur l\'ordinateur, cliquez sur la vidéo.</string>
+    <string name="guide_webvideo_2">Cliquez sur %1$s.</string>
+    <string name="guide_webvideo_3">Cliquez sur les temps, au-dessus de la frise, là où vous voulez couper.</string>
+    <string name="guide_webvideo_4">Cliquez sur %1$s\u00A0: la vidéo devient deux morceaux.</string>
+    <string name="guide_webvideo_5">Cliquez sur le morceau dont vous n\'avez pas besoin.</string>
+    <string name="guide_webvideo_6">Cliquez sur %1$s.</string>
+    <string name="guide_webvideo_7">Quand la vidéo vous plaît, cliquez sur %1$s.</string>
+    <string name="guide_webvideo_8">Choisissez le format et cliquez encore sur %1$s.</string>
+    <string name="guide_webvideo_end">C\'est fait\u00A0: la vidéo est créée sur le téléphone, puis vous pouvez la télécharger. La voix et les nouvelles prises se font uniquement avec le téléphone.</string>
+
+    <string name="guide_cutaudio">Couper un fichier audio</string>
+    <string name="guide_cutaudio_detail">Garder seulement la partie utile</string>
+    <string name="guide_cutaudio_1">Ouvrez un fichier audio et, dans le menu %1$s, appuyez sur %2$s.</string>
+    <string name="guide_cutaudio_2">Faites glisser l\'onde jusqu\'à ce que la ligne soit là où vous voulez commencer.</string>
+    <string name="guide_cutaudio_3">Appuyez sur %1$s.</string>
+    <string name="guide_cutaudio_4">Faites encore glisser l\'onde jusqu\'où vous voulez finir.</string>
+    <string name="guide_cutaudio_5">Appuyez sur %1$s.</string>
+    <string name="guide_cutaudio_6">Appuyez sur %1$s\u00A0: le reste disparaît.</string>
+    <string name="guide_cutaudio_7">Appuyez sur %1$s.</string>
+    <string name="guide_cutaudio_8">Choisissez le format et appuyez encore sur %1$s.</string>
+    <string name="guide_cutaudio_end">C\'est fait\u00A0: il y a un nouveau fichier et l\'original est inchangé. C\'est possible aussi depuis l\'ordinateur.</string>
+</resources>

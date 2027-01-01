@@ -1,5 +1,15 @@
 package net.maxeo.casadoc.ui.photoedit
 
+import net.maxeo.casadoc.photoedit.PhotoCommands.draw
+import net.maxeo.casadoc.photoedit.PhotoCommands.STRENGTH
+import net.maxeo.casadoc.photoedit.PhotoCommands.RADIUS
+import net.maxeo.casadoc.photoedit.PhotoCommands.OVER
+import net.maxeo.casadoc.photoedit.PhotoCommands.LINE
+import net.maxeo.casadoc.photoedit.PhotoCommands.LAYER
+import net.maxeo.casadoc.photoedit.PhotoCommands.HARDNESS
+import net.maxeo.casadoc.photoedit.PhotoCommands.ERASING
+import net.maxeo.casadoc.photoedit.PhotoCommands.COLOR
+import net.maxeo.casadoc.photoedit.PhotoCommands
 import androidx.compose.ui.geometry.Offset
 import net.maxeo.casadoc.Pen
 import net.maxeo.casadoc.PhotoEditor
@@ -12,54 +22,44 @@ import net.maxeo.casadoc.photoedit.Brush
 import net.maxeo.casadoc.photoedit.Edits
 import net.maxeo.casadoc.photoedit.Figure
 import net.maxeo.casadoc.photoedit.FigureKind
-import net.maxeo.casadoc.photoedit.Ink
 import net.maxeo.casadoc.photoedit.Job
 import net.maxeo.casadoc.photoedit.Layer
 import net.maxeo.casadoc.photoedit.Painting
-import net.maxeo.casadoc.photoedit.PhotoProject
-import net.maxeo.casadoc.photoedit.Picture
 import net.maxeo.casadoc.photoedit.Spot
 import net.maxeo.casadoc.retouch.Affine
 import net.maxeo.casadoc.retouch.Box
 
 /** Disegna a mano, su un livello suo: la foto sotto non si tocca. La prima pennellata ne fa uno nuovo. */
-internal class SheetTouch(private val editor: PhotoEditor, private val session: PhotoSession, private val looking: Looking, private val dp: Float, private val say: (UiText) -> Unit) : Touching {
+internal class SheetTouch(private val session: PhotoSession, private val looking: Looking, private val dp: Float, private val say: (UiText) -> Unit) : Touching {
     override val taps get() = true
     override val strokes get() = true
     private var painting: Painting? = null
     private lateinit var sheet: Layer
     private var over: String? = null
-
-    /** Ci si può disegnare: è un disegno, ed è grande almeno quanto l'immagine. */
-    private fun fits(l: Layer?, p: PhotoProject): Boolean {
-        val c = l?.content as? Picture ?: return false
-        if (c.made?.art != Ink || l.locked || !l.visible) return false
-        val back = c.place.inverse()
-        val b = c.pixels.box
-        return listOf(0.0 to 0.0, p.width.toDouble() to 0.0, 0.0 to p.height.toDouble(), p.width.toDouble() to p.height.toDouble()).all { (x, y) -> back.x(x, y) in -1.0..b.right + 1 && back.y(x, y) in -1.0..b.bottom + 1 }
-    }
+    private var color = 0
 
     override fun start(at: Offset): Boolean {
         val p = session.project
         val hand = session.hand
         val erasing = hand.pen == Pen.ERASER
         val l = session.layer
-        val waiting = session.sheet?.takeIf { s -> session.waiting.isNotEmpty() && p.find(s.id) == null }
+        fun fits(l: Layer?) = l != null && PhotoCommands.drawable(l, p)
         sheet = when {
-            fits(l, p) -> l!!
-            waiting != null -> waiting
-            erasing -> p.layers.lastOrNull { fits(it, p) } ?: run {
+            fits(l) -> l!!
+            session.work.drawing -> session.work.sheet()
+            erasing -> p.layers.lastOrNull(::fits) ?: run {
                 say(UiText(R.string.photoedit_nothing_drawn))
                 return false
             }
-            else -> PhotoEditor.blank(session, tr(R.string.photoedit_layer_drawing)).also { session.sheet = it }
+            else -> session.work.sheet()
         }
         over = session.selected
+        color = hand.ink
         val zoom = looking.of(p).zoom
         val s = -looking.of(p).x / zoom to -looking.of(p).y / zoom
         val seen = Box(s.first.toDouble(), s.second.toDouble(), (s.first + looking.area.width / zoom).toDouble(), (s.second + looking.area.height / zoom).toDouble())
         val job = Job(sheet.id, if (erasing) Brush.ERASE else Brush.PAINT, if (hand.pen == Pen.PENCIL) 1f else hand.density, color = ArtDraw.color(hand.ink, p.wide))
-        painting = Painting(session.store, editor.sheet(p, sheet, over), job, seen, (hand.nib * dp / zoom).toDouble(), if (hand.pen == Pen.PENCIL) 1.0 else hand.softness.toDouble())
+        painting = Painting(session.store, session.work.sheet(p, sheet, over), job, seen, (hand.nib * dp / zoom).toDouble(), if (hand.pen == Pen.PENCIL) 1.0 else hand.softness.toDouble())
         session.finger = at
         add(at)
         return true
@@ -69,7 +69,7 @@ internal class SheetTouch(private val editor: PhotoEditor, private val session: 
         val a = painting ?: return
         a.add(looking.point(session.project, at).let { Spot(it.x.toDouble(), it.y.toDouble()) })
         val (s, o) = sheet to over
-        session.preview = { p -> a.show(editor.sheet(p, s, o)) }
+        session.preview = { p -> a.show(session.work.sheet(p, s, o)) }
     }
 
     override fun move(at: Offset, by: Offset) {
@@ -82,7 +82,11 @@ internal class SheetTouch(private val editor: PhotoEditor, private val session: 
         val a = painting ?: return
         painting = null
         val (s, o) = sheet to over
-        editor.draw(a.job, a.stroke, s, o) { p -> a.show(editor.sheet(p, s, o)) }
+        val line = a.stroke
+        session.run(draw(
+            LAYER of s.id.takeIf { session.project.find(it) != null }, OVER of o, LINE of line.points, RADIUS of line.radius.toFloat(), HARDNESS of line.hardness.toFloat(), STRENGTH of a.job.strength,
+            COLOR of color, ERASING of (a.job.brush == Brush.ERASE),
+        ), show = { p -> a.show(session.work.sheet(p, s, o)) })
     }
 
     override fun cancel() {

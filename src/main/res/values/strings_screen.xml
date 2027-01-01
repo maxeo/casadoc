@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_app">Use the app</string>
+    <string name="screen_page">Use the page</string>
+    <string name="screen_view">The app on the phone</string>
+    <string name="screen_sound">Sound plays from the phone with CasaDoc, not from here.</string>
+    <string name="screen_busy_title">The app is in use</string>
+    <string name="screen_busy">“%1$s” is using it on its screen. If you open it here, it closes there.</string>
+    <string name="screen_here">Open it here</string>
+    <string name="screen_taken">The app was opened on another device.</string>
+    <string name="screen_closed">The app was closed from the phone.</string>
+    <string name="screen_cannot">This phone can\'t show the app here. The page works as usual.</string>
+    <string name="screen_keyboard">Keyboard</string>
+    <string name="screen_paste">Write or paste</string>
+    <string name="screen_paste_how">Write or paste the text here: it goes where the cursor is in the app.</string>
+    <string name="screen_send">Insert</string>
+    <string name="screen_take_copy">The text is ready.</string>
+    <string name="screen_only_phone">This can only be done on the phone.</string>
+    <string name="screen_locked">What is protected can\'t be unlocked from here. Unlock it on the phone to see it there.</string>
+    <string name="screen_vault_title">The Vault is closed for now</string>
+    <string name="screen_vault_text">CasaDoc is open on the screen of “%1$s” too. So that nobody can see the Vault from there, it stays closed on this phone as well.</string>
+    <string name="screen_vault_close">Close it there and enter</string>
+    <string name="screen_open_on">The app is open on %1$s</string>
+    <string name="screen_open_note">As long as it is, the Vault stays closed.</string>
+    <string name="screen_wish_title">“%1$s” wants to use the app</string>
+    <string name="screen_wish_text">It will see it on its own screen. So that nobody can see the Vault from there, the Vault closes here and stays closed as long as the app is open there.</string>
+    <string name="screen_wish_allow">Close the Vault</string>
+    <string name="screen_private_wait">I\'m waiting for the phone: something private is open there, and whoever is using it has to agree.</string>
+    <string name="screen_private_no">The phone said no: something private is open there. Try again later. The page works as usual.</string>
+    <string name="screen_sound_taken">The phone is playing or recording something. Try again when it has finished.</string>
+</resources>

@@ -28,6 +28,9 @@
     <string name="edit_cannot_save_here">无法保存“%1$s”：此处不允许写入。</string>
     <string name="edit_photo_failed">无法读取第 %1$d 张照片：请将其移除后重试。</string>
     <string name="edit_pdf_failed">无法写入 PDF：可能是手机空间不足。</string>
+    <plurals name="pages_vaulted">
+        <item quantity="other">已移除 %1$d 页：文件放入保险箱后，它的副本也会一并删除。</item>
+    </plurals>
     <plurals name="edit_photos_lost">
         <item quantity="other">无法读取 %1$d 张照片。</item>
     </plurals>

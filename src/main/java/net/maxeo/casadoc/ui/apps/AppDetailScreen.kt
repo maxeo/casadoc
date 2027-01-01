@@ -47,7 +47,6 @@ import net.maxeo.casadoc.ui.SectionTitle
 import net.maxeo.casadoc.ui.SheetRow
 import net.maxeo.casadoc.ui.androidRelease
 import net.maxeo.casadoc.ui.files.FilesTop
-import net.maxeo.casadoc.ui.files.copyText
 import net.maxeo.casadoc.ui.relativeDay
 import net.maxeo.casadoc.ui.sizeText
 
@@ -160,7 +159,7 @@ private fun Several(title: String, all: List<AppPermission>, none: String?, open
 @Composable
 private fun Origin(model: AppViewModel, a: InstalledApp, d: AppDetails) {
     fun copy(@StringRes copied: Int, text: String): () -> Unit = {
-        copyText(model.app, text)
+        model.copy(text)
         model.say(UiText(copied))
     }
     SectionTitle(stringResource(R.string.apps_origin), Modifier.padding(start = 4.dp, top = 12.dp))
