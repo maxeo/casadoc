@@ -1,5 +1,15 @@
 package net.maxeo.casadoc.ui.photoedit
 
+import net.maxeo.casadoc.photoedit.PhotoCommands.show
+import net.maxeo.casadoc.photoedit.PhotoCommands.remove
+import net.maxeo.casadoc.photoedit.PhotoCommands.opacity
+import net.maxeo.casadoc.photoedit.PhotoCommands.adjust
+import net.maxeo.casadoc.photoedit.PhotoCommands.addAdjustment
+import net.maxeo.casadoc.photoedit.PhotoCommands.VALUE
+import net.maxeo.casadoc.photoedit.PhotoCommands.ON
+import net.maxeo.casadoc.photoedit.PhotoCommands.LAYERS
+import net.maxeo.casadoc.photoedit.PhotoCommands.LAYER
+import net.maxeo.casadoc.photoedit.PhotoCommands.ADJUSTMENT
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -54,11 +64,11 @@ import net.maxeo.casadoc.PhotoTool
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
-import net.maxeo.casadoc.photoedit.Adjust
 import net.maxeo.casadoc.photoedit.Adjustment
 import net.maxeo.casadoc.photoedit.Balance
 import net.maxeo.casadoc.photoedit.BlackWhite
 import net.maxeo.casadoc.photoedit.Blur
+import net.maxeo.casadoc.photoedit.COUNTED
 import net.maxeo.casadoc.photoedit.Curves
 import net.maxeo.casadoc.photoedit.Edits
 import net.maxeo.casadoc.photoedit.Exposure
@@ -71,13 +81,14 @@ import net.maxeo.casadoc.photoedit.Layer
 import net.maxeo.casadoc.photoedit.Levels
 import net.maxeo.casadoc.photoedit.Light
 import net.maxeo.casadoc.photoedit.Mixer
-import net.maxeo.casadoc.photoedit.PhotoProject
 import net.maxeo.casadoc.photoedit.Range
 import net.maxeo.casadoc.photoedit.Sharpen
 import net.maxeo.casadoc.photoedit.Shift
 import net.maxeo.casadoc.photoedit.Spline
 import net.maxeo.casadoc.photoedit.Style
 import net.maxeo.casadoc.photoedit.Vignette
+import net.maxeo.casadoc.photoedit.below
+import net.maxeo.casadoc.photoedit.counts
 import net.maxeo.casadoc.photoedit.gl.Painter
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
@@ -120,9 +131,7 @@ private fun KindRow(icon: ImageVector, label: Int, detail: Int, onClick: () -> U
 
 /** Una regolazione nuova: su tutto va in cima, su un livello solo ([only]) si aggancia a quello. Con una selezione vale solo lì. */
 internal fun addAdjustment(session: PhotoSession, k: AdjustKind, only: Layer? = null) {
-    val l = Layer(Edits.newId(), tr(k.label), Adjust(k.start), clipped = only != null, mask = session.project.selection)
-    session.step(Edits.add(session.project, l, (only ?: session.project.layers.last()).id))
-    session.selected = l.id
+    session.run(addAdjustment(ADJUSTMENT of k.start, LAYER of only?.id))
     session.tool = PhotoTool.ADJUST
 }
 
@@ -132,20 +141,20 @@ private fun Settings(session: PhotoSession, layer: Layer, a: Adjustment, room: D
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(kind.icon, null, tint = MaterialTheme.colorScheme.primary)
         Text(stringResource(kind.label), Modifier.weight(1f).padding(horizontal = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-        IconAction(if (layer.visible) Icons.Eye else HiddenIcon, stringResource(if (layer.visible) R.string.photoedit_hide else R.string.photoedit_show)) { session.update(layer.id) { it.copy(visible = !it.visible) } }
-        IconAction(Icons.Restore, stringResource(R.string.photoedit_start_again), enabled = a != kind.start) { session.adjust(layer.id, false, kind.start) }
+        IconAction(if (layer.visible) Icons.Eye else HiddenIcon, stringResource(if (layer.visible) R.string.photoedit_hide else R.string.photoedit_show)) { session.run(show(LAYERS of listOf(layer.id), ON of !layer.visible)) }
+        IconAction(Icons.Restore, stringResource(R.string.photoedit_start_again), enabled = a != kind.start) { session.run(adjust(LAYER of layer.id, ADJUSTMENT of kind.start)) }
         IconAction(Icons.Trash, stringResource(R.string.common_delete)) {
             val below = Edits.siblings(session.project, layer.id).let { all -> all.getOrNull(all.indexOfFirst { it.id == layer.id } - 1) }
-            session.step(Edits.remove(session.project, layer.id))
+            session.run(remove(LAYERS of listOf(layer.id)))
             session.selected = below?.id ?: session.project.layers.lastOrNull()?.id
         }
         TextButton({ session.selected = session.project.layers.firstOrNull { it.adjustment == null }?.id }) { Text(stringResource(R.string.common_done)) }
     }
-    val live = { x: Adjustment -> session.adjust(layer.id, true, x) }
-    val step = { x: Adjustment -> session.adjust(layer.id, false, x) }
+    val live: (Adjustment) -> Unit = { x: Adjustment -> session.run(adjust(LAYER of layer.id, ADJUSTMENT of x), live = true) }
+    val step: (Adjustment) -> Unit = { x: Adjustment -> session.run(adjust(LAYER of layer.id, ADJUSTMENT of x)) }
     val done = session::settle
     AdjustControls(a, { histogram(session, layer) }, room, live, step, done)
-    PartSlider(stringResource(R.string.photoedit_strength), layer.opacity, done, 0f, 1f) { v -> session.update(layer.id, live = true) { it.copy(opacity = v) } }
+    PartSlider(stringResource(R.string.photoedit_strength), layer.opacity, done, 0f, 1f) { v -> session.run(opacity(LAYER of layer.id, VALUE of v), live = true) }
 }
 
 /**
@@ -203,30 +212,16 @@ private val TINTS = listOf(Color.White, Color(0xffff6b6b), Color(0xff6bd66b), Co
 /** Quanti punti ci sono per ogni valore, in quello che sta sotto la regolazione [layer]: rosso, verde e blu, e prima la loro somma. */
 @Composable
 private fun histogram(session: PhotoSession, layer: Layer): List<IntArray>? {
-    val under = below(session.base, layer.id)
+    val under = session.base.below(layer.id)
     return produceState<List<IntArray>?>(null, under) {
         value = withContext(Dispatchers.Default) {
             runCatching {
-                val b: Bitmap = Painter(session.store).use { it.small(under, 400) }
+                val b: Bitmap = Painter(session.store).use { it.small(under, COUNTED) }
                 val pixels = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
                 counts(pixels)
             }.getOrNull()
         }
     }.value
-}
-
-/** Quanti punti di [pixels] ci sono per ogni valore, contando solo quelli che si vedono. */
-internal fun counts(pixels: IntArray): List<IntArray> = List(4) { IntArray(256) }.also { all ->
-    for (p in pixels) if (p ushr 24 > 127) for (c in 0..2) (p ushr 16 - c * 8 and 255).let { v ->
-        all[c + 1][v]++
-        all[0][v]++
-    }
-}
-
-/** [p] fino a quello che sta sotto il livello [id]. */
-private fun below(p: PhotoProject, id: String): PhotoProject {
-    val at = p.layers.indexOfFirst { l -> l.all.any { it.id == id } }
-    return if (at <= 0) p else p.copy(layers = p.layers.take(at))
 }
 
 @Composable

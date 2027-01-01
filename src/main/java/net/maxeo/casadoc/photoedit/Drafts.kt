@@ -94,7 +94,12 @@ class Drafts(val root: File) {
     fun last(): String? = root.listFiles().orEmpty().filter { File(it, FILE).isFile }.maxByOrNull { File(it, FILE).lastModified() }?.name
 
     /** I documenti da cui vengono quelle lasciate a metà: dentro ce n'è l'immagine. */
-    fun documents(): Set<String> = root.listFiles().orEmpty().mapNotNullTo(HashSet()) { f -> runCatching { load(f.name)?.second?.origin?.let { it.document ?: it.item } }.getOrNull() }
+    fun documents(): Set<String> = all().values.mapNotNullTo(HashSet()) { (i, _) -> i.origin.let { it.document ?: it.item } }
+
+    /** Tutte, con la data dell'ultimo passo. Non ne tocca i punti: possono essere aperte. */
+    fun all(): Map<String, Pair<DraftInfo, Long>> = root.listFiles().orEmpty().mapNotNull { f ->
+        runCatching { File(f, FILE).let { f.name to (info((Json.parse(it.readText()) as JsonObject)["info"] as JsonObject) to it.lastModified()) } }.getOrNull()
+    }.toMap()
 
     fun save(id: String, project: PhotoProject, info: DraftInfo) {
         val target = File(folder(id), FILE)
@@ -127,8 +132,8 @@ class Drafts(val root: File) {
         folder(id).deleteRecursively()
     }
 
-    /** Butta quelle a metà, che non si possono riprendere; [open] resta. */
-    fun tidy(open: String?) = root.listFiles().orEmpty().filter { it.name != open && !File(it, FILE).isFile }.forEach { it.deleteRecursively() }
+    /** Butta quelle a metà, che non si possono riprendere; [open] restano. */
+    fun tidy(open: Set<String>) = root.listFiles().orEmpty().filter { it.name !in open && !File(it, FILE).isFile }.forEach { it.deleteRecursively() }
 
     private fun write(i: DraftInfo) = JsonObject(
         "title" to JsonText(i.title), "origin" to write(i.origin), "target" to i.target?.let(::write), "format" to i.format?.let { JsonText(it.name) }, "stamp" to i.stamp?.let(::JsonText),

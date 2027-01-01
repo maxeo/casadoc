@@ -17,20 +17,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import net.maxeo.casadoc.developer.roomLeft
-import net.maxeo.casadoc.edit.NewPlace
-import net.maxeo.casadoc.files.FileOperations
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.files.WorkFiles
-import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.ManifestItem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
-import net.maxeo.casadoc.library.CopyName
 import net.maxeo.casadoc.library.Document
-import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.photoedit.Brush
 import net.maxeo.casadoc.photoedit.Brushes
 import net.maxeo.casadoc.photoedit.PhotoFiles
@@ -239,58 +233,12 @@ class Retouching(private val model: AppViewModel) {
     /** Un file arrivato da un'altra app, da un archivio o da un'email: qui ce n'è solo una copia di passaggio. */
     internal fun passing(t: RetouchTarget) = t.document == null && net.maxeo.casadoc.convert.ConvertRun.passing(app.cacheDir, t.file)
 
-    /**
-     * Mette una copia accanto all'originale, che è [file] del telefono, la voce [item] di Documenti o l'allegato [item] di [document]; con [documents]
-     * quella di un file del telefono va in Documenti. Dà il file del telefono, o l'id nella libreria o fra gli allegati.
-     */
-    internal fun place(file: File?, item: String?, document: String?, volume: File?, title: String, word: String, extension: String, mime: String, size: Long, documents: Boolean = false, write: (File) -> Unit): Any {
-        fun free(taken: (String) -> Boolean) = CopyName.free(copyTitle(title, word), word, taken)
-        if (document == null && item == null && !documents) {
-            val folder = file!!.parentFile!!
-            return NewPlace.Phone(folder, volume!!).create(Library.fileName(free(onPhone(folder, extension)), ".$extension"), size, write)
-        }
-        val work = folder()
-        // un allegato si copia dentro il suo documento: per un momento ce ne sono due
-        if (app.cacheDir.roomLeft() < size * (if (document != null) 2 else 1) + FileOperations.RESERVE) throw FileProblem(FileOperations.NO_SPACE)
-        val temp = File(work, UUID.randomUUID().toString())
-        try {
-            if (!work.isDirectory && !work.mkdirs()) throw FileProblem(FileOperations.NO_SPACE)
-            write(temp)
-            if (document != null) {
-                val all = library.open(document).manifest.attachments
-                val inside = all.firstOrNull { it.id == item }?.folder
-                return temp.inputStream().use { library.addAttachment(document, it, free(attached(document)) + ".$extension", mime, inside) }
-            }
-            val place = if (item != null) library.folderOf(item) else model.folder.takeIf { !model.closed(it) }
-            return library.createFile(temp, free(inLibrary(place, extension)) + ".$extension", place)
-        } finally {
-            temp.delete()
-        }
-    }
+    private val places = CopyPlaces(app)
+    private val home get() = model.folder.takeIf { !model.closed(it) }
 
-    /** Il nome, senza estensione, del file che [place] farebbe adesso con le stesse scelte. */
-    internal fun placeName(file: File?, item: String?, document: String?, title: String, word: String, extension: String, documents: Boolean): String {
-        val phone = document == null && item == null && !documents
-        val taken = when {
-            phone -> onPhone(file!!.parentFile!!, extension)
-            document != null -> attached(document)
-            else -> inLibrary(if (item != null) library.folderOf(item) else model.folder.takeIf { !model.closed(it) }, extension)
-        }
-        val name = CopyName.free(copyTitle(title, word), word, taken)
-        return if (document != null) name else Library.fileName(name, "")
-    }
-
-    // un nome scelto a mano resta com'è scritto
-    private fun copyTitle(title: String, word: String) = (if (word.isEmpty()) title else CopyName.base(title)).take(CasadocFormat.MAX_TITLE - 25)
-
-    private fun onPhone(folder: File, extension: String): (String) -> Boolean = { File(folder, Library.fileName(it, ".$extension")).exists() }
-
-    private fun attached(document: String): (String) -> Boolean = library.open(document).manifest.attachments.map { it.title }.toSet()::contains
-
-    private fun inLibrary(folder: String?, extension: String): (String) -> Boolean {
-        val taken = library.list().filter { it.folder == folder }.mapNotNull { it.file?.name }.toSet()
-        return { "$it.$extension" in taken }
-    }
+    /** Vedi [CopyPlaces.place]; quello che non ha un posto suo va nella cartella aperta. */
+    internal fun place(file: File?, item: String?, document: String?, volume: File?, title: String, word: String, extension: String, mime: String, size: Long, documents: Boolean = false, write: (File) -> Unit): Any =
+        places.place(file, item, document, volume, title, word, extension, mime, size, documents, ::home, write)
 
     // la copia prende il posto dell'originale nel visore, se è ancora lì
     internal suspend fun show(t: RetouchTarget, made: Any, open: Boolean = photo?.target === t || video?.target === t) {

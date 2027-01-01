@@ -9,6 +9,9 @@ import androidx.compose.ui.semantics.semantics
 import net.maxeo.casadoc.EditorSession
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.video.VideoShape
+import net.maxeo.casadoc.studio.VideoCommands.SHAPE
+import net.maxeo.casadoc.studio.VideoCommands.ON
+import net.maxeo.casadoc.studio.VideoCommands
 
 private val VideoShape.label get() = when (this) {
     VideoShape.VERTICAL, VideoShape.PORTRAIT -> R.string.studio_shape_vertical
@@ -21,13 +24,13 @@ private val VideoShape.label get() = when (this) {
 internal fun ShapeSheet(s: EditorSession) {
     Title(stringResource(R.string.studio_shape))
     Column(Modifier.selectableGroup()) {
-        Radio(stringResource(R.string.studio_shape_first), s.project.shape == null) { if (s.project.shape != null) s.step(s.project.copy(shape = null)) }
+        Radio(stringResource(R.string.studio_shape_first), s.project.shape == null) { if (s.project.shape != null) s.run(VideoCommands.shape()) }
         // le proporzioni sono uguali in tutte le lingue
         for (shape in VideoShape.entries) Radio("${stringResource(shape.label)} · ${shape.w}:${shape.h}", s.project.shape == shape) {
-            if (s.project.shape != shape) s.step(s.project.copy(shape = shape))
+            if (s.project.shape != shape) s.run(VideoCommands.shape(SHAPE of shape))
         }
     }
     Segments(listOf(stringResource(R.string.studio_shape_fit), stringResource(R.string.studio_shape_fill)), if (s.project.fill) 1 else 0) {
-        if ((it == 1) != s.project.fill) s.step(s.project.copy(fill = it == 1))
+        if ((it == 1) != s.project.fill) s.run(VideoCommands.fill(ON of (it == 1)))
     }
 }

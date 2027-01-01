@@ -94,6 +94,7 @@ import net.maxeo.casadoc.ui.pdf.PdfToolsHost
 import net.maxeo.casadoc.ui.retouch.LocalCovered
 import net.maxeo.casadoc.ui.retouch.RetouchScreens
 import net.maxeo.casadoc.ui.web.AskingDialog
+import net.maxeo.casadoc.ui.web.HandDialogs
 import net.maxeo.casadoc.ui.web.WebAccessScreen
 import net.maxeo.casadoc.widget.WidgetCreation
 import java.io.File
@@ -287,6 +288,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, res
         if (reserved != null) reserved.VaultItemsDialogs(model)
         FileDialogs(files)
         if (reserved != null) reserved.AskingDialog(model)
+        HandDialogs(model)
         WidgetCreation(model)
     }
 }

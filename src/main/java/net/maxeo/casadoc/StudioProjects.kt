@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap
  * I progetti dell'editor e i Video CasaDoc di Documenti, che si aprono e si salvano con il loro id come gli altri progetti: chi monta o
  * aggiunge una ripresa non deve sapere quale dei due ha davanti.
  */
-class StudioProjects(folder: File, private val library: Library, private val cover: CoverMaker, private val copying: (Float?) -> Unit) : VideoProjects(folder) {
+class StudioProjects(folder: File, private val library: Library, private val cover: CoverMaker, /** A che punto è la copia di un file nuovo dentro un documento; null se non se ne copia. */ @Volatile var copying: (Float?) -> Unit = {}) : VideoProjects(folder) {
     /** Per ogni documento cambiato, dove sono finiti i file che ci sono entrati. */
     private val changed = ConcurrentHashMap<String, Map<File, File>>()
 

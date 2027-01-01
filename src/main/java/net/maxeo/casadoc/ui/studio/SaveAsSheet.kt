@@ -66,7 +66,7 @@ private val SaveFormat.detail get() = when (this) {
     SaveFormat.OTIO -> R.string.saveas_otio_detail
 }
 
-private val LossKind.label get() = when (this) {
+internal val LossKind.label get() = when (this) {
     LossKind.EFFECTS -> R.string.saveas_loss_effects
     LossKind.COLORS -> R.string.saveas_loss_colors
     LossKind.GREEN_SCREEN -> R.string.saveas_loss_green_screen

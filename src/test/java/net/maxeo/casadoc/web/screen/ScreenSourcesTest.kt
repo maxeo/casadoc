@@ -18,7 +18,9 @@ class ScreenSourcesTest {
     @Test fun reservedScreensAskForThePass() {
         val places = listOf("ui/vault/", "ui/backup/", "ui/web/", "ui/settings/", "ui/developer/", "ui/SettingsScreen.kt", "ui/lock/LockSettings.kt")
         // pezzi senza contenuto, usati anche altrove
-        val free = setOf("SettingsButton", "SettingsDivider", "Version", "Toggle", "Choice")
+        val free = setOf("SettingsButton", "SettingsDivider", "Version", "Toggle", "Choice",
+            // chi modifica che cosa: la domanda la deve vedere anche chi guarda
+            "HandDialogs")
         val composable = Regex("""@Composable\s+(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:private|internal|public|inline|override)\s+)*fun\s+(?:<[^>]+>\s+)?(?:(\w+)\.)?(\w+)\(""")
         for (place in places) {
             val found = sources.filterKeys { it.startsWith(place) }.flatMap { (file, text) -> composable.findAll(text).map { Triple(file, it.groupValues[1], it.groupValues[2]) } }

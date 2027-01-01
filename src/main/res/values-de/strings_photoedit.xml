@@ -98,6 +98,7 @@
     <string name="photoedit_width">Breite</string>
     <string name="photoedit_height">Höhe</string>
     <string name="photoedit_size_limit">Höchstens %1$s Pixel pro Seite und %2$s Megapixel.</string>
+    <string name="photoedit_frame_size">Ein Einzelbild des Videos behält seine Größe.</string>
     <string name="photoedit_anchor">Wo das Bild bleibt, wenn sich die Arbeitsfläche ändert.</string>
     <string name="photoedit_anchor_top_left">Oben links</string>
     <string name="photoedit_anchor_top">Oben</string>

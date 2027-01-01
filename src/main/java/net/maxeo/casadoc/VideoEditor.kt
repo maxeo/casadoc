@@ -6,36 +6,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.createVideo
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.photoedit.FramePlace
-import net.maxeo.casadoc.studio.FrameShot
-import net.maxeo.casadoc.studio.FreezeShot
 import net.maxeo.casadoc.studio.MontageExport
 import net.maxeo.casadoc.studio.SaveEstimate
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.studio.abilities
 import net.maxeo.casadoc.ui.Notice
 import net.maxeo.casadoc.ui.files.FileJobs
-import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.Edits
-import net.maxeo.casadoc.video.Freeze
-import net.maxeo.casadoc.video.History
-import net.maxeo.casadoc.video.Overlay
 import net.maxeo.casadoc.video.PhotoEdits
 import net.maxeo.casadoc.video.SaveChoice
 import net.maxeo.casadoc.video.SaveFormat
 import net.maxeo.casadoc.video.SaveGroup
-import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
 import net.maxeo.casadoc.video.PatchEdits
@@ -43,22 +34,32 @@ import net.maxeo.casadoc.video.ZoneEdits
 import net.maxeo.casadoc.video.heard
 import java.io.File
 import java.io.IOException
+import net.maxeo.casadoc.files.FileProblem
+import net.maxeo.casadoc.studio.Copied
+import net.maxeo.casadoc.studio.MontageHost
+import net.maxeo.casadoc.studio.MontageMedia
+import net.maxeo.casadoc.studio.MontageWatcher
+import net.maxeo.casadoc.studio.MontageWork
+import net.maxeo.casadoc.studio.SourceMedia
+import net.maxeo.casadoc.studio.VideoCommands
+import net.maxeo.casadoc.studio.VideoOrder
+import net.maxeo.casadoc.webedit.Holder
+import net.maxeo.casadoc.webedit.keys
 
-/** Il progetto aperto nell'editor: i passi fatti, dove si è, che cosa è scelto. Si salva da solo a ogni modifica. */
-class EditorSession(
-    private val owner: VideoEditor, start: VideoProject, position: Long,
-    /** È un Video CasaDoc: le modifiche si salvano nel documento. */
-    val document: Boolean,
-) {
-    var history by mutableStateOf(History(start))
+/**
+ * Il progetto aperto nell'editor del telefono: quello che si vede di [work], che è la sessione vera, e quello che riguarda solo lo schermo (dove si è, che cosa è scelto). Si
+ * modifica coi comandi di [VideoCommands], e si salva da solo.
+ */
+class EditorSession(private val owner: VideoEditor, val work: MontageWork, position: Long) : MontageWatcher {
+    var history by mutableStateOf(work.history)
         private set
     val project get() = history.now
 
-    /** Tutti i file che servono ancora, coi passi da annullare e da ripetere. */
-    internal val files get() = history.run { past + now + future + listOfNotNull(before) }.flatMapTo(HashSet()) { it.files }
+    /** È un Video CasaDoc: le modifiche si salvano nel documento. */
+    val document get() = work.document
 
     /** Dove si è nel montaggio. */
-    var position by mutableLongStateOf(position.coerceIn(0, start.length))
+    var position by mutableLongStateOf(position.coerceIn(0, work.project.length))
 
     /** Il pezzo scelto toccandolo; -1 nessuno. */
     var selected by mutableStateOf(-1)
@@ -77,14 +78,38 @@ class EditorSession(
     var zoom by mutableStateOf(NORMAL)
     var snap by mutableStateOf(true)
 
-    internal var names by mutableStateOf(emptyMap<File, String>())
+    private var names by mutableStateOf(work.names)
 
     /** Il nome da mostrare di [file]. */
     fun nameOf(file: File) = names[file] ?: file.name
 
     /** Salvato su disco l'ultimo passo. */
-    var saved by mutableStateOf(true)
+    var saved by mutableStateOf(work.saved)
         private set
+
+    init {
+        work.watch(this)
+    }
+
+    override fun changed() {
+        val before = history.now
+        history = work.history
+        names = work.names
+        saved = work.saved
+        // finché si trascina non si sposta niente: tornando indietro col dito si ritrova tutto
+        if (work.moving || project === before && !stretched) return
+        stretched = false
+        position = position.coerceIn(0, project.length)
+        if (selected >= project.clips.size) selected = -1
+        if (project.overlays.none { it.id == selectedOver }) selectedOver = null
+        if (project.sounds.none { it.id == selectedSound }) selectedSound = null
+    }
+
+    // durante un gesto la posizione può essere rimasta oltre la fine
+    private var stretched = false
+
+    /** Sparisce dallo schermo. */
+    internal fun hide() = work.unwatch(this)
 
     /** Il tratto scelto, o il pezzo scelto; null se non c'è né l'uno né l'altro. */
     val span: LongRange?
@@ -103,52 +128,43 @@ class EditorSession(
             if (i < 0) 0L..0L else project.starts[i].let { it..it + project.clips[i].length }
         }
 
-    /** Un passo nuovo; con [instead] prende il posto di quello che ha aggiunto quell'audio, se è l'ultimo. */
-    fun step(changed: VideoProject?, instead: String? = null) {
-        val next = Tracks.compact(changed ?: return)
-        if (next == project) return
-        history = history.replace(instead, next)
-        position = position.coerceIn(0, next.length)
-        if (selected >= next.clips.size) selected = -1
-        if (next.overlays.none { it.id == selectedOver }) selectedOver = null
-        if (next.sounds.none { it.id == selectedSound }) selectedSound = null
-        save()
+    /** Fa [order]; con [live] il gesto non è finito. Falso se non si può, e lo si dice. */
+    fun run(order: VideoOrder, live: Boolean = false): Boolean {
+        if (live) stretched = true
+        return try {
+            work.run(order, live)
+            true
+        } catch (e: FileProblem) {
+            work.cancel()
+            owner.say(e.text)
+            false
+        }
     }
 
-    /** Un cambiamento continuo (un dito che trascina): si vede subito, e diventa un passo solo con [settle]. */
-    private var before: VideoProject? = null
-
-    /** Il progetto com'era all'inizio del trascinamento: ogni movimento parte da qui, così tornando indietro col dito non si perde niente. */
-    val base get() = before ?: project
-
-    fun live(next: VideoProject) {
-        if (before == null) before = project
-        history = history.replace(next)
+    /** Come [run], per quello che si fa in disparte: aspetta che sia finito. Vero se il montaggio è cambiato. */
+    suspend fun finish(order: VideoOrder): Boolean {
+        val before = project
+        try {
+            work.run(order)?.join()
+        } catch (e: FileProblem) {
+            owner.say(e.text)
+        }
+        return project !== before
     }
 
-    fun settle() {
-        val b = before ?: return
-        before = null
-        val now = Tracks.compact(project)
-        history = history.replace(b).add(now)
-        position = position.coerceIn(0, now.length)
-        save()
-    }
+    /** Un passo che viene da fuori dell'editor: la fotocamera, l'editor di foto. */
+    fun step(changed: VideoProject) = work.step(changed)
 
-    fun undo() {
-        settle()
-        history = history.undo()
+    val base get() = work.base
+    fun settle() = work.settle()
+
+    fun undo() = turn(work::undo)
+    fun redo() = turn(work::redo)
+
+    private fun turn(way: () -> Unit) {
+        way()
         clear()
         position = position.coerceIn(0, project.length)
-        save()
-    }
-
-    fun redo() {
-        settle()
-        history = history.redo()
-        clear()
-        position = position.coerceIn(0, project.length)
-        save()
     }
 
     fun clear() {
@@ -159,23 +175,6 @@ class EditorSession(
         markEnd = null
     }
 
-    private fun save() {
-        saved = false
-        owner.save(this, project)
-    }
-
-    /** I file nuovi adesso stanno nel documento: i passi fatti li usano da lì, anche se gli originali poi spariscono. */
-    internal fun moved(files: Map<File, File>) {
-        fun inside(p: VideoProject) = if (p.files.none { it in files }) p else p.withFiles { files[it] ?: it }
-        if (files.isEmpty()) return
-        history = history.map(::inside)
-        before = before?.let(::inside)
-    }
-
-    internal fun savedNow(p: VideoProject) {
-        if (p.id == project.id && p.copy(changed = 0) == project.copy(changed = 0)) saved = true
-    }
-
     companion object {
         const val WHOLE = 14f
         const val NORMAL = 34f
@@ -184,23 +183,24 @@ class EditorSession(
 }
 
 /** L'editor video: quale progetto è aperto e come si ritrova dopo che Android ha chiuso l'app. */
-class VideoEditor(private val model: AppViewModel) {
+class VideoEditor(private val model: AppViewModel) : MontageHost, Holder {
     private val app = model.app
     private val studio get() = model.studio
-    private val prefs = app.getSharedPreferences("video-editor", 0)
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val writer = Dispatchers.IO.limitedParallelism(1)
-    private var saving: Job? = null
+    private val prefs = app.getSharedPreferences(if (model.viewer == null) "video-editor" else "video-editor-screen", 0)
 
     var session by mutableStateOf<EditorSession?>(null)
         private set
 
-    /** Il pezzo copiato: resta anche cambiando progetto. */
-    var clipboard by mutableStateOf<List<Clip>?>(null)
+    internal val sources = Sources(app)
+    override val media: MontageMedia = SourceMedia(app, sources)
+    override var copied by mutableStateOf<Copied?>(null)
 
-    /** O quello di un'altra traccia video. */
-    var overClipboard by mutableStateOf<Overlay?>(null)
+    override fun say(text: UiText) = model.say(text)
+    override fun task(block: suspend () -> Unit) = model.task(block = block)
+    override suspend fun <T> waiting(label: UiText, block: () -> T): T = model.waiting(label, block)
+
+    /** Sul telefono un file si dice col suo percorso. */
+    override fun file(name: String) = File(name)
 
     /** L'elenco dei progetti è aperto. */
     var listOpen by mutableStateOf(false)
@@ -214,19 +214,39 @@ class VideoEditor(private val model: AppViewModel) {
         val id = prefs.getString(OPEN, null) ?: return
         // un documento può stare in una cartella protetta: con il blocco attivo si riapre solo dalla sua cartella
         if (model.lock.engaged && studio.projects.isDocument(id)) return
+        // chi guarda da lontano non lo sta chiedendo: la domanda si fa quando lo apre
+        if (model.viewer != null && model.elsewhere("project:$id") != null) return
         if (studio.open == null && studio.camera == null) studio.open = id
     }
 
     /** Legge il progetto che [VideoStudio.open] dice, se non è già quello aperto. */
     suspend fun follow(id: String?) {
         if (id == null) {
-            session = null
+            drop()
             prefs.edit().remove(OPEN).apply()
             return
         }
         if (session?.project?.id == id) return
+        val given = adopted?.takeIf { it.project.id == id }
+        adopted = null
+        if (given == null && model.elsewhere("project:$id") != null) {
+            // lo si sta modificando da un altro posto: si riapre solo se chi è qui vuole continuare lui
+            drop()
+            studio.open = null
+            return model.fromBrowser("project:$id") { work ->
+                adopted = work as? MontageWork
+                studio.open = id
+            }
+        }
+        if (given != null) {
+            given.host = this
+            prefs.edit().putString(OPEN, id).apply()
+            session = EditorSession(this, given, 0)
+            return
+        }
         opening = true
         try {
+            app.montageDesk.flush()
             val (p, document, names) = withContext(Dispatchers.IO) { Triple(studio.projects.load(id), studio.projects.isDocument(id), studio.projects.names(id)) }
             if (p == null) {
                 studio.open = null
@@ -235,15 +255,46 @@ class VideoEditor(private val model: AppViewModel) {
             }
             val at = if (prefs.getString(OPEN, null) == id) prefs.getLong(POSITION, 0) else 0
             prefs.edit().putString(OPEN, id).apply()
-            session = EditorSession(this, p, at, document).also {
-                it.names = names
-                selectRecorded(it)
-            }
+            session = EditorSession(this, MontageWork(this, p, document).also { it.names = names }, at).also(::selectRecorded)
             // una foto finita e mai arrivata qui, perché l'app si era chiusa prima
             model.photoEditor.arrive(id)
         } finally {
             opening = false
         }
+    }
+
+    // passato da un altro posto: lo prende [follow], che è chi apre
+    private var adopted: MontageWork? = null
+
+    override val browser: String? get() = model.viewer?.name
+
+    override fun holds(keys: Set<String>) = session?.work?.keys()?.any { it in keys } ?: listOfNotNull(studio.open, studio.camera?.id).any { "project:$it" in keys || "item:$it" in keys }
+
+    override suspend fun asked(by: String): Boolean = session?.let { model.hands(by, it.project.name) } == true
+
+    override suspend fun release(to: String?): Any? {
+        val s = session ?: return null
+        val id = s.project.id
+        // la fotocamera sta per aggiungerci una ripresa, o l'editor di foto una foto
+        if (studio.camera != null || model.photoEditor.session?.info?.origin?.clip?.project == id) return null
+        s.settle()
+        remember(s.position)
+        s.hide()
+        session = null
+        studio.open = null
+        prefs.edit().remove(OPEN).apply()
+        if (to == null) model.say(UiText(R.string.edit_now_phone))
+        app.montageDesk.flush()
+        return s.work
+    }
+
+    /** Chi guardava da un browser se n'è andato: è tutto salvato, e tornando si riapre da dov'era. */
+    internal suspend fun away() {
+        session?.let { remember(it.position) }
+        flush()
+        session?.takeIf { it.document }?.let { app.montageDesk.finish(it.project.id) }
+        drop()
+        studio.open = null
     }
 
     /** Rilegge il progetto, cambiato da fuori (la fotocamera); i passi fatti restano. */
@@ -274,30 +325,12 @@ class VideoEditor(private val model: AppViewModel) {
         prefs.edit().putLong(POSITION, position).apply()
     }
 
-    internal fun save(session: EditorSession, project: VideoProject) {
-        val previous = saving
-        saving = app.scope.launch(writer) {
-            previous?.join()
-            val saved = runCatching { studio.projects.save(project) }
-            val names = if (session.document) studio.projects.names(project.id) else emptyMap()
-            withContext(Dispatchers.Main) {
-                saved.onSuccess {
-                    session.names = names
-                    session.moved(studio.projects.moved(project.id))
-                    studio.voices.entered(studio.projects.moved(project.id).keys)
-                    val inside = studio.projects.moved(project.id).keys
-                    if (inside.isNotEmpty()) app.scope.launch(Dispatchers.IO) { app.made.entered(inside) }
-                    session.savedNow(it)
-                    if (session.saved) model.photoEditor.landed(project.id)
-                }.onFailure { model.say((it as? ShownProblem)?.text ?: UiText(R.string.studio_not_saved)) }
-            }
-        }
-    }
+    override fun save(w: MontageWork, p: VideoProject) = app.montageDesk.save(w, p) { model.photoEditor.landed(p.id) }
 
     /** Aspetta che l'ultimo passo sia su disco. */
     suspend fun flush() {
         session?.settle()
-        saving?.join()
+        app.montageDesk.flush()
     }
 
     fun close(): Job {
@@ -306,11 +339,9 @@ class VideoEditor(private val model: AppViewModel) {
             flush()
             val id = session?.takeIf { it.document }?.project?.id
             if (id != null) {
-                withContext(Dispatchers.IO) { runCatching { studio.projects.finish(id) } }
+                app.montageDesk.finish(id)
                 // il pezzo copiato userebbe le riprese dentro il documento, che può sparire o essere protetto
-                if (clipboard.orEmpty().any { c -> c.files.any { app.library.ownerOf(it) == id } }) clipboard = null
-                if (overClipboard?.let { app.library.ownerOf(it.file) } == id) overClipboard = null
-                app.changed()
+                if (copied?.files.orEmpty().any { app.library.ownerOf(it) == id }) copied = null
             }
             closed()
             withContext(Dispatchers.IO) { app.made.tidy() }
@@ -320,8 +351,16 @@ class VideoEditor(private val model: AppViewModel) {
     // la schermata se ne va con [VideoStudio.open], e non farebbe in tempo a dimenticare la sessione: riaprendo si rilegge dal disco
     private fun closed() {
         studio.open = null
-        session = null
+        drop()
         prefs.edit().remove(OPEN).apply()
+    }
+
+    private fun drop() {
+        session?.let {
+            it.hide()
+            it.work.open = false
+        }
+        session = null
     }
 
     /** [project] diventa un Video CasaDoc in Documenti, con dentro una copia dei suoi file; il progetto resta. */
@@ -334,49 +373,14 @@ class VideoEditor(private val model: AppViewModel) {
         }
     }
 
-    /** Il fotogramma sotto l'indicatore diventa una foto lì (vedi [Freeze]): un passo solo da annullare. */
-    fun freeze(s: EditorSession, sources: Sources) {
+    /** Il fotogramma sotto l'indicatore diventa una foto lì: un passo solo da annullare. */
+    fun freeze(s: EditorSession) {
         model.task {
-            val p = s.project
-            val at = s.position
-            var shown: Long? = null
-            var otherShown: Long? = null
-            val made = withContext(Dispatchers.IO) {
-                // la durata del secondo file serve solo a una ripresa a due camere
-                val second = p.clips.getOrNull(Edits.clipAt(p, at))?.takeIf { !it.still }?.second
-                val length = second?.let { sources.length(it.file) } ?: 0
-                val point = Freeze.point(p, at, length) ?: return@withContext null to length
-                val picture = try {
-                    FreezeShot.take(app, sources, app.made, point.file, point.time) { FrameShot.retouched(it, PatchEdits.find(p, point.id)!!, sources.frameAt(point.file, point.time)) }
-                } catch (e: IOException) {
-                    // il ritocco non si legge: senza, il fermo sarebbe un altro
-                    AppLog.error("CasadocStudio", LogEvent.FILE_IO, e)
-                    null
-                }
-                val other = point.other?.let { FreezeShot.take(app, sources, app.made, second!!.file, it) }
-                if (picture == null || point.other != null && other == null) {
-                    app.made.unused(listOfNotNull(picture, other))
-                    return@withContext null to length
-                }
-                // quando comincia ognuno dei due fotogrammi: è quello che vede chi copre
-                shown = sources.frameAt(point.file, point.time)
-                otherShown = point.other?.let { sources.frameAt(second!!.file, it) }
-                (picture to other) to length
-            }
-            val (pictures, length) = made
-            if (pictures == null) return@task model.say(UiText(R.string.video_freeze_failed))
-            val (picture, other) = pictures
-            // intanto si è cambiato qualcosa: il fermo finirebbe nel posto sbagliato
-            val next = if (session === s && s.project == p) Freeze.insert(p, at, picture, other, length, VideoProjects::newId, shown, otherShown) else null
-            if (next == null) {
-                withContext(Dispatchers.IO) { app.made.unused(listOfNotNull(picture, other)) }
-                return@task
-            }
-            val before = p.clips.mapTo(HashSet()) { it.id }
-            val index = next.clips.indexOfFirst { it.still && it.id !in before }
+            val before = s.project.clips.mapTo(HashSet()) { it.id }
+            if (!s.finish(VideoCommands.freeze(VideoCommands.AT of s.position))) return@task
+            val index = s.project.clips.indexOfFirst { it.still && it.id !in before }
             s.clear()
-            s.step(next)
-            s.position = s.project.starts[index]
+            s.project.starts.getOrNull(index)?.let { s.position = it }
         }
     }
 
@@ -434,7 +438,7 @@ class VideoEditor(private val model: AppViewModel) {
     }
 
     /** Apre la fotocamera per aggiungere in fondo; prima salva. */
-    fun record() {
+    override fun record() {
         val s = session ?: return
         app.scope.launch(Dispatchers.Main) {
             flush()
@@ -454,7 +458,7 @@ class VideoEditor(private val model: AppViewModel) {
     /** Crea un progetto con i [files] e lo apre. */
     fun create(name: String, files: List<File>, length: (File) -> Long) {
         app.scope.launch(Dispatchers.Main) {
-            val p = writing { studio.projects.create(name, files.mapNotNull { clipOf(it, length) }) } ?: return@launch
+            val p = writing { studio.projects.create(name, files.mapNotNull { MontageWork.clipOf(it, length) }) } ?: return@launch
             studio.open = p.id
         }
     }
@@ -466,7 +470,7 @@ class VideoEditor(private val model: AppViewModel) {
 
     // dopo tutto quello che legge: può essere chiamato subito, da un altro thread
     private val holding = app.made.hold {
-        session?.files.orEmpty() + savingAs?.project?.files.orEmpty() + clipboard.orEmpty().flatMap { it.files } + overClipboard?.files.orEmpty()
+        session?.work?.files.orEmpty() + savingAs?.project?.files.orEmpty() + copied?.files.orEmpty()
     }
 
     /** La schermata non c'è più: finito l'ultimo salvataggio, a dire che cosa serve ci sono i progetti. */
@@ -516,7 +520,7 @@ class VideoEditor(private val model: AppViewModel) {
     /** Un progetto nuovo col video [file], aperto nell'editor; il nome è quello del file. */
     fun openFile(file: File) {
         app.scope.launch(Dispatchers.Main) {
-            val clip = withContext(Dispatchers.IO) { clipOf(file) { Sources(app).length(it) } }
+            val clip = withContext(Dispatchers.IO) { MontageWork.clipOf(file) { Sources(app).length(it) } }
             if (clip == null) return@launch model.say(UiText(R.string.studio_cannot_use, file.name))
             val p = writing { studio.projects.create(file.nameWithoutExtension, listOf(clip)) } ?: return@launch
             studio.open = p.id
@@ -530,12 +534,5 @@ class VideoEditor(private val model: AppViewModel) {
         private const val SAVED_AS = "saved_as"
         private const val LIGHT = "light"
         private const val COMPACT = "compact"
-
-        /** Un pezzo con tutto [file]: una foto resta ferma 3 secondi. Null se il video non dice quanto dura. */
-        fun clipOf(file: File, length: (File) -> Long): Clip? {
-            if (Sources.isPhoto(file)) return Clip(VideoProjects.newId(), file, 0, Edits.PHOTO, still = true)
-            val l = length(file)
-            return if (l <= 0) null else Clip(VideoProjects.newId(), file, 0, l)
-        }
     }
 }

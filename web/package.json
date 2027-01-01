@@ -5,7 +5,8 @@
   "scripts": {
     "build": "node build.mjs",
     "check": "tsc --noEmit",
-    "test": "node test.mjs"
+    "test": "node test.mjs",
+    "pages": "node pages/photo.test.mjs"
   },
   "devDependencies": {
     "@codemirror/commands": "6.8.1",

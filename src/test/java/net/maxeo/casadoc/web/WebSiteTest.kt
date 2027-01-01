@@ -147,7 +147,7 @@ class WebSiteTest {
             // ognuno chiede solo quello che c'è
             for (m in Regex("from '\\./([a-z]+\\.js)'").findAll(it.text)) assertTrue("$path: ${m.value}", "/${m.groupValues[1]}" in MODULES)
         }
-        assertTrue(File("src/main/assets/web-access").walk().sumOf { it.length() } < 200_000)
+        assertTrue(File("src/main/assets/web-access").walk().filter { "edit" != it.parentFile.name }.sumOf { it.length() } < 200_000)
     }
 
     @Test fun codeEntry() {

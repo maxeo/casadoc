@@ -7,42 +7,23 @@ import android.graphics.Paint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import net.maxeo.casadoc.l10n.UiText
-import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
-import net.maxeo.casadoc.photoedit.Adjust
 import net.maxeo.casadoc.photoedit.AutoLight
-import net.maxeo.casadoc.photoedit.Edits
-import net.maxeo.casadoc.photoedit.Layer
-import net.maxeo.casadoc.photoedit.Light
-import net.maxeo.casadoc.photoedit.gl.Painter
 import net.maxeo.casadoc.retouch.Geometry
 import net.maxeo.casadoc.retouch.Retouch
 import net.maxeo.casadoc.retouch.matrix
-import net.maxeo.casadoc.studio.AutoFrames
 import net.maxeo.casadoc.video.AutoGrade
 import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.Edits as VideoEdits
+import net.maxeo.casadoc.studio.VideoCommands
 
 /** «Migliora», nell'editor di foto, nel ritocco e nel montaggio. Si guarda una copia piccola, lontano dal thread dello schermo. */
 class Improving(private val model: AppViewModel) {
     private var job: Job? = null
-
-    /** Nell'editor avanzato: un livello di luce in cima, o agganciato a [only]. */
-    fun photo(s: PhotoSession, only: Layer? = null) = once {
-        val before = s.project
-        before.all.firstOrNull { it.visible && it.opacity > 0 && (it.adjustment as? Light)?.let(AutoLight::toned) == true }?.let {
-            s.selected = it.id
-            return@once say(R.string.improve_already)
-        }
-        val light = model.waiting(UiText(R.string.improve_looking)) { AutoLight.of(pixels(Painter(s.store).use { it.small(before, AutoLight.SIDE) })) }
-        // intanto si è chiusa o cambiata: quello che si è visto non vale più
-        if (model.photoEditor.session !== s || s.project != before) return@once
-        if (light == null) say(R.string.improve_good) else add(s, light, only)
-    }
 
     /** Dal ritocco veloce, che non ha ombre e luci: si continua nell'editor avanzato, ma solo se c'è qualcosa da fare. */
     fun retouch(e: PhotoEditing) = once {
@@ -50,7 +31,10 @@ class Improving(private val model: AppViewModel) {
         if (now.look.light != 0f || now.look.contrast != 0f) return@once say(R.string.improve_already)
         val light = model.waiting(UiText(R.string.improve_looking)) { AutoLight.of(pixels(cut(e, now))) }
         if (model.retouching.photo !== e || e.now != now) return@once
-        if (light == null) say(R.string.improve_good) else model.photoEditor.open(e) { add(it, light, null) }
+        if (light == null) say(R.string.improve_good) else model.photoEditor.open(e) { s ->
+            s.work.improved(light, null)
+            s.tool = PhotoTool.ADJUST
+        }
     }
 
     /** Il pezzo [id] del montaggio; [show] apre i suoi cursori, sul tratto che occupa. */
@@ -61,14 +45,7 @@ class Improving(private val model: AppViewModel) {
             show(piece.run)
             return@once say(R.string.improve_already)
         }
-        val light = model.waiting(UiText(R.string.improve_looking)) { AutoLight.of(AutoFrames.tones(piece.file, piece.still, piece.start, piece.end, piece.effects)) }
-        if (model.videoEditor.session !== s || piece(s.project, id) != piece) return@once
-        if (light == null) return@once say(R.string.improve_good)
-        val effects = AutoGrade.improved(piece.effects, piece.start, piece.end, light)
-        s.step(s.project.copy(
-            clips = s.project.clips.map { if (it.id == id) it.copy(effects = effects) else it },
-            overlays = s.project.overlays.map { if (it.id == id) it.copy(effects = effects) else it },
-        ))
+        if (!s.finish(VideoCommands.improve(VideoCommands.PIECE of id)) || model.videoEditor.session !== s) return@once
         piece(s.project, id)?.let { show(it.run) }
     }
 
@@ -79,14 +56,6 @@ class Improving(private val model: AppViewModel) {
         if (i >= 0) return p.clips[i].let { c -> Piece(c.file, c.still, c.start, c.end, c.effects, VideoEdits.EffectRun(EffectKind.GRADE, p.starts[i], p.starts[i] + c.length)) }
         val o = OverlayEdits.find(p, id) ?: return null
         return Piece(o.file, o.still, o.start, o.end, o.effects, VideoEdits.EffectRun(EffectKind.GRADE, o.at, minOf(o.until, p.length), over = id))
-    }
-
-    private fun add(s: PhotoSession, light: Light, only: Layer?) {
-        val p = s.project
-        val l = Layer(Edits.newId(), tr(R.string.improve), Adjust(light), clipped = only != null, mask = p.selection)
-        s.step(Edits.add(p, l, (only ?: p.layers.last()).id))
-        s.selected = l.id
-        s.tool = PhotoTool.ADJUST
     }
 
     /** La foto com'è nel ritocco, col suo ritaglio, in piccolo. */

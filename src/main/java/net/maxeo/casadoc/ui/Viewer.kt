@@ -10,6 +10,12 @@ import android.os.PersistableBundle
 
 /** Chi guarda l'app dal browser di un altro dispositivo. Le schermate e i modelli mandati a lui ce l'hanno; quelli della finestra del telefono no. */
 interface Viewer {
+    /** Come si chiama il suo dispositivo. */
+    val name: String
+
+    /** Si sta facendo sentire: gli si può chiedere qualcosa. */
+    val here: Boolean
+
     /** Quello che copia va negli appunti del suo dispositivo, e non in quelli del telefono. */
     fun copied(text: String)
 

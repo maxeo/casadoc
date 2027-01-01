@@ -1,7 +1,30 @@
 package net.maxeo.casadoc.ui.photoedit
 
+import net.maxeo.casadoc.photoedit.PhotoCommands.selectWand
+import net.maxeo.casadoc.photoedit.PhotoCommands.selectShape
+import net.maxeo.casadoc.photoedit.PhotoCommands.selectRectangle
+import net.maxeo.casadoc.photoedit.PhotoCommands.selectNone
+import net.maxeo.casadoc.photoedit.PhotoCommands.selectEllipse
+import net.maxeo.casadoc.photoedit.PhotoCommands.selectBrush
+import net.maxeo.casadoc.photoedit.PhotoCommands.patch
+import net.maxeo.casadoc.photoedit.PhotoCommands.maskBrush
+import net.maxeo.casadoc.photoedit.PhotoCommands.brush
+import net.maxeo.casadoc.photoedit.PhotoCommands.TOLERANCE
+import net.maxeo.casadoc.photoedit.PhotoCommands.STRENGTH
+import net.maxeo.casadoc.photoedit.PhotoCommands.REVEAL
+import net.maxeo.casadoc.photoedit.PhotoCommands.RADIUS
+import net.maxeo.casadoc.photoedit.PhotoCommands.LINE
+import net.maxeo.casadoc.photoedit.PhotoCommands.LAYER
+import net.maxeo.casadoc.photoedit.PhotoCommands.JOINING
+import net.maxeo.casadoc.photoedit.PhotoCommands.HARDNESS
+import net.maxeo.casadoc.photoedit.PhotoCommands.FROM
+import net.maxeo.casadoc.photoedit.PhotoCommands.EVERYWHERE
+import net.maxeo.casadoc.photoedit.PhotoCommands.EDGE
+import net.maxeo.casadoc.photoedit.PhotoCommands.BRUSH
+import net.maxeo.casadoc.photoedit.PhotoCommands.BOX
+import net.maxeo.casadoc.photoedit.PhotoCommands.AT
+import net.maxeo.casadoc.photoedit.Trace
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -10,7 +33,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
-import net.maxeo.casadoc.PhotoEditor
 import net.maxeo.casadoc.PhotoHand
 import net.maxeo.casadoc.PhotoSession
 import net.maxeo.casadoc.Picking
@@ -36,16 +58,8 @@ private fun Looking.seen(p: PhotoProject): Box {
     return Box((-s.x / s.zoom).toDouble(), (-s.y / s.zoom).toDouble(), ((area.width - s.x) / s.zoom).toDouble(), ((area.height - s.y) / s.zoom).toDouble())
 }
 
-/** Che cosa si disegna sotto il dito, finché è appoggiato. */
-internal sealed interface Trace {
-    /** Una linea: del lazo, che si chiude, o di un pennello largo [radius] punti dell'immagine. */
-    class Line(val points: List<Spot>, val radius: Double = 0.0) : Trace
-    class Rectangle(val box: Box) : Trace
-    class Ellipse(val box: Box) : Trace
-}
-
 /** Sceglie una zona: due angoli, una linea chiusa, un colore o a pennellate. */
-internal class PickTouch(private val editor: PhotoEditor, private val session: PhotoSession, private val looking: Looking, private val dp: Float) : Touching {
+internal class PickTouch(private val session: PhotoSession, private val looking: Looking, private val dp: Float) : Touching {
     override val taps get() = true
     override val strokes get() = true
     private val hand get() = session.hand
@@ -88,12 +102,15 @@ internal class PickTouch(private val editor: PhotoEditor, private val session: P
         val all = points.toList()
         val joining = hand.joining
         when (picking) {
-            Picking.WAND -> if (!moved) editor.wand(all[0])
-            Picking.BRUSH -> editor.pick { p -> brush(p, net.maxeo.casadoc.photoedit.Stroke(all, radius, hand.hardness.toDouble()), joining) }
+            Picking.WAND -> if (!moved) session.run(selectWand(AT of all[0], TOLERANCE of hand.tolerance, EVERYWHERE of hand.everywhere, JOINING of joining))
+            Picking.BRUSH -> session.run(selectBrush(LINE of all, RADIUS of radius.toFloat(), HARDNESS of hand.hardness, JOINING of joining))
             // un tocco fuori da tutto toglie la selezione
-            else -> if (!moved) { if (joining == Joining.NEW) editor.unpick() else session.trace = null } else {
-                val b = if (picking == Picking.LASSO) null else box()
-                editor.pick { p -> if (picking == Picking.RECTANGLE) rectangle(p, b!!, joining) else if (picking == Picking.ELLIPSE) ellipse(p, b!!, joining) else shape(p, all, joining) }
+            else -> if (!moved) { if (joining == Joining.NEW) session.run(selectNone()) else session.trace = null } else {
+                session.run(when (picking) {
+                    Picking.RECTANGLE -> selectRectangle(BOX of box(), JOINING of joining)
+                    Picking.ELLIPSE -> selectEllipse(BOX of box(), JOINING of joining)
+                    else -> selectShape(EDGE of all, JOINING of joining)
+                })
             }
         }
     }
@@ -112,7 +129,7 @@ private fun net.maxeo.casadoc.photoedit.Layer.holds(at: Spot): Boolean {
 }
 
 /** Dipinge sul livello scelto, o sulla sua maschera ([mask]). */
-internal class BrushTouch(private val editor: PhotoEditor, private val session: PhotoSession, private val looking: Looking, private val dp: Float, private val mask: Boolean, private val say: (UiText) -> Unit) : Touching {
+internal class BrushTouch(private val session: PhotoSession, private val looking: Looking, private val dp: Float, private val mask: Boolean, private val say: (UiText) -> Unit) : Touching {
     override val taps get() = true
     override val strokes get() = true
     private val hand: PhotoHand get() = session.hand
@@ -209,12 +226,16 @@ internal class BrushTouch(private val editor: PhotoEditor, private val session: 
                 val apart = hand.apart
                 val region = hand.patch
                 hand.put()
-                if (moved && apart != null && region != null) editor.paint(a.job.copy(from = apart), region) { p -> a.show(p, apart) } else {
+                if (moved && apart != null && region != null) session.run(patch(LAYER of a.job.layer, EDGE of region.line, FROM of apart), show = { p -> a.show(p, apart) }) else {
                     session.preview = null
                     hand.patch = region
                 }
             }
-            else -> editor.paint(a.job, a.stroke, a::show)
+            else -> a.stroke.let { s ->
+                val kind = a.job.brush
+                session.run(if (kind == null) maskBrush(LAYER of a.job.layer, LINE of s.points, RADIUS of s.radius.toFloat(), HARDNESS of s.hardness.toFloat(), STRENGTH of a.job.strength, REVEAL of a.job.reveal)
+                    else brush(LAYER of a.job.layer, BRUSH of kind, LINE of s.points, RADIUS of s.radius.toFloat(), HARDNESS of s.hardness.toFloat(), STRENGTH of a.job.strength, FROM of a.job.from), show = a::show)
+            }
         }
     }
 

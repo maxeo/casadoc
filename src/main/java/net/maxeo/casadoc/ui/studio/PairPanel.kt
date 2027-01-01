@@ -72,11 +72,18 @@ import net.maxeo.casadoc.ui.PairLookOptions
 import net.maxeo.casadoc.ui.PairShapes
 import net.maxeo.casadoc.ui.SheetRow
 import net.maxeo.casadoc.video.Edits
-import net.maxeo.casadoc.video.PairEdits
 import net.maxeo.casadoc.video.PairGeometry
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
-import net.maxeo.casadoc.video.VideoProjects
+import net.maxeo.casadoc.studio.VideoCommands.PIECE
+import net.maxeo.casadoc.studio.VideoCommands.FROM
+import net.maxeo.casadoc.studio.VideoCommands.TO
+import net.maxeo.casadoc.studio.VideoCommands.WAS
+import net.maxeo.casadoc.studio.VideoCommands.LAYOUT
+import net.maxeo.casadoc.studio.VideoCommands.FRAME
+import net.maxeo.casadoc.studio.VideoCommands.BORDER
+import net.maxeo.casadoc.studio.VideoOrder
+import net.maxeo.casadoc.studio.VideoCommands
 
 /** In cima allo spazio delle due camere, al posto della barra dell'editor. */
 @Composable
@@ -107,12 +114,12 @@ internal fun PairPanel(s: EditorSession, editing: PairEditing, sources: Sources,
     }
     if (editing.styling) return Style(s, editing, place, look, sources, say, toFirst)
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
-        Views(look, place) { layout -> editing.apply { second, p -> PairEdits.show(second, p.span, layout, p.look) } }
+        Views(look, place) { layout -> editing.apply { p -> VideoCommands.layout(PIECE of p.id, FROM of p.span.start, TO of p.span.end, WAS of p.look, LAYOUT of layout) } }
         if (playing) Text(stringResource(R.string.pair_pause), Modifier.heightIn(min = 48.dp).padding(vertical = 12.dp), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         else {
             // la forma si sceglie subito, senza aprire «Aspetto»
-            if (look.layout == PairLayout.INSET) PairShapes(look) { change -> editing.apply { second, p -> PairEdits.edit(second, p.span, change) } }
+            if (look.layout == PairLayout.INSET) PairShapes(look) { change -> editing.apply { it.chosen(change) } }
             Actions(editing, place, look)
         }
     }
@@ -122,7 +129,7 @@ internal fun PairPanel(s: EditorSession, editing: PairEditing, sources: Sources,
 @Composable
 private fun Actions(editing: PairEditing, place: PairPlace, look: PairLook) =
     FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
-        Action(FlipIcon, stringResource(R.string.studio_swap), look.layout.both) { editing.apply { second, p -> PairEdits.swap(second, p.span) } }
+        Action(FlipIcon, stringResource(R.string.studio_swap), look.layout.both) { editing.apply { p -> VideoCommands.swap(PIECE of p.id, FROM of p.span.start, TO of p.span.end) } }
         Action(StyleIcon, stringResource(R.string.pair_style)) { editing.styling = true }
         Extent(editing, place)
     }
@@ -200,6 +207,12 @@ private fun Views(look: PairLook, place: PairPlace, choose: (PairLayout) -> Unit
     }
 }
 
+/** Quello che si sceglie fra poche forme: il riquadro o la sua linea. */
+private fun PairPlace.chosen(change: (PairLook) -> PairLook): VideoOrder {
+    val to = change(look)
+    return if (to.shape != look.shape) VideoCommands.frame(PIECE of id, FROM of span.start, TO of span.end, FRAME of to.shape) else VideoCommands.border(PIECE of id, FROM of span.start, TO of span.end, BORDER of to.border)
+}
+
 /** La vista in piccolo, coi colori delle due riprese al posto che hanno adesso. */
 @Composable
 private fun ViewPicture(look: PairLook, place: PairPlace) {
@@ -239,9 +252,9 @@ private fun Style(s: EditorSession, editing: PairEditing, place: PairPlace, look
         Box(Modifier.padding(end = 8.dp)) { Extent(editing, place) }
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp), Arrangement.spacedBy(6.dp)) {
-        PairLookOptions(look, choose = { change -> editing.apply { second, p -> PairEdits.edit(second, p.span, change) } }, adjust = editing::attempt,
+        PairLookOptions(look, choose = { change -> editing.apply { it.chosen(change) } }, adjust = editing::attempt,
             finish = { editing.settle(commit = true) }, fine = true,
-            reset = { editing.apply { second, p -> PairEdits.reset(second, p.span, p.look.layout) } })
+            reset = { editing.apply { p -> VideoCommands.resetLook(PIECE of p.id, FROM of p.span.start, TO of p.span.end, LAYOUT of p.look.layout) } })
     }
     if (place.free) SheetRow(ToFirstIcon, stringResource(R.string.over_to_first), stringResource(R.string.over_to_first_detail)) {
         editing.settle(commit = true)
@@ -249,14 +262,10 @@ private fun Style(s: EditorSession, editing: PairEditing, place: PairPlace, look
     } else SheetRow(SplitIcon, stringResource(R.string.studio_separate), stringResource(R.string.studio_separate_detail)) {
         editing.settle(commit = true)
         scope.launch {
-            val length = withContext(Dispatchers.IO) { sources.length(place.other) }
+            withContext(Dispatchers.IO) { sources.length(place.other) }
             // intanto il progetto può essere cambiato
-            val index = s.project.clips.indexOfFirst { it.id == place.id && it.second != null }
-            if (index < 0) return@launch
-            val next = Edits.separate(s.project, index, length) { VideoProjects.newId() }
-            if (next == s.project) return@launch say(UiText(R.string.studio_cannot_separate))
+            if (s.project.clips.none { it.id == place.id && it.second != null } || !s.run(VideoCommands.separate(PIECE of place.id))) return@launch
             editing.leave()
-            s.step(next)
             say(UiText(R.string.studio_separated))
         }
     }

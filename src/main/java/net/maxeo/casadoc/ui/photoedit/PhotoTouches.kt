@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui.photoedit
 
+import net.maxeo.casadoc.photoedit.PhotoCommands
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -129,7 +130,7 @@ internal class MoveTouch(private val session: PhotoSession, private val looking:
                 Affine.turn(to - before, center.x.toDouble(), center.y.toDouble())
             }
         }
-        session.live(Edits.update(p, l.id) { it.moved(change) })
+        session.run(PhotoCommands.move(PhotoCommands.LAYER of l.id, PhotoCommands.WAY of change), live = true)
     }
 
     override fun end(moved: Boolean) {
@@ -142,8 +143,7 @@ internal class MoveTouch(private val session: PhotoSession, private val looking:
 
     override fun cancel() {
         guides(null)
-        session.live(session.base)
-        session.settle()
+        session.cancel()
     }
 
     companion object {

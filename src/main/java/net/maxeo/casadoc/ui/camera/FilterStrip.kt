@@ -62,7 +62,7 @@ import net.maxeo.casadoc.camera.CameraFilter
 import net.maxeo.casadoc.camera.ColorTable
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.retouch.Mood
-import net.maxeo.casadoc.ui.photoedit.label
+import net.maxeo.casadoc.photoedit.label
 import net.maxeo.casadoc.video.EffectColors
 import net.maxeo.casadoc.video.EffectKind
 import kotlin.math.roundToInt

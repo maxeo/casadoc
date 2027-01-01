@@ -86,7 +86,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import net.maxeo.casadoc.ui.photoedit.Sample
 import net.maxeo.casadoc.ui.photoedit.SampleRow
-import net.maxeo.casadoc.ui.photoedit.label
+import net.maxeo.casadoc.photoedit.label
 
 /** Le parti del ritocco. */
 private enum class Part { CROP, FILTERS, COLORS, HEAL }

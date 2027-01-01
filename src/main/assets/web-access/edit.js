@@ -66,7 +66,7 @@ export async function editor(x, { stage, own, renamed, leave }) {
   }
 
   async function turn(asText) {
-    if (dirty && !await question(t('leave_title'), [el('p', {}, t('leave_text', x.name))], t('leave_anyway'), undefined, { bad: true, no: t('stay') })) return
+    if (dirty && !await question(t('leave_title'), [el('p', {}, t('leave_text', x.name))], t('leave_anyway'), undefined, { bad: true, no: t('stay') })) return enter()
     try {
       gone()
       d = { ...await post('/api/edit', { at: x.at, text: asText }), asText }
@@ -100,6 +100,8 @@ export async function editor(x, { stage, own, renamed, leave }) {
 
   const made = {
     changed: () => dirty,
+    /** Chiusa una domanda si continua a scrivere: nella cornice non tutti i browser ci tornano da soli. */
+    again: enter,
     shown: () => sheet ? sheet.focus() : enter(),
     async save() {
       if (saving || !dirty) return
@@ -112,6 +114,7 @@ export async function editor(x, { stage, own, renamed, leave }) {
           touched(true)
           let kept = null
           if (await question(t('clash_title'), [el('p', {}, t('clash', x.name))], t('keep_two'), async () => { kept = await keep(true) }, { no: t('stay') })) say(t('kept', kept.name))
+          enter()
         } else if (!dirty) state.textContent = t('saved')
       } catch (e) {
         touched(true)

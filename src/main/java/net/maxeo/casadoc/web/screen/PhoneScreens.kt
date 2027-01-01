@@ -52,6 +52,10 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
 
     /** Lo schermo aperto e quello che ci sta sopra. Dal thread principale, tranne quello che serve a mandare le immagini. */
     internal inner class Shown(val guest: Guest, width: Int, height: Int, dpi: Int, saved: Bundle?) : Viewer {
+        override val name get() = guest.name
+        // ogni immagine ha la sua risposta, e da fermo gliene si chiede una ogni pochi secondi
+        override val here get() = guest.inside && SystemClock.elapsedRealtime() - heard < QUIET
+
         private val main = Handler(Looper.getMainLooper())
         private val store = ViewModelStore()
         @Volatile var frames = ScreenFrames(width, height)
@@ -306,6 +310,9 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
         /** Immagini in viaggio non ancora viste dal browser: con due la rete lavora mentre lui disegna. */
         const val AHEAD = 2
         const val STILL = 200L
+
+        /** Chi non risponde da tanto forse se n'è già andato: non lo si aspetta per una domanda. */
+        const val QUIET = 12_000L
         const val BEAT = 5_000_000_000L
     }
 }

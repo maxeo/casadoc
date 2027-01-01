@@ -183,7 +183,7 @@ class EditsTest {
         File(drafts.folder("one"), pixels.name).delete()
         assertNull(drafts.load("one"))
         File(drafts.folder("two"), "x").also { it.parentFile!!.mkdirs() }.writeText("x")
-        drafts.tidy(null)
+        drafts.tidy(emptySet())
         assertFalse(drafts.folder("two").exists())
         assertTrue(drafts.folder("one").exists())
         drafts.delete("one")

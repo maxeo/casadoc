@@ -260,6 +260,14 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
 
         internal fun decodeLook(text: String?): PairLook? = runCatching { readLook(Json.parse(text!!) as JsonObject) }.getOrNull()
 
+        /** Un effetto da solo, senza i suoi tempi; per leggerlo non servono. */
+        internal fun effect(e: Effect) = writeEffect(e, ProjectNames).without("start").without("end")
+        internal fun effect(o: JsonObject) = readEffect(o.with("start", JsonNumber(0L)).with("end", JsonNumber(0L)))
+        internal fun look(l: PairLook) = writeLook(l, ProjectNames)
+        internal fun look(o: JsonObject) = readLook(o)
+        internal fun style(s: TitleStyle) = writeStyle(s, ProjectNames)
+        internal fun style(o: JsonObject) = readStyle(o) ?: TitleStyle()
+
         private fun writeLook(look: PairLook, names: ProjectNames) = JsonObject(
             "layout" to JsonText(names.word(look.layout)), "x" to number(look.x), "y" to number(look.y), "swapped" to flag(look.swapped),
             "shape" to JsonText(names.word(look.shape)), "size" to number(look.size), "corner" to number(look.corner),

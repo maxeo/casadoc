@@ -71,25 +71,29 @@ import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.SoundEdits
 import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProject
+import net.maxeo.casadoc.studio.VideoCommands.PIECE
+import net.maxeo.casadoc.studio.VideoCommands.TRACK
+import net.maxeo.casadoc.studio.VideoCommands.PLACE
+import net.maxeo.casadoc.studio.VideoCommands.SOUND
+import net.maxeo.casadoc.studio.VideoCommands.ON
+import net.maxeo.casadoc.studio.VideoOrder
+import net.maxeo.casadoc.studio.VideoCommands
 
 /** I passaggi fra le tracce, col dito o coi pulsanti: ognuno è un passo solo da annullare. */
 internal class OverlayTools(private val s: EditorSession, private val pair: PairEditing, private val say: (UiText) -> Unit, private val seek: (Long) -> Unit, private val open: (Sheet) -> Unit) {
     /** Il pezzo [index] di A passa sulla traccia [track], e si apre lo spazio delle due camere per dire come sta sopra. */
     private fun raise(index: Int, track: Int, at: Long? = null) {
         val clip = s.project.clips.getOrNull(index) ?: return
-        if (!movable(index)) return
-        val next = OverlayEdits.toSecond(s.project, index, at, track) ?: return say(UiText(R.string.over_no_room, shotLetter(track)))
-        s.step(next)
-        style(clip.id, start = true)
+        if (s.run(VideoCommands.move(PIECE of clip.id, TRACK of track, PLACE of at))) style(clip.id, start = true)
     }
 
     /** Il pezzo [id] di A, di cui si tiene solo una parte, passa intero sopra gli altri: così sotto c'è qualcosa. [leave] chiude lo spazio da cui si viene, se si può. */
     fun above(id: String, leave: () -> Unit) {
-        val index = s.project.clips.indexOfFirst { it.id == id }
-        if (!movable(index)) return
-        val next = KeepEdits.lift(s.project, index) ?: return say(UiText(R.string.over_no_room, shotLetter(Tracks.SECOND)))
+        // chi lascia lo spazio finisce il gesto: prima si guarda se si può
+        if (!movable(s.project.clips.indexOfFirst { it.id == id })) return
+        if (KeepEdits.lift(s.project, s.project.clips.indexOfFirst { it.id == id }) == null) return say(UiText(R.string.over_no_room, shotLetter(Tracks.SECOND)))
         leave()
-        s.step(next)
+        if (!s.run(VideoCommands.lift(PIECE of id))) return
         s.clear()
         s.selectedOver = id
         val over = OverlayEdits.find(s.project, id) ?: return
@@ -122,7 +126,7 @@ internal class OverlayTools(private val s: EditorSession, private val pair: Pair
 
     fun toFirst(id: String, at: Long? = null) {
         if (pair.open) pair.leave()
-        s.step(OverlayEdits.toFirst(s.project, id, at))
+        s.run(VideoCommands.move(PIECE of id, TRACK of 0, PLACE of at))
         s.clear()
         s.selected = s.project.clips.indexOfFirst { it.id == id }
         s.project.starts.getOrNull(s.selected)?.let(seek)
@@ -137,22 +141,19 @@ internal class OverlayTools(private val s: EditorSession, private val pair: Pair
         val id = held.id
         if (held.sound) {
             val sound = SoundEdits.find(p, id) ?: return
-            if (SoundEdits.room(p, sound.id, track, at ?: sound.at) == null) return say(UiText(R.string.over_no_room_sound, track))
-            s.step(SoundEdits.move(p, sound.id, track, at ?: sound.at))
+            if (!s.run(VideoCommands.moveSound(SOUND of sound.id, TRACK of track, PLACE of at))) return
             val now = SoundEdits.find(s.project, id)?.track ?: return
             if (now != sound.track) say(UiText(R.string.over_moved_sound, now))
         } else if (id == null) {
             if (track > 0) return raise(held.index, track, at)
-            val next = OverlayEdits.reorder(p, held.index, at ?: return)
-            if (next == p) return
-            val clip = p.clips.getOrNull(held.index)?.id
-            s.step(next)
+            val clip = p.clips.getOrNull(held.index)?.id ?: return
+            s.run(VideoCommands.move(PIECE of clip, TRACK of 0, PLACE of (at ?: return)))
+            if (s.project == p) return
             s.clear()
-            s.selected = next.clips.indexOfFirst { it.id == clip }
+            s.selected = s.project.clips.indexOfFirst { it.id == clip }
         } else if (track == 0) toFirst(id, at) else {
             val over = OverlayEdits.find(p, id) ?: return
-            if (OverlayEdits.room(p, over.length, at ?: over.at, id, track) == null) return say(UiText(R.string.over_no_room, shotLetter(track)))
-            s.step(OverlayEdits.move(p, id, at ?: over.at, track))
+            if (!s.run(VideoCommands.move(PIECE of id, TRACK of track, PLACE of at))) return
             val now = OverlayEdits.find(s.project, id)?.track ?: return
             if (now != over.track) say(UiText(R.string.over_moved, shotLetter(now)))
         }
@@ -177,18 +178,18 @@ internal class OverlayTools(private val s: EditorSession, private val pair: Pair
  * tracce.
  */
 @Composable
-internal fun StripHeaders(state: StripState, hold: StripHold, change: (VideoProject) -> Unit) {
+internal fun StripHeaders(state: StripState, hold: StripHold, change: (VideoOrder) -> Unit) {
     val p = state.project
     Box(Modifier.offset(y = TOP.dp).width(HEADER.dp).height((state.height - TOP).dp).verticalScroll(hold.scroll)) {
         Box(Modifier.width(HEADER.dp).height((state.rows.bottom - TOP).dp)) {
             for (row in state.rows.all) if (!row.fresh) key(row.kind, row.track) {
                 val place = Modifier.offset(y = (row.top - TOP).dp).size(HEADER.dp, row.height.dp)
                 when (row.kind) {
-                    StripRows.Kind.VIDEO -> if (row.track == 0) Header(place, p.hiddenFirst, EyeOffIcon, Icons.Eye, stringResource(R.string.over_show, shotLetter(0)), 0) { change(p.copy(hiddenFirst = it)) }
+                    StripRows.Kind.VIDEO -> if (row.track == 0) Header(place, p.hiddenFirst, EyeOffIcon, Icons.Eye, stringResource(R.string.over_show, shotLetter(0)), 0) { change(VideoCommands.showTrack(TRACK of 0, ON of !it)) }
                         else TrackHeader(place, p, row.track, change)
-                    StripRows.Kind.FIRST_SOUND -> Header(place, p.mutedFirst, SpeakerOffIcon, SpeakerIcon, stringResource(R.string.over_hear, shotLetter(0)), null) { change(p.copy(mutedFirst = it)) }
+                    StripRows.Kind.FIRST_SOUND -> Header(place, p.mutedFirst, SpeakerOffIcon, SpeakerIcon, stringResource(R.string.over_hear, shotLetter(0)), null) { change(VideoCommands.hearTrack(TRACK of 0, ON of !it)) }
                     StripRows.Kind.SOUND -> (row.track in p.mutedSounds).let { muted ->
-                        Header(place, muted, SpeakerOffIcon, if (p.sounds.filter { it.track == row.track }.all { it.recorded }) Icons.Mic else Icons.Music, stringResource(R.string.over_hear_sound, row.track), null, "${row.track}") { change(Tracks.muteSound(p, row.track, it)) }
+                        Header(place, muted, SpeakerOffIcon, if (p.sounds.filter { it.track == row.track }.all { it.recorded }) Icons.Mic else Icons.Music, stringResource(R.string.over_hear_sound, row.track), null, "${row.track}") { change(VideoCommands.hearSounds(TRACK of row.track, ON of !it)) }
                     }
                     StripRows.Kind.LANES -> Unit
                 }
@@ -208,7 +209,7 @@ private fun Header(modifier: Modifier, off: Boolean, offIcon: ImageVector, onIco
 
 /** Una traccia sopra la A: toccandola si dice se si vede e se si sente. */
 @Composable
-private fun TrackHeader(modifier: Modifier, p: VideoProject, track: Int, change: (VideoProject) -> Unit) {
+private fun TrackHeader(modifier: Modifier, p: VideoProject, track: Int, change: (VideoOrder) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val letter = shotLetter(track)
     val hidden = p.hidden(track)
@@ -224,13 +225,13 @@ private fun TrackHeader(modifier: Modifier, p: VideoProject, track: Int, change:
             Icon(if (hidden) EyeOffIcon else if (muted) SpeakerOffIcon else Icons.Eye, null, Modifier.size(20.dp), headerInk(!hidden && !muted))
         }
         DropdownMenu(open, { open = false }) {
-            @Composable fun choice(name: Int, on: Boolean, next: (Boolean) -> VideoProject) = DropdownMenuItem({ Text(stringResource(name, letter)) }, { change(next(on)) },
+            @Composable fun choice(name: Int, on: Boolean, next: (Boolean) -> VideoOrder) = DropdownMenuItem({ Text(stringResource(name, letter)) }, { change(next(on)) },
                 Modifier.semantics {
                     role = Role.Checkbox
                     toggleableState = ToggleableState(on)
                 }, { Checkbox(on, null) })
-            choice(R.string.over_show, !hidden) { Tracks.hide(p, track, it) }
-            choice(R.string.over_hear, !muted) { Tracks.mute(p, track, it) }
+            choice(R.string.over_show, !hidden) { VideoCommands.showTrack(TRACK of track, ON of it) }
+            choice(R.string.over_hear, !muted) { VideoCommands.hearTrack(TRACK of track, ON of it) }
         }
     }
 }

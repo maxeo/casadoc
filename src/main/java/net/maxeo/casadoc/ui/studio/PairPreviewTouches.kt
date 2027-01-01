@@ -38,7 +38,6 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.PairDivider
 import net.maxeo.casadoc.ui.pairTouches
-import net.maxeo.casadoc.video.PairEdits
 import net.maxeo.casadoc.video.PairGeometry
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairTarget
@@ -46,6 +45,12 @@ import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.drag
 import net.maxeo.casadoc.video.target
 import kotlin.math.roundToInt
+import net.maxeo.casadoc.studio.VideoCommands.PIECE
+import net.maxeo.casadoc.studio.VideoCommands.FROM
+import net.maxeo.casadoc.studio.VideoCommands.TO
+import net.maxeo.casadoc.studio.VideoCommands.WAS
+import net.maxeo.casadoc.studio.VideoCommands.LOOK
+import net.maxeo.casadoc.studio.VideoCommands
 
 /** I colori delle tracce video nell'editor: uguali nelle strisce, nei pulsanti e nel bordo mentre si tocca. Nel video non ci sono. */
 @Composable
@@ -85,7 +90,7 @@ internal fun PairPreviewTouches(editing: PairEditing, place: PairPlace, sources:
         R.string.pair_left to (-STEP to 0f), R.string.pair_right to (STEP to 0f), R.string.pair_up to (0f to -STEP), R.string.pair_down to (0f to STEP),
     ).map { (label, step) ->
         CustomAccessibilityAction(stringResource(label)) {
-            editing.apply { second, p -> PairEdits.shift(second, p.span, p.look, geometry.moveInset(p.look, step.first, step.second)) }
+            editing.apply { p -> VideoCommands.look(PIECE of p.id, FROM of p.span.start, TO of p.span.end, WAS of p.look, LOOK of geometry.moveInset(p.look, step.first, step.second)) }
             true
         }
     }

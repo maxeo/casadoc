@@ -105,4 +105,20 @@
     <string name="web_page_letters">Auch die Tasten mit nur einem Buchstaben verwenden</string>
     <string name="web_page_items">Elemente: %1$d</string>
     <string name="web_page_free">%1$s von %2$s frei</string>
+    <string name="edit_take_title">Wird gerade im Browser bearbeitet</string>
+    <string name="edit_take_text">Es ist in %1$s geöffnet. Wenn du hier weitermachst, kann es dort nicht mehr bearbeitet werden. Die bisherigen Änderungen bleiben erhalten.</string>
+    <string name="edit_take_here">Hier weitermachen</string>
+    <string name="edit_asks_title">%1$s möchte weiter bearbeiten</string>
+    <string name="edit_asks_text">Wenn du übergibst, wird „%1$s“ hier geschlossen und im Browser weiter bearbeitet. Die bisherigen Änderungen bleiben erhalten.</string>
+    <string name="edit_give">Übergeben</string>
+    <string name="edit_keep">Nein</string>
+    <string name="edit_held">Es ist in %1$s geöffnet: Schließe es zuerst dort.</string>
+    <string name="edit_busy">Gerade lässt es sich nicht übergeben: Warte, bis der laufende Vorgang fertig ist.</string>
+    <string name="edit_now_phone">Es wird jetzt auf dem Smartphone bearbeitet.</string>
+    <string name="edit_now_browser">Es wird jetzt in %1$s bearbeitet.</string>
+    <string name="edit_closed">Diese Sitzung ist geschlossen: Öffne die Datei erneut.</string>
+    <string name="edit_not_here">Diese Datei kann von hier aus nicht bearbeitet werden.</string>
+    <string name="edit_save_as">Wähle zuerst das Format zum Speichern.</string>
+    <string name="edit_saves_itself">Eine Montage speichert sich selbst.</string>
+    <string name="edit_too_many">Im Browser sind zu viele Dateien zum Bearbeiten geöffnet: Schließe eine.</string>
 </resources>

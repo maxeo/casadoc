@@ -88,3 +88,10 @@ object PairEdits {
         }
     }
 }
+
+/** La ripresa che sta sopra nel pezzo [id], di A o di un'altra traccia; null se non c'è più. */
+internal fun VideoProject.pair(id: String): PairTrack? = OverlayEdits.find(this, id) ?: clips.find { it.id == id }?.second
+
+internal fun VideoProject.with(id: String, pair: PairTrack): VideoProject =
+    if (pair is Overlay) OverlayEdits.change(this, id) { it.with(pair.look, pair.moves) }
+    else Edits.second(this, clips.indexOfFirst { it.id == id }) { it.with(pair.look, pair.moves) }

@@ -21,6 +21,14 @@ npm ci
 npm run check && npm run build && npm test   # the tests use the installed Chrome
 ```
 
+The pages that edit photos and videos in a browser are plain modules in `src/main/assets/web-access/edit`, with nothing to build. Their tests use the
+installed Chrome and a made-up phone (`web/pages/phone.mjs`) that reads commands, limits and texts from the Kotlin sources, and fail if a command
+has no place in the page:
+
+```bash
+cd web && npm run pages
+```
+
 To look at a viewer without a phone, open files in the real page with
 `./gradlew testDebugUnitTest --tests '*PreviewTest' "-Ppreview=/path/a.docx;/path/b.docx"`: screenshots go to `build/preview/`. It needs Python
 with Playwright (`PREVIEW_PYTHON`) and Edge.
@@ -159,6 +167,7 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 | `code/` | QR codes and barcodes without Android: from an image to the codes in it (`CodeReader`; how the image is prepared is in `CodePrep`, where a code may be in `CodeSpots`), what they say and how to write them |
 | `cloud/` | remote folders: the `RemoteStore` contract and one folder per service (WebDAV, S3, SFTP, SMB) |
 | `web/`, `ui/web/` | “From your computer”: a small HTTP server without Android (`HttpServer`), who gets in (`Access`), the addresses (`WebSite`), what is reached (`Shelf`: documents and phone; `InnerShelf`: what was taken out of an archive), files that arrive in pieces (`Uploads`), files opened in the page (`Openings`), saving texts and tables (`Edits`), the switch and its service (`WebAccess`, `WebService`). The page is in `assets/web-access/`: plain modules, `page.js` starts them. `web/screen/` is the whole app on another phone's screen: a private virtual display with a `Presentation`, sent as JPEG strips (`ScreenFrames`), with touches and keys coming back (`ScreenInput`) |
+| `commands/`, `webedit/` | what can be done in the photo and video editors, as named commands with limits (`PhotoCommands`, `VideoCommands`), and the same editors from the browser: sessions (`PhotoSeat`, `VideoSeat`), who holds a file (`Editors`), addresses (`EditSite`), pictures (`PhotoLens`, `Channel`). A new command must also be declared in `BrowserCommands` and given a place in the page (`assets/web-access/edit`: `shell.js` is shared, `photo.js` is the photo editor; files and texts are listed in `EditAssets` and `EditTexts`) |
 | `media/`, `audio/`, `photo/`, `pdf/`, `ocr/` | video, sound and read aloud, image decoders, PDF, text recognition |
 | `vision/` | what a picture shows, without UI, found on the phone: `FaceFinder` gives the faces. LiteRT runs the models of `assets/vision/`, on the processor only; `tools/vision/yunet.py` makes the one for faces. `CutoutEngine` finds the thing tapped in a photo, with a model that is not in the app: `CutoutModel` holds its address, size and SHA-256, `tools/vision/cutout.py` packs it |
 | `camera/` | Camera2 sessions, recording with MediaRecorder, microphone levels and publishing videos to MediaStore |

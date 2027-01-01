@@ -92,6 +92,9 @@ class Sources(private val context: Context) {
     /** Quanto dura il file, in microsecondi; 0 se non si sa. Bloccante, la prima volta. */
     fun length(file: File): Long = lengths.getOrPut(key(file)) { readLength(file) }
 
+    /** Quanto dura il file, se si è già letto. */
+    fun known(file: File): Long? = lengths[key(file)]
+
     private val firsts = ConcurrentHashMap<Pair<String, Long>, Long>()
 
     /** L'istante del fotogramma di [file] che si vede ad [at]: il suo, o l'ultimo prima; [at] se non si sa. Bloccante. */

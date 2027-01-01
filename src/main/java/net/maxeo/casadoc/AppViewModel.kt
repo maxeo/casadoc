@@ -18,10 +18,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
@@ -83,10 +85,15 @@ import net.maxeo.casadoc.ui.CopiedSignature
 import net.maxeo.casadoc.ui.guides.GuidesState
 import net.maxeo.casadoc.ui.PdfEdit
 import net.maxeo.casadoc.ui.PdfFill
+import net.maxeo.casadoc.photoedit.PhotoWork
 import net.maxeo.casadoc.samplefiles.SampleFiles
+import net.maxeo.casadoc.studio.MontageWork
 import net.maxeo.casadoc.ui.intro.IntroMode
 import net.maxeo.casadoc.video.ZoneEdits
 import net.maxeo.casadoc.widget.WidgetRequests
+import net.maxeo.casadoc.webedit.BrowserEditing
+import net.maxeo.casadoc.webedit.Editors
+import net.maxeo.casadoc.webedit.Holder
 import java.io.File
 import java.io.FilterInputStream
 import java.io.InputStream
@@ -196,8 +203,88 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         listOfNotNull(app.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id, photoEditor.session?.info?.origin?.let { it.document ?: it.item }) +
         collage.session?.photos.orEmpty().mapNotNull { library.idOf(it.file) } + ready.session?.files.orEmpty().mapNotNull(library::idOf)
 
+    /** Quello che si sta modificando da un altro posto ([browser] null è il telefono), e come continuarlo qui. Col [job] il comando è stato chiesto, e si aspetta la risposta. */
+    class Taking(val browser: String?, val go: () -> Unit) {
+        var job by mutableStateOf<Job?>(null)
+    }
+
+    var taking by mutableStateOf<Taking?>(null)
+
+    /** Chi sta modificando una di [keys] da un altro posto. */
+    internal fun elsewhere(vararg keys: String): Holder? = if (viewer == null) app.editors.browser(*keys) else app.editors.holder(keys.toSet()) { it !== photoEditor && it !== videoEditor }
+
+    /**
+     * Se una di [keys] è aperta altrove prima si chiede se continuare qui; [open] riceve la sessione che passa di mano, o null se non c'è. Il telefono se la prende;
+     * chi lo guarda da lontano la chiede a chi ce l'ha, come i browser.
+     */
+    internal fun fromBrowser(vararg keys: String?, open: (Any?) -> Unit) {
+        val all = keys.filterNotNull().toTypedArray()
+        val h = elsewhere(*all) ?: return open(null)
+        if (viewer != null) return claim(h, all.toSet(), viewer, open)
+        taking = Taking(h.browser) {
+            taking = null
+            task {
+                // intanto il browser può averlo chiuso
+                val now = elsewhere(*all) ?: return@task open(null)
+                open(app.editors.handed(now, all.toSet(), null) ?: return@task say(UiText(R.string.edit_busy)))
+            }
+        }
+    }
+
+    private fun claim(h: Holder, keys: Set<String>, viewer: Viewer, open: (Any?) -> Unit) {
+        lateinit var t: Taking
+        t = Taking(h.browser) {
+            if (t.job == null) t.job = task {
+                try {
+                    when (val c = app.editors.claim(keys, viewer.name)) {
+                        Editors.Claim.Free -> open(null)
+                        Editors.Claim.Refused -> say(UiText(R.string.webedit_refused))
+                        is Editors.Claim.Given -> if (currentCoroutineContext().isActive) {
+                            open(c.work)
+                            say(UiText(R.string.webedit_yours))
+                        } else drop(c.work)
+                    }
+                } finally {
+                    if (taking === t) taking = null
+                }
+            }
+        }
+        taking = t
+    }
+
+    // arrivato quando qui non lo voleva più nessuno: sul disco c'è già
+    private fun drop(work: Any) {
+        if (work is PhotoWork) app.photoDesk.leave(work, keep = true)
+        if (work is MontageWork) work.open = false
+    }
+
+    /** Si lascia perdere: se il comando era stato chiesto non lo si aspetta più. */
+    fun stopTaking() {
+        taking?.job?.cancel()
+        taking = null
+    }
+
+    /** Un browser chiede quello che si sta modificando qui: [answer] dice se passarglielo. */
+    class HandAsk(val browser: String, val title: String, val answer: (Boolean) -> Unit)
+
+    var handAsk by mutableStateOf<HandAsk?>(null)
+
+    /** Vero se quello che si sta modificando si può passare a [by]. Se nessuno guarda l'app non c'è a chi chiedere, e passa. */
+    internal suspend fun hands(by: String, title: String): Boolean {
+        if (!(viewer?.here ?: BrowserEditing.onScreen())) return true
+        if (handAsk != null) return false
+        val answer = CompletableDeferred<Boolean>()
+        val mine = HandAsk(by, title) { answer.complete(it) }
+        handAsk = mine
+        try {
+            return answer.await()
+        } finally {
+            if (handAsk === mine) handAsk = null
+        }
+    }
+
     /** Le voci che non si tolgono da sotto le mani: quelle sullo schermo e il progetto che si sta montando. */
-    val inHand: () -> List<String> = { shown() + listOfNotNull(studio.open) }
+    val inHand: () -> List<String> = { shown() + listOfNotNull(studio.open) + app.browserEditing.documents() }
 
     /** Sullo schermo c'è altro di Documenti: foto da mettere in una sua cartella, una copia di sicurezza, la domanda su un documento che c'è già. */
     val showsMore get() = conflict != null || backups.open || webOpen || toolViewer?.first == Tool.FILL && closed(null) || photoPdf.name != null && ((photoPdf.goal as? PagesGoal.New)?.place as? NewPlace.Documents)?.let { closed(it.folder) } == true
@@ -351,6 +438,19 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     override fun onCleared() {
         app.inHand -= inHand
         app.shows(this, emptySet())
+        if (viewer == null) {
+            app.editors.leave(photoEditor)
+            app.editors.leave(videoEditor)
+        } else {
+            // qui non c'è più nessuno a cui chiedere, e quello che si è fatto resta. Il montaggio si lascia quando è sul disco
+            handAsk?.answer?.invoke(true)
+            photoEditor.away()
+            app.editors.leave(photoEditor)
+            app.scope.launch(Dispatchers.Main) {
+                videoEditor.away()
+                app.editors.leave(videoEditor)
+            }
+        }
         session?.close()
         vaultItems.release()
         hiding.release()
@@ -508,7 +608,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     val ready = ReadyMaking(this)
     val photoEditor = PhotoEditor(this)
     val improving = Improving(this)
-    val cutouts = Cutouts(this)
+    val cutouts get() = app.cutouts
     val studio = VideoStudio(app)
     val videoEditor = VideoEditor(this)
     val projectImporting = ProjectImporting(this)
@@ -1259,6 +1359,8 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     // in fondo alla classe: queste partono subito, e possono arrivare a usare qualunque proprietà prima che sia pronta
     init {
         app.inHand += inHand
+        app.editors.enter(photoEditor)
+        app.editors.enter(videoEditor)
         val left = saved.get<String>(OPEN_FILE)
         restoring += viewModelScope.launch {
             // un file di Documenti lasciato aperto si ritrova, se Android intanto chiude l'app
