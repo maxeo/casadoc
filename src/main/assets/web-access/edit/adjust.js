@@ -53,7 +53,7 @@ export function controls(a, change, bars) {
   const s = (k, label, value, from, to, zero, make, { shown = signed, step = 1 } = {}) => slider(`a-${k}`, t(label), { from, to, value, zero, step, shown, live: v => change(make(v), true), done: v => change(make(v), false) })
   const field = (k, label, from, to, zero, more) => s(k, label, a[k] ?? 0, from, to, zero, v => ({ ...a, [k]: v }), more)
   const parts = { shown: percent, step: 0.01 }
-  const channels = names => chips('channel', t('channels'), names.map((x, i) => [i, t(x)]), view.channel, channel => look({ channel, knot: 0 }))
+  const channels = names => chips('channel', t('edit_channel'), names.map((x, i) => [i, t(x)]), view.channel, channel => look({ channel, knot: 0 }))
   switch (a.kind) {
     case 'light': return [['light', 'light_value'], ['contrast', 'contrast'], ['shadows', 'shadows'], ['highlights', 'highlights'], ['saturation', 'saturation'], ['warmth', 'warmth']].map(([k, label]) => field(k, label, -1, 1, 0, parts))
     case 'levels': {

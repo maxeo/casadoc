@@ -52,6 +52,8 @@ export function slider(k, label, { from = 0, to = 1, value, zero = from, step = 
     done(+field.value)
   }
   field.addEventListener('change', finish)
+  // se i comandi si spengono mentre lo si tiene, quello che si è fatto vale
+  field.addEventListener('blur', finish)
   const name = el('span', { title: t('reset') }, label)
   name.addEventListener('dblclick', () => {
     field.value = zero

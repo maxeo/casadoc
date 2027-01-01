@@ -29,7 +29,7 @@ export async function saveAs() {
     const choices = (k, label, all) => [part(t(label)), chips(k, t(label), all.map(x => [x, LABELS[x] ? t(LABELS[x]) : x]), f, format => change({ format }))]
     const many = p.layers.length > 1
     swap(box, ...choices('flat', 'finished', FLAT), ...choices('layered', 'keep_layers', LAYERED), hint(t(`format_${f.toLowerCase()}_detail`)),
-      ...(flat ? [part(t('long_side')), seg('side', t('long_side'), [[null, `${t('side_same')} (${number(long)})`], ...[4096, 2048, 1080].filter(s => s < long).map(s => [s, number(s)])], how.side, side => change({ side })),
+      ...(flat ? [part(t('long_side')), seg('side', t('long_side'), [[null, `${t('side_same')} (${number(long)})`], ...[3000, 2000, 1200].filter(s => s < long).map(s => [s, number(s)])], how.side, side => change({ side })),
         f !== 'PNG' && slider('quality', t('quality'), { from: 1, to: 100, value: how.quality, zero: 92, step: 1, shown: v => number(v), live: quality => { how.quality = quality } }), f === 'JPG' && toggle('keep-place', t('keep_place'), t('keep_place_detail'), how.place, place => change({ place })),
         f === 'WEBP' && (how.side ?? long) > WEBP && el('p', { class: 'hint t-warm' }, t('webp_too_large')), many && hint(t('flat_warning'))] : [hint(t('layers_note'))]), hint(t('edit_save_where')))
   }

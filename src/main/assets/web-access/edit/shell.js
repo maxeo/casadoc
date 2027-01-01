@@ -34,7 +34,7 @@ export const limits = (name, field) => edit.session.limits.get(name).fields[fiel
  * - `picture(about, bytes)`, `sound(about, bytes)`: dal canale;
  * - `bar()`: i pulsanti fra Ripeti e il menu; `more()`: le voci del menu; `foot()`: che cosa dire in basso; `under(state)`: la riga sotto il nome;
  * - `save()`, `saveAs()`: facoltativi, per chi non si salva da solo; `keys`: i tasti in più, come in shortcuts.js;
- * - `lock(on)`: i comandi si accendono o si spengono; `escape()`: vero se con Esc ha fatto qualcosa.
+ * - `lock(on)`: i comandi si accendono o si spengono; `drop()`: con Esc si lascia perdere quello che si sta trascinando, `escape()`: il resto; veri se hanno fatto qualcosa.
  */
 export function begin(what) {
   page = what
@@ -42,7 +42,7 @@ export function begin(what) {
     { key: 'Ctrl+Z', get name() { return t('undo_step') }, run: undo }, { key: ['Ctrl+Shift+Z', 'Ctrl+Y'], get name() { return t('redo') }, run: redo },
     ...(page.save ? [{ key: 'Ctrl+S', get name() { return t('save') }, run: () => page.save() }, { key: 'Ctrl+Shift+S', get name() { return t('save_as') }, run: () => page.saveAs() }] : []),
     ...page.keys,
-    { key: 'Escape', run: () => edit.session.gesture ? cancel() : page.escape?.() || false },
+    { key: 'Escape', run: () => page.drop?.() || (edit.session.gesture ? void cancel() : page.escape?.() || false) },
     { key: '?', get name() { return t('keys') }, run: () => help(), free: true },
   ]
   const help = shortcuts(keys, { open: () => edit.session?.id && !asking() && !$('site').hidden, locked })
@@ -162,7 +162,8 @@ function changed() {
   banner()
   head()
   foot()
-  page.lock?.(locked())
+  // prima che si sia visto qualcosa non c'è niente da spegnere
+  if (edit.state) page.lock?.(locked())
 }
 
 const lostThings = all => question(t('lost_title'), [...all.map(x => el('p', {}, `• ${t(`lost_${x.toLowerCase()}`)}`)), el('p', { class: 'dim' }, t('lost_copy'))], t('understood'), undefined, { no: null })

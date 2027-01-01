@@ -2,7 +2,7 @@
 import { t, el, liked } from '/base.js'
 import { edit, begin, run, locked } from './shell.js'
 import { icon, button } from './icons.js'
-import { swap, act, arrows } from './controls.js'
+import { swap, act, arrows, percent } from './controls.js'
 import { Sight } from './sight.js'
 import { desk, hand, project, layer, put } from './hand.js'
 import { picked, removable } from './model.js'
@@ -76,7 +76,8 @@ desk.draw = () => {
   const [sign, name] = TOOLS[hand.tool]
   swap(panel, el('div', { class: 'head' }, icon(own ? own.icon : sign), el('h2', {}, own ? own.title : t(name)), ...(own ? own.acts : [])), el('div', { class: 'pan scroll', 'data-k': `panel:${hand.tool}` }, ...tool().panel().flat().filter(Boolean)))
   swap(list, ...layers.list())
-  swap(under, l && layers.mixing(l))
+  // l'intensità di una regolazione sta già fra i suoi cursori
+  swap(under, l && layers.mixing(l, !!own))
   desk.sight.box.style.cursor = off ? 'grab' : hand.dropper ? 'crosshair' : tool().touch?.cursor ?? 'grab'
   desk.sight.paint()
 }
@@ -87,6 +88,7 @@ desk.take = k => {
     hand.dropper = null
     hand.tool = k
     tool().enter?.()
+    marked()
   }
   desk.draw()
 }
@@ -133,7 +135,9 @@ function marked() {
     return sight.mask(null)
   }
   const box = sight.area()
-  const key = JSON.stringify([edit.session.id, s, box, sight.width, sight.height])
+  // mentre si guardano i colori la foto deve restare com'è
+  const dim = hand.tool === 'select'
+  const key = JSON.stringify([edit.session.id, s, box, sight.width, sight.height, dim])
   if (key === marks) return
   marks = key
   clearTimeout(asking)
@@ -143,7 +147,7 @@ function marked() {
     const b = await edit.session.blob('selection', { box: box?.join(','), side })
     const image = b && await createImageBitmap(b).catch(() => null)
     if (key !== marks) return
-    if (image) sight.mask(image, all)
+    if (image) sight.mask(image, all, dim)
     // non è arrivata: alla prossima si richiede
     else marks = ''
   }, 80)
@@ -248,7 +252,7 @@ begin({
     { sign: 'Down', label: t('merge_all'), off: off || project().layers.length < 2, act: () => run('merge-all') }],
   under: s => s.changed ? t('edit_draft') : [t('size_of', s.project.width, s.project.height), s.format].filter(Boolean).join(' · '),
   foot: s => [el('span', { class: 'num' }, t('size_of', s.project.width, s.project.height)), el('span', { class: 'num' }, `${t('layers')}: ${s.project.layers.length}`)],
-  save: over, saveAs,
+  save: over, saveAs, drop: () => desk.sight?.drop(),
   escape() {
     if (wheeling) wheeling()
     else if (hand.dropper) {
@@ -262,7 +266,7 @@ begin({
   keys: [
     ...Object.entries(TOOLS).map(([k, [, name, key]]) => named(key, name, () => desk.take(k))),
     named('P', 'before', () => before(true), { up: () => before(false), free: true }), named(['Ctrl++', 'Ctrl+=', 'Ctrl+Shift++'], 'zoom_in', () => desk.sight.by(1.25), { free: true }), named('Ctrl+-', 'zoom_out', () => desk.sight.by(0.8), { free: true }),
-    named(['0', 'Ctrl+0'], 'fit', () => desk.sight.whole(), { free: true }), named('1', 'zoom_full', () => desk.sight.to(1), { free: true }),
+    named(['0', 'Ctrl+0'], 'fit', () => desk.sight.whole(), { free: true }), { key: '1', get name() { return percent(1) }, run: () => desk.sight.to(1), free: true },
     named('Space', 'edit_pan', () => { desk.sight.space = true; desk.sight.box.classList.add('grab') }, { up: () => { desk.sight.space = false; desk.sight.box.classList.remove('grab') }, free: true }),
     named(',', 'edit_smaller', () => resize(-0.05)), named('.', 'edit_larger', () => resize(0.05)), named('X', 'mask_invert', () => hand.tool === 'mask' && (hand.reveal = !hand.reveal, desk.draw())),
     named('Ctrl+J', 'duplicate', () => layer() && layers.duplicate(layer())), named('Delete', 'delete', trash), named('Ctrl+A', 'select_all_points', () => run('select-all')), named('Ctrl+D', 'select_none', () => project().selection && run('select-none')),

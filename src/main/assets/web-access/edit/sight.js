@@ -41,7 +41,7 @@ export class Sight {
     this.canvas = el('canvas', { role: 'img' })
     this.svg = draw('svg', { class: 'over', 'aria-hidden': 'true' })
     this.level = button('100%', () => this.to(1), { kind: 'plain num', name: 'zoom' })
-    this.level.title = t('zoom_full')
+    this.level.title = t('percent', number(100))
     const bar = el('div', { class: 'zoomer' }, button(t('zoom_out'), () => this.by(0.8), { sign: 'Minus', bare: true, key: 'Ctrl+-' }), this.level, button(t('zoom_in'), () => this.by(1.25), { sign: 'Add', bare: true, key: 'Ctrl++' }),
       button(t('fit'), () => this.whole(), { kind: 'plain', key: '0' }))
     this.badge = el('div', { class: 'badge', role: 'status', hidden: true })
@@ -146,9 +146,9 @@ export class Sight {
     this.ghosts = this.ghosts.filter(g => !(about.revision >= g.until))
     this.paint()
   }
-  /** La zona scelta: una maschera grigia con la zona che copre; null se non c'è. */
-  mask(image, box) {
-    this.#mask = image && { image: shade(image), box }
+  /** La zona scelta: una maschera grigia con la zona che copre; null se non c'è. [dim]: quello che resta fuori si scurisce. */
+  mask(image, box, dim) {
+    this.#mask = image && { image: shade(image, dim), box }
     this.paint()
   }
 
@@ -188,6 +188,8 @@ export class Sight {
     const box = this.box
     const fingers = new Map()
     let way = null
+    // lo strumento di un gesto resta quello fino in fondo, anche se intanto i comandi si spengono
+    let held = null
     let from = null
     let moved = false
     let pinch = null
@@ -197,8 +199,13 @@ export class Sight {
       return [e.clientX - r.left, e.clientY - r.top]
     }
     const stop = () => {
-      if (way === 'tool') tool()?.cancel?.()
+      if (way === 'tool') held.cancel?.()
       way = null
+    }
+    this.drop = () => {
+      const on = way === 'tool'
+      stop()
+      return on
     }
     box.addEventListener('pointerdown', e => {
       if (e.target.closest('.zoomer') || e.button === 2) return
@@ -215,7 +222,8 @@ export class Sight {
       if (fingers.size > 2) return
       from = at(e)
       moved = false
-      way = e.button === 1 || this.space || !tool() || tool().down(this.point(from), e, from) === false ? 'pan' : 'tool'
+      held = tool()
+      way = e.button === 1 || this.space || !held || held.down(this.point(from), e, from) === false ? 'pan' : 'tool'
       box.classList.toggle('grab', way === 'pan')
     })
     box.addEventListener('pointermove', e => {
@@ -242,8 +250,8 @@ export class Sight {
       moved = true
       if (way === 'pan') return this.pan(now[0] - old[0], now[1] - old[1])
       // fra un evento e l'altro la penna ha fatto altri punti: la linea li vuole tutti
-      const all = tool()?.fine && e.getCoalescedEvents?.() || []
-      for (const x of all.length ? all : [e]) tool()?.move?.(this.point(at(x)), e, at(x))
+      const all = held.fine && e.getCoalescedEvents?.() || []
+      for (const x of all.length ? all : [e]) held.move?.(this.point(at(x)), e, at(x))
     })
     const end = e => {
       if (!fingers.delete(e.pointerId)) return
@@ -251,7 +259,7 @@ export class Sight {
         if (!fingers.size) pinch = null
         return
       }
-      if (way === 'tool') e.type === 'pointercancel' ? tool()?.cancel?.() : tool()?.up?.(this.point(at(e)), moved, e)
+      if (way === 'tool') e.type === 'pointercancel' ? held.cancel?.() : held.up?.(this.point(at(e)), moved, e)
       way = null
       box.classList.remove('grab')
     }
@@ -276,8 +284,8 @@ export class Sight {
   get middle() { return this.point([this.box.clientWidth / 2, this.box.clientHeight / 2]) }
 }
 
-/** Da una maschera grigia a quello che si stende sulla foto: scuro dove non si è scelto, e una riga a tratti sul bordo. */
-function shade(image) {
+/** Da una maschera grigia a quello che si stende sulla foto: una riga a tratti sul bordo, e con [dim] scuro dove non si è scelto. */
+function shade(image, dim) {
   const [w, h] = [image.width, image.height]
   const c = new OffscreenCanvas(w, h)
   const g = c.getContext('2d', { willReadFrequently: true })
@@ -291,7 +299,7 @@ function shade(image) {
     const edge = v >= 128 && (x > 0 && on[i - 1] < 128 || x < w - 1 && on[i + 1] < 128 || y > 0 && on[i - w] < 128 || y < h - 1 && on[i + w] < 128)
     const c = edge && (x + y >> 2) % 2 ? 255 : 0
     d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = c
-    d[i * 4 + 3] = edge ? 255 : (255 - v) * 0.4
+    d[i * 4 + 3] = edge ? 255 : dim ? (255 - v) * 0.4 : 0
   }
   g.putImageData(all, 0, 0)
   return c

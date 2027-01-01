@@ -12,7 +12,7 @@
 #editor { grid-row: 3; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 #bar .name { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; margin-inline-end: auto; }
 #bar .name strong { font-size: 15px; font-weight: 600; }
-#bar .name small { font-size: 12px; color: var(--dim); white-space: nowrap; }
+#bar .name small { font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .banner { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 16px; background: var(--warm-back); color: var(--warm-text); }
 .banner.bad { background: var(--bad-back); color: var(--bad-text); }
 .banner .b { background: none; border-color: currentColor; color: inherit; min-height: 32px; }
@@ -127,7 +127,7 @@ textarea.txt { resize: vertical; }
 .th.adj { background: var(--high); }
 .lay.off .th, .lay.off .grow { opacity: .5; }
 .laybox { padding: 4px 16px 8px; background: color-mix(in srgb, var(--ok-back) 45%, transparent); }
-.pan > .laybox { padding: 0; background: none; }
+.laybox .line { padding-inline: 0; }
 .wheel { position: fixed; z-index: 29; width: 264px; height: 264px; margin: -132px; pointer-events: none; }
 .wheel button { position: absolute; display: grid; place-items: center; width: 60px; height: 60px; margin: -30px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); box-shadow: 0 4px 14px #0008; pointer-events: auto; cursor: pointer; }
 .wheel button:hover, .wheel button:focus-visible { background: var(--main); color: var(--on); }

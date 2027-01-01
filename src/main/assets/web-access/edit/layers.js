@@ -246,6 +246,6 @@ export function panel() {
   const ids = picked(p, desk.picked)
   const all = every(p.layers)
   return [hint(t('layers_detail')), all.length > 1 && hint(t('edit_pick_more')),
-    ...(ids.length > 1 ? many(ids) : l ? [part(named(l)), opacity(l), mixing(l, true), line('layer-use', l.adjust ? 'Colors' : 'MoveLayer', t(l.adjust ? 'change_values' : 'move'), null, () => desk.take(l.adjust ? 'adjust' : 'move'))] : []),
+    ...(ids.length > 1 ? many(ids) : l ? [part(named(l)), line('layer-use', l.adjust ? 'Colors' : 'MoveLayer', t(l.adjust ? 'change_values' : 'move'), null, () => desk.take(l.adjust ? 'adjust' : 'move'))] : []),
     all.length > 1 && el('hr'), all.length > 1 && line('merge-all', 'Merge', t('merge_all'), null, () => run('merge-all'))]
 }
