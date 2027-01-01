@@ -47,4 +47,8 @@
     <string name="webedit_pan">表示位置を動かす（押したまま）</string>
     <string name="webedit_save_where">スマートフォンに新しいファイルができます。元のファイルは変わりません。</string>
     <string name="webedit_channel">チャンネル</string>
+    <string name="webedit_hint_cutout">残したいものをクリックします</string>
+    <string name="webedit_hint_cutout_more">クリックして追加したり、いらない部分を消したりできます。</string>
+    <string name="webedit_hint_move_none">先に画像レイヤーを選んでください。写真内でクリックします。</string>
+    <string name="webedit_hint_curves">線を上にドラッグすると明るく、下で暗くなります。クリックで点を追加します。</string>
 </resources>

@@ -9,7 +9,7 @@
 #site { grid-template-rows: auto auto minmax(0, 1fr) auto; }
 #bar { grid-row: 1; }
 #banner { grid-row: 2; }
-#editor { grid-row: 3; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+#editor { grid-row: 3; grid-column: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 #bar .name { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; margin-inline-end: auto; }
 #bar .name strong { font-size: 15px; font-weight: 600; }
 #bar .name small { font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -75,7 +75,7 @@ textarea.txt { resize: vertical; }
 .samples { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 6px; align-items: start; }
 .samples button { padding: 0; border: 0; background: none; font-size: 12px; line-height: 1.25; cursor: pointer; overflow-wrap: anywhere; }
 .swatch { display: block; aspect-ratio: 1; margin-bottom: 4px; border-radius: 10px; border: 2px solid transparent; background: var(--high); overflow: hidden; }
-.swatch img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.swatch canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
 .samples button[aria-checked=true] { color: var(--main); font-weight: 600; }
 .samples button[aria-checked=true] .swatch { border-color: var(--main); }
 .mini { width: 32px; height: 32px; border-radius: 7px; object-fit: cover; flex: none; }

@@ -64,12 +64,12 @@ export function slider(k, label, { from = 0, to = 1, value, zero = from, step = 
   return el('label', { class: 'sl' }, name, out, field)
 }
 
-/** Una scelta fra poche, `[valore, nome, icona]`. */
+/** Una scelta fra poche, `[valore, nome, icona, spenta, di nuovo]`; con l'ultimo si può premere anche quella di adesso. */
 const choice = (kind, each) => (k, label, all, now, pick) => {
   const box = el('div', { class: kind, role: 'radiogroup', 'aria-label': label })
-  const go = v => v !== now && pick(v)
+  const go = (v, again) => (again || v !== now) && pick(v)
   const some = all.some(([v]) => v === now)
-  for (const [i, [v, name, sign, off]] of all.entries()) box.append(el('button', { type: 'button', role: 'radio', class: each, 'data-k': `${k}:${v}`, 'aria-checked': `${v === now}`, tabindex: v === now || !some && !i ? 0 : -1, disabled: off, onclick: () => go(v) },
+  for (const [i, [v, name, sign, off, again]] of all.entries()) box.append(el('button', { type: 'button', role: 'radio', class: each, 'data-k': `${k}:${v}`, 'aria-checked': `${v === now}`, tabindex: v === now || !some && !i ? 0 : -1, disabled: off, onclick: () => go(v, again) },
     sign && icon(sign), name))
   box.addEventListener('keydown', e => arrows(box, e))
   return box

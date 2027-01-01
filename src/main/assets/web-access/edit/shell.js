@@ -212,7 +212,7 @@ function head() {
 export const reheads = () => head()
 
 export function foot() {
-  const on = edit.session?.id && !edit.session.lost
+  const on = (edit.session?.id || edit.session?.held) && !edit.session.lost
   swap($('foot'), el('span', {}, el('i', { class: `dot ${on ? '' : 'off'}` }), t(on ? 'connected' : 'off_short')), ...(edit.state ? page.foot(edit.state) : []), el('span', { class: 'grow' }), el('span', { class: 'open' }, icon('Unlock'), el('span', { class: 'cut' }, t('insecure'))))
 }
 
@@ -247,14 +247,16 @@ export const save = guard(async how => {
       bar.max = total
       bar.value = done
     }, stop.signal)
-    const text = `${t('photo_saved')}: ${r.name}`
+    // un file coi livelli nato da una foto del telefono va nei Documenti, e non accanto a lei
+    const moved = r.at?.startsWith('docs:') && !edit.state?.at?.startsWith('docs:')
+    const text = `${t(moved ? 'saved_documents' : 'photo_saved')}: ${r.name}`
     if (r.at) {
       say(text, { act: [t('download'), () => download(query('/api/file', { at: r.at, save: 1 }))], stay: true })
       setTimeout(() => $('toast').firstChild?.textContent === text && hush(), 20_000)
     } else say(text)
   } catch (e) {
     if (e.name === 'AbortError') return say(t('edit_save_stopped'))
-    if (e instanceof Problem) return say(e.off ? t('edit_save_cut') : e.message, { bad: true, act: [t('retry'), () => save(how)], stay: e.off })
+    if (e instanceof Problem) return say(e.off ? t('edit_save_cut') : e.message, { bad: true, act: [t('retry'), () => save(how)], stay: true })
     throw e
   } finally {
     if (saving === stop) saving = null

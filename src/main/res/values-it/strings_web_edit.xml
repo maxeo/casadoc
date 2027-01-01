@@ -47,4 +47,8 @@
     <string name="webedit_pan">Sposta la vista (tieni premuto)</string>
     <string name="webedit_save_where">Nasce un file nuovo sul telefono. L’originale non cambia.</string>
     <string name="webedit_channel">Canale</string>
+    <string name="webedit_hint_cutout">Fai clic su quello che vuoi tenere</string>
+    <string name="webedit_hint_cutout_more">Fai clic per aggiungere altro, o per togliere quello che non c’entra.</string>
+    <string name="webedit_hint_move_none">Prima scegli un livello con un’immagine: fai clic su di lui nella foto.</string>
+    <string name="webedit_hint_curves">Trascina la linea in su per schiarire, in giù per scurire. Con un clic aggiungi un punto.</string>
 </resources>

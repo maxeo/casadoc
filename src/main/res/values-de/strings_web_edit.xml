@@ -47,4 +47,8 @@
     <string name="webedit_pan">Ansicht verschieben (gedrückt halten)</string>
     <string name="webedit_save_where">Auf dem Smartphone entsteht eine neue Datei. Das Original bleibt unverändert.</string>
     <string name="webedit_channel">Kanal</string>
+    <string name="webedit_hint_cutout">Klicke auf das, was du behalten willst</string>
+    <string name="webedit_hint_cutout_more">Klicke, um etwas hinzuzufügen oder zu entfernen, was nicht dazugehört.</string>
+    <string name="webedit_hint_move_none">Wähle zuerst eine Bildebene: Klicke sie im Bild an.</string>
+    <string name="webedit_hint_curves">Zieh die Linie nach oben zum Aufhellen, nach unten zum Abdunkeln. Ein Klick fügt einen Punkt hinzu.</string>
 </resources>

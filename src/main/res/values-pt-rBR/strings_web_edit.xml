@@ -47,4 +47,8 @@
     <string name="webedit_pan">Mover a visão (mantenha pressionado)</string>
     <string name="webedit_save_where">Um arquivo novo é criado no celular. O original não muda.</string>
     <string name="webedit_channel">Canal</string>
+    <string name="webedit_hint_cutout">Clique no que você quer manter</string>
+    <string name="webedit_hint_cutout_more">Clique para adicionar algo mais ou para tirar o que sobra.</string>
+    <string name="webedit_hint_move_none">Primeiro escolha uma camada de imagem: clique nela na foto.</string>
+    <string name="webedit_hint_curves">Arraste a linha para cima para clarear e para baixo para escurecer. Um clique adiciona um ponto.</string>
 </resources>

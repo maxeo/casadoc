@@ -287,6 +287,10 @@ const tests = {
     await does("backdrop-blur", () => click("behind:blur"));
     await does("adjust", () => slide("soft", 3));
     await does("backdrop-photo", async () => { await click("behind:photo"); await menu(T.edit_from_phone); await page.locator("#ask .choices button", { hasText: "altra.png" }).click(); await answer(); });
+    // l'altra foto resta scelta, e ripremendola se ne prende una diversa
+    assert.equal(await k("behind:photo").getAttribute("aria-checked"), "true");
+    await click("behind:photo");
+    await page.keyboard.press("Escape");
     await does("backdrop-none", () => click("behind:none"));
 
     // ritaglio e misure
@@ -357,6 +361,19 @@ const tests = {
     await p.page.waitForTimeout(1200);
     await p.settled();
     assert.equal(p.phone.past.length, 2);
+    await p.end();
+  },
+
+  async "mentre il telefono lavora la pagina resta dov'è"() {
+    const p = await open();
+    await p.ready();
+    const where = () => p.page.evaluate(() => JSON.stringify([".rail", ".stage", ".inspector"].map((x) => document.querySelector(x).getBoundingClientRect())));
+    const before = await where();
+    p.phone.slow = 900;
+    await p.click("add-empty");
+    await p.page.locator("#working").waitFor();
+    assert.equal(await where(), before);
+    await p.page.locator("#working").waitFor({ state: "hidden" });
     await p.end();
   },
 

@@ -47,4 +47,8 @@
     <string name="webedit_pan">Move the view (hold down)</string>
     <string name="webedit_save_where">A new file is made on the phone. The original doesn’t change.</string>
     <string name="webedit_channel">Channel</string>
+    <string name="webedit_hint_cutout">Click what you want to keep</string>
+    <string name="webedit_hint_cutout_more">Click to add something else, or to remove what doesn’t belong.</string>
+    <string name="webedit_hint_move_none">Choose an image layer first: click it in the picture.</string>
+    <string name="webedit_hint_curves">Drag the line up to brighten and down to darken. Click it to add a point.</string>
 </resources>

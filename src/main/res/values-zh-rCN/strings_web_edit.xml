@@ -47,4 +47,8 @@
     <string name="webedit_pan">移动视图（按住）</string>
     <string name="webedit_save_where">会在手机上生成一个新文件，原文件不变。</string>
     <string name="webedit_channel">通道</string>
+    <string name="webedit_hint_cutout">点击要保留的内容</string>
+    <string name="webedit_hint_cutout_more">点击可添加其他内容，或去掉多余的部分。</string>
+    <string name="webedit_hint_move_none">请先选择一个图像图层：在照片中点击它。</string>
+    <string name="webedit_hint_curves">向上拖动线条变亮，向下拖动变暗。点击线条可添加控制点。</string>
 </resources>

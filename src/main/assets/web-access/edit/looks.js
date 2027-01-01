@@ -1,5 +1,5 @@
 // «Filtri», con gli effetti, e «Scontorna» con quello che sta dietro al soggetto.
-import { t, el, say, query } from '/base.js'
+import { t, el, say } from '/base.js'
 import { edit, run, live } from './shell.js'
 import { seg, chips, hint, part, slider, colors, small, arrows, percent } from './controls.js'
 import { desk, hand, project, layer, choose, ring } from './hand.js'
@@ -36,8 +36,7 @@ export const filters = {
     for (const x of [null, ...all]) {
       const name = x ? effects ? t(`trick_${x.toLowerCase()}`) : moodName(x) : t('filter_none')
       const on = (x ?? undefined) === (chosen ?? undefined)
-      const img = el('img', { alt: '', loading: 'lazy', src: query('/api/edit/sample', { id: edit.session.id, kind, name: x, v: mark(under) }) })
-      img.addEventListener('error', () => img.remove())
+      const img = trial({ kind, name: x, v: mark(under) })
       box.append(el('button', { type: 'button', role: 'radio', 'aria-checked': `${on}`, tabindex: on ? 0 : -1, 'data-k': `look:${x}`, onclick: () => on || pick(x) }, el('span', { class: 'swatch' }, img), name))
     }
     box.addEventListener('keydown', e => arrows(box, e))
@@ -46,6 +45,46 @@ export const filters = {
     return [seg('effects', t('filters'), [[false, t('filters')], [true, t('effects')]], effects, v => { effects = v; desk.draw() }), hint(t(effects ? 'effects_detail' : 'filters_detail')), box,
       ...(!now ? [] : effects ? [slider('style-amount', t('amount'), { ...move('amount'), zero: 1 }), slider('style-size', t('effect_size'), { ...move('size'), zero: 0.3 })] : [opacity(now, 'strength')])]
   },
+}
+// Le prove dei filtri: il telefono le disegna una per volta, e solo quando la foto che si guarda è già arrivata; quelle che non servono più non si chiedono.
+const made = new Map()
+let wanted = []
+let making = false
+function trial(what) {
+  const box = el('canvas', { 'aria-hidden': 'true' })
+  const k = JSON.stringify([edit.session.id, what])
+  if (made.has(k)) paint(box, made.get(k))
+  else {
+    wanted.push({ k, what, box })
+    // il pannello si sta ancora montando
+    setTimeout(make)
+  }
+  return box
+}
+function paint(box, image) {
+  if (!image) return
+  box.width = image.width
+  box.height = image.height
+  box.getContext('2d').drawImage(image, 0, 0)
+}
+async function make() {
+  if (making) return
+  making = true
+  try {
+    while ((wanted = wanted.filter(w => w.box.isConnected)).length) {
+      for (let n = 0; n < 30 && (edit.session.gesture || desk.sight.last?.revision < edit.state.revision); n++) await new Promise(done => setTimeout(done, 100))
+      const w = wanted.shift()
+      if (!w.box.isConnected) continue
+      const b = await edit.session.blob('sample', w.what).catch(() => null)
+      const image = b && await createImageBitmap(b).catch(() => null)
+      if (!image) continue
+      if (made.size > 80) made.clear()
+      made.set(w.k, image)
+      paint(w.box, image)
+    }
+  } finally {
+    making = false
+  }
 }
 // un numero corto che cambia se cambia quello che c'è sotto
 const mark = text => { let n = 7; for (let i = 0; i < text.length; i++) n = n * 31 + text.charCodeAt(i) | 0; return (n >>> 0).toString(36) }
@@ -69,7 +108,7 @@ export const cutout = {
     }
     return [hint(t(cut ? 'cutout_more' : 'cutout_tap')), cut && seg('keeping', t('cutout'), [[true, t('cutout_keep')], [false, t('cutout_remove')]], hand.keeping, v => { hand.keeping = v; desk.draw() }),
       el('div', { class: 'row wrap' }, !cut && small('middle', t('cutout_center'), () => l ? run('cutout-middle', { layer: l.id }) : say(t('choose_picture'), { bad: true }), { sign: 'Cutout' }), cut && small('correct', t('cutout_correct'), () => { choose(l.id); desk.take('mask') }, { sign: 'Brush' })),
-      ...(cut ? [part(t('cutout_backdrop')), chips('behind', t('cutout_backdrop'), [['none', t('cutout_transparent')], ['color', t('color')], ['photo', t('cutout_photo')], ['blur', t('cutout_blurred')]], kind === 'photo' ? null : kind, go)] : []),
+      ...(cut ? [part(t('cutout_backdrop')), chips('behind', t('cutout_backdrop'), [['none', t('cutout_transparent')], ['color', t('color')], ['photo', t('cutout_photo'), null, false, true], ['blur', t('cutout_blurred')]], kind, go)] : []),
       kind === 'color' && colors('behind-color', t('color'), `#${(behindColor(back) ?? 'ffffff').padStart(6, '0')}`, color => run('backdrop-color', { layer: l.id, color }), { drop: dropper('behind-color', color => run('backdrop-color', { layer: l.id, color })) }),
       soft?.adjust && slider('soft', t('cutout_blur_amount'), { value: soft.adjust.radius, zero: 0.6, step: 0.01, shown: percent, live: radius => live('adjust', { layer: soft.id, adjustment: { kind: 'blur', radius } }), done: radius => run('adjust', { layer: soft.id, adjustment: { kind: 'blur', radius } }) })]
   },

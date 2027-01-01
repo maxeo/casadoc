@@ -47,4 +47,8 @@
     <string name="webedit_pan">보기 옮기기(누르고 있기)</string>
     <string name="webedit_save_where">휴대전화에 새 파일이 만들어집니다. 원본은 바뀌지 않습니다.</string>
     <string name="webedit_channel">채널</string>
+    <string name="webedit_hint_cutout">남길 것을 클릭하세요</string>
+    <string name="webedit_hint_cutout_more">클릭하여 더 추가하거나 필요 없는 부분을 지우세요.</string>
+    <string name="webedit_hint_move_none">먼저 이미지 레이어를 선택하세요. 사진에서 클릭하면 됩니다.</string>
+    <string name="webedit_hint_curves">선을 위로 끌면 밝아지고 아래로 끌면 어두워집니다. 클릭하면 점이 추가됩니다.</string>
 </resources>
