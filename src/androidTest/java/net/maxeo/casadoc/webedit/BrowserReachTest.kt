@@ -13,6 +13,7 @@ import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.photoedit.PhotoCommands
 import net.maxeo.casadoc.smoke.Samples
+import net.maxeo.casadoc.soundedit.SoundCommands
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.HiddenZone
 import net.maxeo.casadoc.video.PairPoint
@@ -256,6 +257,61 @@ class BrowserReachTest : BrowserTest() {
         for (format in listOf("XMEML", "MP4")) last(p.send("/api/edit/save", """{"id":"$id","format":"$format"}""").second).let { assertNotNull(Json.compact(it), it["error"]) }
         p.post("close", """{"id":"$id"}""")
         assertEquals("sul telefono è com'era", f, app.montageDesk.projects.list().first { it.name == "prova file" }.clips.first().file)
+    }
+
+    // ---------------------------------------------------------------- gli audio
+
+    /** Un audio che si taglia nel browser si ferma quando entra in Cassaforte lui, o uno che gli si è messo accanto; se un file è solo tolto la bozza resta sul telefono. */
+    @Test fun aSoundStopsWithItsFiles() {
+        val p = page()
+        for (vault in listOf(true, false)) for (own in listOf(true, false)) {
+            val f = sound("prova nota.wav", 20)
+            val more = sound("prova accanto.wav", 5)
+            val o = p.open(f.name)
+            val id = o["id"].text!!
+            Stream(p, id)
+            assertEquals(25_000_000L, p.act(id, """{"do":"add","files":[${quote(p.at(more.name))}]}""").number("length"))
+            val number = (Json.parse(String(p.get("/api/edit/state", "id" to id).second)) as JsonObject).number("sound")
+            assertEquals(200, p.get("/api/edit/hear", "id" to id, "v" to "$number").first)
+            val gone = if (own) f else more
+            if (vault) VaultTraces(app).forget(listOf(gone))
+            assertTrue(gone.delete())
+            if (vault) assertEquals(410, p.get("/api/edit/hear", "id" to id, "v" to "$number").first)
+            until("la sessione chiusa") { app.browserEditing.seat(id) == null }
+            assertEquals(410, p.state(id))
+            until("la bozza, in Cassaforte $vault") { app.soundDesk.drafts.all().keys.count { it.title == "prova nota" } == if (vault) 0 else 1 }
+            assertFalse(p.unfinished(), "prova nota" in p.unfinished())
+            app.soundDesk.drafts.all().keys.forEach { app.soundDesk.drafts.delete(it.id) }
+        }
+    }
+
+    /** Una bozza vale solo per l'audio di allora, e solo se dal browser si vede; un nome che si nasconde si rifiuta. */
+    @Test fun aSoundDraftIsOfItsFile() {
+        val p = page()
+        fun half(f: File): String {
+            main { model.soundEditor.open(RetouchTarget(f, model.itemOf(f), null, Environment.getExternalStorageDirectory())) }
+            until("l'audio sul telefono") { model.soundEditor.session != null }
+            main { model.soundEditor.session!!.run(SoundCommands.read(Json.parse("""{"do":"split","at":2000000}"""))) }
+            val id = main { model.soundEditor.session!!.work.id }
+            main { model.soundEditor.close() }
+            until("la bozza") { app.soundDesk.drafts.load(id) != null }
+            return id
+        }
+        val f = sound("prova nota.wav", 5)
+        val draft = half(f)
+        assertTrue(draft in p.unfinished())
+        val other = sound("prova altra.wav", 6).readBytes()
+        assertTrue(f.delete())
+        assertEquals(200, p.upload(f.name, other))
+        assertFalse(draft in p.unfinished())
+        assertEquals(404, p.send("/api/edit/open", """{"draft":"$draft"}""").first)
+        val o = p.open(f.name)
+        assertNull(o["unfinished"])
+        for (name in listOf("\u200B.prova", ".prova", "prova.casadocbackup")) assertNotNull(name, last(p.send("/api/edit/save", """{"id":"${o["id"].text}","format":"WAV","name":${quote(name)}}""").second)["error"])
+        p.post("close", """{"id":"${o["id"].text}","discard":true}""")
+        val hidden = half(sound("prova nascosta.wav", 5).into(closed))
+        assertFalse(hidden in p.unfinished())
+        assertEquals(404, p.send("/api/edit/open", """{"draft":"$hidden"}""").first)
     }
 
     // ---------------------------------------------------------------- le zone nascoste

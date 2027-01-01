@@ -20,6 +20,7 @@ import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.photoedit.Spot
 import net.maxeo.casadoc.retouch.Box
+import net.maxeo.casadoc.soundedit.SoundStream
 import net.maxeo.casadoc.web.Guest
 import java.io.File
 import java.util.concurrent.CompletableFuture
@@ -154,6 +155,12 @@ abstract class Seat(val id: String, val guest: Guest, protected val scope: Corou
 
     /** Un fotogramma del file [file] di un montaggio, col suo codice, all'istante [at] di quel file, per il pezzo [piece] o per tutti; null se non c'è, o se non si sa che cosa coprire. */
     open fun frame(file: String, at: Long, side: Int, piece: String?): ByteArray? = null
+
+    /** L'audio che si taglia com'era al numero [number], da ascoltare; null se non c'è più. */
+    open fun hear(number: Long): SoundStream? = null
+
+    /** I picchi dell'onda del file [file] di un audio, [net.maxeo.casadoc.soundedit.SoundMap.PEAKS] al secondo; null se ancora non si è letto. */
+    open fun wave(file: String): ByteArray? = null
 
     /** In che cosa si può esportare, e quanto pesa; null se non è un montaggio. */
     open fun formats(light: Boolean, compact: Boolean): JsonObject? = null

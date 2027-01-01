@@ -36,6 +36,7 @@ class VaultTraces(private val app: CasadocApp) {
             attempt { app.ocr.forget(f) }
             attempt { app.bookmarks[OcrStore.key(f)] = null }
         }
+        attempt { app.soundDesk.forget(files) }
         attempt { ShelfScan.forget(File(app.cacheDir, "books"), app.bookStore, files) }
         attempt { shared(files) }
         attempt { app.recents.forget(files, files.mapNotNullTo(HashSet(), ::documentOf)) }

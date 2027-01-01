@@ -78,10 +78,11 @@ import net.maxeo.casadoc.media.Mp4
 import net.maxeo.casadoc.media.SpeedScale
 import net.maxeo.casadoc.media.Waveform
 import net.maxeo.casadoc.media.longClock
+import net.maxeo.casadoc.soundedit.SoundMedia
 import java.util.UUID
 
-/** Suonerie e spartiti: non sono suoni registrati, li suona il sintetizzatore di Android. */
-private val SCORES = setOf("mid", "midi", "imy", "ota", "xmf", "mxmf", "rtttl", "rtx")
+/** Li suona il sintetizzatore di Android. */
+private val SCORES = SoundMedia.SCORES
 
 /**
  * Un file audio da ascoltare, anche a schermo spento. [queue] sono gli altri audio della stessa cartella, nell'ordine in cui si

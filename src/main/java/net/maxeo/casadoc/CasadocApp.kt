@@ -158,6 +158,7 @@ class CasadocApp : Application() {
     /** Le immagini e i montaggi che si stanno modificando, sul telefono o in un browser. */
     val photoDesk by lazy { PhotoDesk(this) }
     val montageDesk by lazy { MontageDesk(this) }
+    val soundDesk by lazy { SoundDesk(this) }
 
     /** Chi sta modificando che cosa, fra il telefono e i browser. */
     val editors = Editors()

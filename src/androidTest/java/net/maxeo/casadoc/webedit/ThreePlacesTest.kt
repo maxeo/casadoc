@@ -12,6 +12,7 @@ import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.lock.LockScope
 import net.maxeo.casadoc.photoedit.PhotoCommands
 import net.maxeo.casadoc.smoke.Samples
+import net.maxeo.casadoc.soundedit.SoundCommands
 import net.maxeo.casadoc.studio.VideoCommands
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.web.Guest
@@ -212,6 +213,70 @@ class ThreePlacesTest : BrowserTest() {
         main { model.videoEditor.listOpen = false }
     }
 
+    /** E un audio che si taglia: i passi di tutti lo seguono, e se chi guarda se ne va a metà di un gesto si riprende da lì. */
+    @Test fun aSoundPassesAmongThreePlaces() {
+        val f = sound("prova voce tre.wav", 10)
+        val target = RetouchTarget(f, model.itemOf(f), null, Environment.getExternalStorageDirectory())
+        fun AppViewModel.edit() = main { soundEditor.open(target) }
+        fun AppViewModel.cut(seconds: Int) = main { assertTrue(soundEditor.session!!.run(SoundCommands.cut(SoundCommands.FROM of 0L, SoundCommands.TO of seconds * 1_000_000L))) }
+        fun AppViewModel.length() = main { soundEditor.session?.project?.length?.div(1_000_000) }
+        val p = page()
+        val far = screen()
+        model.edit()
+        until("sul telefono") { model.soundEditor.session != null }
+        model.cut(1)
+        far.edit()
+        take(far, null) { reply(model, "Tablet di prova", false) }
+        assertEquals(9L to null, model.length() to far.length())
+        far.edit()
+        take(far, null) { reply(model, "Tablet di prova", true) }
+        until("da lontano") { far.soundEditor.session != null }
+        assertEquals(null to 9L, model.length() to far.length())
+        far.cut(2)
+
+        val at = """{"at":${Json.compact(JsonText(p.at("prova voce tre.wav")))}}"""
+        assertEquals("Tablet di prova", (p.post("open", at)["held"] as JsonObject)["name"].text)
+        val t = thread { p.post("claim", at) }
+        reply(far, null, true)
+        t.join()
+        assertNull(far.length())
+        val id = p.post("open", at)["id"].text!!
+        p.act(id, """{"do":"cut","from":0,"to":3000000}""")
+        // il browser non ascolta: da lontano lo si prende subito
+        far.edit()
+        take(far, main { app.editors.browser("file:${f.path}")!!.browser }) {}
+        until("di nuovo da lontano") { far.soundEditor.session != null }
+        assertEquals(4L, far.length())
+        assertEquals(410, p.get("/api/edit/state", "id" to id).first)
+
+        // il telefono se lo riprende senza aspettare
+        model.edit()
+        until("la domanda sul telefono") { model.taking != null }
+        main { model.taking!!.go() }
+        until("di nuovo sul telefono") { model.soundEditor.session != null }
+        assertNull(far.length())
+        for (was in listOf(4L, 7L, 9L, 10L)) {
+            assertEquals(was, model.length())
+            main { model.soundEditor.session!!.undo() }
+        }
+        main { repeat(3) { model.soundEditor.session!!.redo() } }
+
+        // chi guarda lo prende, e se ne va a metà di un gesto
+        far.edit()
+        take(far, null) { reply(model, "Tablet di prova", true) }
+        until("da lontano") { far.soundEditor.session != null }
+        main { far.soundEditor.session!!.let { s -> assertTrue(s.run(SoundCommands.trim(SoundCommands.PIECE of s.project.pieces.single().id, SoundCommands.END of 8_000_000L), live = true)) } }
+        assertEquals(2L, far.length())
+        screens.stop(guest)
+        assertNull(main { app.editors.browser("file:${f.path}") })
+        model.edit()
+        until("la modifica a metà") { model.soundEditor.unfinished != null }
+        main { model.soundEditor.resume() }
+        until("sul telefono") { model.soundEditor.session != null }
+        assertEquals(2L, model.length())
+        main { model.soundEditor.close() }
+    }
+
     /** Il telefono sta usando cose di una cartella col lucchetto: da lontano non si prendono, e a lui non si chiede niente. */
     @Test fun whatIsLockedIsNotHandedOver() {
         val folder = app.library.createFolder("Chiusa", null)
@@ -245,6 +310,23 @@ class ThreePlacesTest : BrowserTest() {
             main { far.videoEditor.listOpen = true; far.studio.open = video.id }
             until("rifiutato") { far.studio.open == null }
             assertNull(main { far.videoEditor.session })
+            // né un audio a cui se n'è aggiunto uno di là
+            val open = sound("prova suono.wav", 4)
+            val song = app.library.file(app.library.createFile(sound("prova suono chiuso.wav", 3), "prova suono chiuso.wav", folder))!!
+            val voice = RetouchTarget(open, model.itemOf(open), null, Environment.getExternalStorageDirectory())
+            main { model.soundEditor.open(voice) }
+            until("l'audio sul telefono") { model.soundEditor.session != null }
+            main { model.soundEditor.session!!.run(SoundCommands.add(SoundCommands.FILES of listOf(song.path))) }
+            until("i due audio") { model.soundEditor.session!!.project.pieces.size == 2 }
+            main { far.soundEditor.open(voice) }
+            take(far, null) { }
+            assertNull(main { model.handAsk })
+            main { model.soundEditor.close() }
+            main { far.soundEditor.open(voice) }
+            until("l'audio a metà") { far.soundEditor.unfinished != null }
+            main { far.soundEditor.resume() }
+            Thread.sleep(2_000)
+            assertNull(main { far.soundEditor.session })
         } finally {
             main { app.lock.choose(LockScope.OFF, emptySet()) }
             app.library.deleteFolder(folder)

@@ -48,7 +48,7 @@ class VaultTransfers(private val model: AppViewModel, private val items: VaultIt
 
     /** Che cosa di [ids] non si può spostare adesso: lo si sta registrando, modificando o montando. */
     private fun busy(ids: Set<String>): Boolean {
-        val working = model.inHand() + listOfNotNull(app.recordings.state.value?.document) + model.photoEditor.unfinishedIn()
+        val working = model.inHand() + listOfNotNull(app.recordings.state.value?.document) + model.photoEditor.unfinishedIn() + model.soundEditor.unfinishedIn()
         return working.any { it in ids }
     }
 

@@ -28,19 +28,19 @@ export const limits = (name, field) => edit.session.limits.get(name).fields[fiel
 
 /**
  * Comincia la pagina di un editor:
- * - `kind`: `photo` o `video`;
+ * - `kind`: `photo`, `video` o `audio`;
  * - `build(box)`: riempie la parte in mezzo, una volta, quando si è aperto;
  * - `draw(state)`: lo stato è cambiato;
  * - `picture(about, bytes)`, `sound(about, bytes)`: dal canale;
  * - `bar()`: i pulsanti fra Ripeti e il menu; `more()`: le voci del menu; `foot()`: che cosa dire in basso; `under(state)`: la riga sotto il nome;
- * - `save()`, `saveAs()`: facoltativi, per chi non si salva da solo; `keys`: i tasti in più, come in shortcuts.js;
+ * - `save()`, `saveAs()`: facoltativi, per chi non si salva da solo, e uguali per chi fa sempre un file nuovo; `keys`: i tasti in più, come in shortcuts.js;
  * - `lock(on)`: i comandi si accendono o si spengono; `drop()`: con Esc si lascia perdere quello che si sta trascinando, `escape()`: il resto; veri se hanno fatto qualcosa.
  */
 export function begin(what) {
   page = what
   const keys = [
     { key: 'Ctrl+Z', get name() { return t('undo_step') }, run: undo }, { key: ['Ctrl+Shift+Z', 'Ctrl+Y'], get name() { return t('redo') }, run: redo },
-    ...(page.save ? [{ key: 'Ctrl+S', get name() { return t('save') }, run: () => page.save() }, { key: 'Ctrl+Shift+S', get name() { return t('save_as') }, run: () => page.saveAs() }] : []),
+    ...(page.save ? [{ key: 'Ctrl+S', get name() { return t('save') }, run: () => page.save() }, ...(page.saveAs === page.save ? [] : [{ key: 'Ctrl+Shift+S', get name() { return t('save_as') }, run: () => page.saveAs() }])] : []),
     ...page.keys,
     { key: 'Escape', run: () => page.drop?.() || (edit.session.gesture ? void cancel() : page.escape?.() || false) },
     { key: '?', get name() { return t('keys') }, run: () => help(), free: true },
@@ -206,7 +206,7 @@ function head() {
   swap($('bar'), button(t('close'), leave, { sign: 'Back', bare: true, name: 'close' }), el('div', { class: 'name' }, el('strong', { class: 'cut', title }, title), el('small', {}, under)),
     s && button(t('undo_step'), undo, { sign: 'Undo', bare: true, key: 'Ctrl+Z', off: off || !s.undo, name: 'undo' }), s && button(t('redo'), redo, { sign: 'Redo', bare: true, key: 'Ctrl+Shift+Z', off: off || !s.redo, name: 'redo' }), ...(s ? page.bar(off) : []),
     el('span', { class: 'grow' }), s && button(t('menu'), e => menu(e.currentTarget, [...page.more(off), null, { sign: 'Info', label: t('keys'), key: '?', act: page.help }]), { sign: 'More', bare: true, name: 'more' }),
-    s && page.saveAs && button(t('save_as'), () => page.saveAs(), { off: off || !!saving, name: 'save-as', kind: 'wide' }), s && page.save && button(t('save'), () => page.save(), { kind: 'main', key: 'Ctrl+S', off: off || !!saving, name: 'save' }))
+    s && page.saveAs && page.saveAs !== page.save && button(t('save_as'), () => page.saveAs(), { off: off || !!saving, name: 'save-as', kind: 'wide' }), s && page.save && button(t(page.saveAs === page.save ? 'save_as' : 'save'), () => page.save(), { kind: 'main', key: 'Ctrl+S', off: off || !!saving, name: 'save' }))
 }
 /** La barra com'è adesso, se cambia qualcosa che la pagina ci mette. */
 export const reheads = () => head()

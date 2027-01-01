@@ -47,6 +47,7 @@ import net.maxeo.casadoc.ui.hide.HideIcon
 import net.maxeo.casadoc.ui.hide.HideScreen
 import net.maxeo.casadoc.ui.photoedit.PhotoEditorScreen
 import net.maxeo.casadoc.ui.photoedit.UnfinishedDialog
+import net.maxeo.casadoc.ui.soundedit.SoundScreens
 import java.io.File
 
 /** Vero mentre sopra i visori c'è il taglio di un video: quello sotto deve fermarsi e lasciare il decodificatore. */
@@ -68,6 +69,7 @@ fun retouchActions(model: AppViewModel, file: File, item: ManifestItem, kind: Fi
         MenuAction(CutIcon, tr(R.string.retouch_video)) { model.retouching.open(RetouchTarget(file, item, document, volume), kind) },
         MenuAction(net.maxeo.casadoc.ui.studio.EditorIcon, tr(R.string.studio_open_in_editor)) { model.videoEditor.openFile(file) },
     )
+    FileKind.AUDIO -> if (net.maxeo.casadoc.soundedit.SoundMedia.cuts(file)) listOf(MenuAction(CutIcon, tr(R.string.sound_cut)) { model.soundEditor.open(RetouchTarget(file, item, document, volume)) }) else emptyList()
     else -> emptyList()
 }
 
@@ -79,6 +81,7 @@ fun RetouchScreens(model: AppViewModel) {
     model.hiding.session?.takeIf { it.vault == null }?.let { HideScreen(model, it) }
     model.photoEditor.session?.let { PhotoEditorScreen(model, it) }
     if (model.photoEditor.unfinished != null) UnfinishedDialog(model.photoEditor)
+    SoundScreens(model)
 }
 
 @Composable

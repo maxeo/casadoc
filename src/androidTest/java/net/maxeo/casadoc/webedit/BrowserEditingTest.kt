@@ -19,6 +19,7 @@ import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.photoedit.PhotoCommands
 import net.maxeo.casadoc.photoedit.SaveFormat
 import net.maxeo.casadoc.smoke.Samples
+import net.maxeo.casadoc.soundedit.SoundCommands
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -398,5 +399,130 @@ class BrowserEditingTest : BrowserTest() {
         assertEquals(SaveFormat.ORA, SaveFormat.ofLayers(file))
         assertTrue(was != file.lastModified() to file.length())
         assertEquals("una copia sola", 1, app.library.list().size)
+    }
+
+    // ---------------------------------------------------------------- audio
+
+    /** Lo stesso audio tagliato dal browser e dall'app con gli stessi comandi dà lo stesso file; quello che si ascolta è quello che si salva. */
+    @Test fun anAudioIsCutTheSameHereAndThere() {
+        val f = sound("prova voce.wav", 30)
+        val was = f.readBytes()
+        val p = page()
+        val o = p.open("prova voce.wav")
+        val id = o["id"].text!!
+        assertEquals("audio", o["kind"].text)
+        assertFalse("il percorso non esce", folder.path in Json.compact(o))
+        val s = Stream(p, id)
+        fun state() = Json.parse(String(p.get("/api/edit/state", "id" to id).second)) as JsonObject
+        until("l'onda") { app.soundDesk.maps.known(f) != null }
+        val tag = (o["files"] as JsonObject).fields.keys.single()
+        val end = System.currentTimeMillis() + 10_000
+        while (!((state()["files"] as JsonObject)[tag] as JsonObject).yes("wave")) { assertTrue("letta", System.currentTimeMillis() < end); Thread.sleep(50) }
+        assertEquals(3_000f, p.get("/api/edit/wave", "id" to id, "file" to tag).second.size.toFloat(), 2f)
+        assertEquals(404, p.get("/api/edit/wave", "id" to id, "file" to "0011223344556677").first)
+        // un gesto è un passo solo
+        val piece = ((((o["project"] as JsonObject)["pieces"] as JsonArray).items.single()) as JsonObject)["id"].text!!
+        for (end in 29 downTo 26) p.act(id, """{"do":"trim","piece":"$piece","end":${end}000000}""", live = true)
+        assertEquals(25_000_000L, p.act(id, """{"do":"trim","piece":"$piece","end":25000000}""").number("length"))
+        assertEquals(20_000_000L, p.act(id, """{"do":"cut","from":4000000,"to":9000000}""").number("length"))
+        p.act(id, """{"do":"copy","from":1000000,"to":2000000}""")
+        val last = p.act(id, """{"do":"paste","at":12000000}""")
+        assertEquals(21_000_000L, last.number("length"))
+        assertEquals("da togliere tutto no", 409, p.send("/api/edit/do", """{"id":"$id","orders":[{"do":"cut","from":0,"to":21000000}]}""").first)
+        // l'originale è di un browser solo, e il telefono lo sa
+        assertEquals("browser", (page().post("open", """{"at":${Json.compact(JsonText(p.at("prova voce.wav")))}}""")["held"] as JsonObject)["by"].text)
+        val formats = Json.parse(String(p.get("/api/edit/formats", "id" to id).second)) as JsonObject
+        assertEquals("WAV", formats["like"].text)
+        fun save(how: String) = (Json.parse(String(p.send("/api/edit/save", """{"id":"$id",$how}""").second).trim().lines().last()) as JsonObject).also { assertNotNull(Json.compact(it), it["at"]) }
+        val made = save(""""format":"WAV"""")
+        val there = File(folder, made["name"].text!!)
+        assertEquals("prova voce (${net.maxeo.casadoc.l10n.tr(net.maxeo.casadoc.R.string.sound_suffix)}).wav", there.name)
+        assertEquals("prova diversa.m4a", save(""""format":"M4A","name":"prova diversa"""")["name"].text)
+        assertTrue("fuori dalla cartella no", "error" in String(p.send("/api/edit/save", """{"id":"$id","format":"WAV","name":"../fuori"}""").second))
+        assertTrue("si ascolta quello che si salva", there.readBytes().contentEquals(p.get("/api/edit/hear", "id" to id, "v" to "${state().number("sound")}").second))
+        assertFalse("salvato: niente da riprendere", state().yes("changed"))
+        p.post("close", """{"id":"$id"}""")
+        until("il canale chiuso") { s.over }
+        assertTrue(was.contentEquals(f.readBytes()))
+
+        // gli stessi comandi, dati dall'app
+        val volume = Environment.getExternalStorageDirectory()
+        val item = net.maxeo.casadoc.format.ManifestItem("prova", f.name, "prova voce", JsonObject())
+        main { model.soundEditor.open(RetouchTarget(f, item, null, volume)) }
+        until("aperto nell'app") { model.soundEditor.session != null }
+        main {
+            val e = model.soundEditor.session!!
+            fun run(text: String) = assertTrue(text, e.run(SoundCommands.read(Json.parse(text))))
+            run("""{"do":"trim","piece":"${e.project.pieces.single().id}","end":25000000}""")
+            run("""{"do":"cut","from":4000000,"to":9000000}""")
+            run("""{"do":"copy","from":1000000,"to":2000000}""")
+            run("""{"do":"paste","at":12000000}""")
+            model.soundEditor.save(net.maxeo.casadoc.video.SaveFormat.WAV, "prova dall'app")
+        }
+        val here = File(folder, "prova dall'app.wav")
+        until("salvato dall'app") { !model.soundEditor.saving && here.isFile }
+        assertTrue("lo stesso file", here.readBytes().contentEquals(there.readBytes()))
+        main { model.soundEditor.close() }
+    }
+
+    /** Ricaricando la pagina di un audio si ritrova la stessa sessione e si ascolta ancora, e passando a un altro quella di prima si chiude subito. */
+    @Test fun aReloadedAudioFindsItsWork() {
+        sound("prova ricaricato.wav", 10)
+        val p = page()
+        val at = p.at("prova ricaricato.wav").let { """{"at":${Json.compact(JsonText(it))}}""" }
+        val both = java.util.Collections.synchronizedList(ArrayList<JsonObject>())
+        List(2) { thread { both += p.post("open", at) } }.forEach { it.join() }
+        val id = both.map { it["id"].text }.distinct().single()!!
+        val s = Stream(p, id)
+        val cut = p.act(id, """{"do":"cut","from":2000000,"to":4000000}""")
+        p.post("close", """{"id":"$id","leaving":true}""")
+        until("il canale lasciato", 5) { s.over }
+        val again = p.post("open", at)
+        assertEquals(id, again["id"].text)
+        assertTrue(again.yes("undo"))
+        assertEquals(8_000_000L, again.number("length"))
+        Stream(p, id)
+        val (status, heard) = p.get("/api/edit/hear", "id" to id, "v" to "${cut.number("sound")}")
+        assertEquals(200, status)
+        assertTrue("${heard.size}", heard.size > 8 * 2 * 8_000)
+        Thread.sleep(BrowserEditing.SOON + 2_000)
+        assertNotNull("chi è tornato resta", app.browserEditing.seat(id))
+        // tanti uno dietro l'altro: ognuno si chiude, e il prossimo si apre sempre
+        p.post("close", """{"id":"$id"}""")
+        for (n in 1..6) {
+            sound("prova fila $n.wav", 2)
+            p.post("close", """{"id":"${p.open("prova fila $n.wav")["id"].text}"}""")
+        }
+    }
+
+    /** Il browser se ne va, e il telefono riprende da dove si era; da uno all'altro passa tutto. */
+    @Test fun anAudioPassesFromTheBrowserToThePhone() {
+        val f = sound("prova passa.wav", 10)
+        val p = page()
+        val id = p.open("prova passa.wav")["id"].text!!
+        Stream(p, id)
+        p.act(id, """{"do":"split","at":5000000}""")
+        val item = net.maxeo.casadoc.format.ManifestItem("prova", f.name, "prova passa", JsonObject())
+        val target = RetouchTarget(f, item, null, Environment.getExternalStorageDirectory())
+        main { model.soundEditor.open(target) }
+        until("la domanda") { model.taking != null }
+        main { model.taking!!.go() }
+        until("sul telefono") { model.soundEditor.session != null }
+        main { assertEquals(2, model.soundEditor.session!!.project.pieces.size) }
+        assertEquals(410, p.get("/api/edit/hear", "id" to id, "v" to "1").first)
+        // chiudendo resta la bozza: riaprendo si sceglie, e si può ricominciare
+        main { model.soundEditor.close() }
+        until("la bozza") { app.soundDesk.drafts.all().keys.any { it.origin.path == f.path } }
+        main { model.soundEditor.open(target) }
+        until("la scelta") { model.soundEditor.unfinished != null }
+        main { model.soundEditor.resume() }
+        until("ripreso") { model.soundEditor.session?.project?.pieces?.size == 2 }
+        main { model.soundEditor.close() }
+        Thread.sleep(500)
+        assertNotNull(p.post("open", """{"at":${Json.compact(JsonText(p.at("prova passa.wav")))}}""")["unfinished"])
+        val again = p.post("open", """{"at":${Json.compact(JsonText(p.at("prova passa.wav")))},"fresh":true}""")
+        assertFalse(again.yes("changed"))
+        p.post("close", """{"id":"${again["id"].text}","discard":true}""")
+        until("nessuna bozza") { app.soundDesk.drafts.all().keys.none { it.origin.path == f.path } }
     }
 }

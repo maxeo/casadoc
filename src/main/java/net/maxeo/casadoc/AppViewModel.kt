@@ -87,6 +87,7 @@ import net.maxeo.casadoc.ui.PdfEdit
 import net.maxeo.casadoc.ui.PdfFill
 import net.maxeo.casadoc.photoedit.PhotoWork
 import net.maxeo.casadoc.samplefiles.SampleFiles
+import net.maxeo.casadoc.soundedit.SoundWork
 import net.maxeo.casadoc.studio.MontageWork
 import net.maxeo.casadoc.ui.intro.IntroMode
 import net.maxeo.casadoc.video.ZoneEdits
@@ -200,7 +201,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     }) + inner.flatMap { x -> (listOf(x.file) + x.siblings).mapNotNull(library::idOf) } + converting.files.orEmpty().mapNotNull(library::idOf) +
         (pdfTools.merge?.pieces.orEmpty().map { it.file } + listOfNotNull(pdfTools.use?.file)).mapNotNull(library::idOf) +
         // il libro aperto nel lettore, se sta in Documenti
-        listOfNotNull(app.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id, photoEditor.session?.info?.origin?.let { it.document ?: it.item }) +
+        listOfNotNull(app.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id, photoEditor.session?.info?.origin?.let { it.document ?: it.item }, soundEditor.document) +
         collage.session?.photos.orEmpty().mapNotNull { library.idOf(it.file) } + ready.session?.files.orEmpty().mapNotNull(library::idOf)
 
     /** Quello che si sta modificando da un altro posto ([browser] null è il telefono), e come continuarlo qui. Col [job] il comando è stato chiesto, e si aspetta la risposta. */
@@ -211,7 +212,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     var taking by mutableStateOf<Taking?>(null)
 
     /** Chi sta modificando una di [keys] da un altro posto. */
-    internal fun elsewhere(vararg keys: String): Holder? = if (viewer == null) app.editors.browser(*keys) else app.editors.holder(keys.toSet()) { it !== photoEditor && it !== videoEditor }
+    internal fun elsewhere(vararg keys: String): Holder? = if (viewer == null) app.editors.browser(*keys) else app.editors.holder(keys.toSet()) { it !== photoEditor && it !== videoEditor && it !== soundEditor }
 
     /**
      * Se una di [keys] è aperta altrove prima si chiede se continuare qui; [open] riceve la sessione che passa di mano, o null se non c'è. Il telefono se la prende;
@@ -263,12 +264,18 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         taking = t
     }
 
-    private fun filesOf(work: Any): Collection<File> = if (work is PhotoWork) app.photoDesk.using(work.info) else (work as? MontageWork)?.files.orEmpty()
+    private fun filesOf(work: Any): Collection<File> = when (work) {
+        is PhotoWork -> app.photoDesk.using(work.info)
+        is MontageWork -> work.files
+        is SoundWork -> work.files + work.file
+        else -> emptyList()
+    }
 
     // arrivato quando qui non lo voleva più nessuno, o non si può vedere: sul disco c'è già
     private fun drop(work: Any) {
         if (work is PhotoWork) app.photoDesk.leave(work, keep = true)
         if (work is MontageWork) work.open = false
+        if (work is SoundWork) app.scope.launch(Dispatchers.Main) { app.soundDesk.leave(work, keep = true) }
     }
 
     /** Si lascia perdere: se il comando era stato chiesto non lo si aspetta più. */
@@ -318,6 +325,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         inner.clear()
         if (videoEditor.session?.document == true) videoEditor.close()
         if (photoEditor.session?.info?.origin?.path == null) photoEditor.aside()
+        if (soundEditor.document != null) soundEditor.close()
         if (session != null) closeDocument()
     }
 
@@ -454,11 +462,15 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         if (viewer == null) {
             app.editors.leave(photoEditor)
             app.editors.leave(videoEditor)
+            app.editors.leave(soundEditor)
+            soundEditor.close()
         } else {
             // qui non c'è più nessuno a cui chiedere, e quello che si è fatto resta. Il montaggio si lascia quando è sul disco
             handAsk?.answer?.invoke(true)
             photoEditor.away()
             app.editors.leave(photoEditor)
+            soundEditor.away()
+            app.editors.leave(soundEditor)
             app.scope.launch(Dispatchers.Main) {
                 videoEditor.away()
                 app.editors.leave(videoEditor)
@@ -624,6 +636,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     val cutouts get() = app.cutouts
     val studio = VideoStudio(app)
     val videoEditor = VideoEditor(this)
+    val soundEditor = SoundEditor(this)
     val projectImporting = ProjectImporting(this)
     val widgets = WidgetRequests(this)
     val backups = Backups(this)
@@ -633,10 +646,10 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     val samples = SampleFiles(this)
 
     /** Si sta modificando o preparando qualcosa che andando altrove si perderebbe. */
-    val busy get() = pdfEdit != null || pdfFill != null || editing.session != null || office.session != null || photoPdf.name != null || templates.place != null || converting.files != null || photoEditor.session != null || collage.session != null || ready.session != null
+    val busy get() = pdfEdit != null || pdfFill != null || editing.session != null || office.session != null || photoPdf.name != null || templates.place != null || converting.files != null || photoEditor.session != null || collage.session != null || ready.session != null || soundEditor.session != null
 
     /** Come [busy], ma una foto a livelli già salvata si può lasciare. */
-    val engaged get() = busy && !(photoEditor.session != null && !photoEditor.unsaved && pdfEdit == null && pdfFill == null && editing.session == null && office.session == null && photoPdf.name == null && templates.place == null && converting.files == null)
+    val engaged get() = busy && !(photoEditor.session != null && !photoEditor.unsaved && pdfEdit == null && pdfFill == null && editing.session == null && office.session == null && photoPdf.name == null && templates.place == null && converting.files == null && soundEditor.session == null)
 
     /** Una cosa nuova di tipo [kind], da scrivere, fotografare o preparare, nella cartella di Documenti che si guarda o in una del telefono. */
     fun create(kind: NewFile, name: String, place: NewPlace = NewPlace.Documents(folder), reserved: Reserved? = null) {
@@ -708,6 +721,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         if (session != null) closeDocument()
         videoEditor.listOpen = false
         if (studio.open != null) videoEditor.close()
+        soundEditor.close()
     }
 
     /** Il documento a cui si sta andando: l'elenco lo porta in vista e lo sceglie, come fa «Telefono» coi suoi file. */
@@ -1374,6 +1388,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         app.inHand += inHand
         app.editors.enter(photoEditor)
         app.editors.enter(videoEditor)
+        app.editors.enter(soundEditor)
         val left = saved.get<String>(OPEN_FILE)
         restoring += viewModelScope.launch {
             // un file di Documenti lasciato aperto si ritrova, se Android intanto chiude l'app

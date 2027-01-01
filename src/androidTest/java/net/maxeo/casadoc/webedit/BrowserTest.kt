@@ -10,6 +10,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.MainActivity
+import net.maxeo.casadoc.convert.Target
+import net.maxeo.casadoc.convert.media.SoundSink
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonBool
@@ -79,13 +81,14 @@ abstract class BrowserTest {
     @After fun clean() {
         if (!::scenario.isInitialized) return
         streams.forEach(Stream::close)
-        main { app.web.stop(); model.taking = null; model.photoEditor.later(); model.photoEditor.close(); model.videoEditor.close() }
-        until("tutto chiuso", 20) { app.browserEditing.documents().isEmpty() && model.videoEditor.session == null }
+        main { app.web.stop(); model.taking = null; model.photoEditor.later(); model.photoEditor.close(); model.videoEditor.close(); model.soundEditor.later(); model.soundEditor.close() }
+        until("tutto chiuso", 20) { app.browserEditing.documents().isEmpty() && model.soundEditor.session == null && model.videoEditor.session == null }
         Thread.sleep(6_000)
         scenario.close()
         app.library.list().forEach { app.library.delete(it.id) }
         app.montageDesk.projects.list().filter { it.name.startsWith("prova") }.forEach { app.montageDesk.projects.delete(it.id) }
         app.photoDesk.drafts.all().filter { it.value.first.title.startsWith("prova") }.keys.forEach(app.photoDesk.drafts::delete)
+        app.soundDesk.drafts.all().keys.filter { it.title.startsWith("prova") }.forEach { app.soundDesk.drafts.delete(it.id) }
         folder.deleteRecursively()
     }
 
@@ -163,6 +166,14 @@ abstract class BrowserTest {
         val b = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565).also { it.eraseColor(color) }
         f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 90, it) }
         b.recycle()
+    }
+    /** Una nota che sale, per canale, in un WAV. */
+    protected fun sound(name: String, seconds: Int) = File(folder, name).also { f ->
+        SoundSink.open(f, Target.valueOf(f.extension.uppercase()), 44_100, 2, 192).use { to ->
+            val b = ShortArray(44_100 * seconds * 2) { i -> (Math.sin((i / 2) * (200 + i / 2 / 2_000) * 2 * Math.PI / 44_100) * 12_000).toInt().toShort() }
+            to.write(b, b.size)
+            to.finish()
+        }
     }
     protected fun JsonObject.number(name: String) = (this[name] as JsonNumber).raw.toLong()
     protected fun JsonObject.yes(name: String) = (this[name] as? JsonBool)?.value == true

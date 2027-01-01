@@ -302,7 +302,9 @@ class ScreenTest {
         val word = ask { js(page, "(()=>{const w=document.createTreeWalker(document.body,4);let n;while((n=w.nextNode())&&!n.data.includes('casa casa casa casa casa casa'));const r=document.createRange();r.setStart(n,20);r.setEnd(n,24);const b=r.getBoundingClientRect();return (b.left+b.width/2)+','+(b.top+b.height/2)})()") }
         val (x, y) = word.await().trim('"').split(',').map { it.toFloat() * ask { page.resources.displayMetrics.density } }
         tap(ask { IntArray(2).also(page::getLocationOnScreen).let { Offset(it[0] + x, it[1] + y) } }, 900)
-        until("una parola scelta") { screens.shown!!.window.selecting }
+        runCatching { until("una parola scelta") { screens.shown!!.window.selecting } }.onFailure {
+            throw AssertionError("WebView ${WebView.getCurrentWebViewPackage()?.versionName}, scelto ${ask { js(page, "String(getSelection())+'|'+document.hasFocus()") }.await()}, a $x,$y", it)
+        }
         Thread.sleep(600)
         assertEquals("\"casa\"", ask { js(page, "String(getSelection())") }.await())
         key("c", ctrl = true)

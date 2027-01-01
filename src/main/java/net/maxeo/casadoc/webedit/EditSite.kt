@@ -21,6 +21,7 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.photoedit.PhotoCommands
 import net.maxeo.casadoc.photoedit.Spot
 import net.maxeo.casadoc.retouch.Box
+import net.maxeo.casadoc.soundedit.SoundCommands
 import net.maxeo.casadoc.studio.VideoCommands
 import net.maxeo.casadoc.web.Guest
 import net.maxeo.casadoc.web.HttpProblem
@@ -28,8 +29,10 @@ import net.maxeo.casadoc.web.HttpRequest
 import net.maxeo.casadoc.web.HttpResponse
 import net.maxeo.casadoc.web.Missing
 import net.maxeo.casadoc.web.Shelf
+import net.maxeo.casadoc.web.WebSite
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -99,6 +102,8 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
             image("image/jpeg", s.frame(r.query["file"] ?: throw HttpProblem(400), at, (r.query["side"] ?: "160").toIntOrNull() ?: throw HttpProblem(400), r.query["piece"]))
         } },
         "formats" to look { r, g -> seat(r.query["id"], g).let { s -> json(s.formats(r.query["light"] == "1", r.query["compact"] == "1") ?: throw HttpProblem(404)) } },
+        "hear" to Route(change = false, quiet = true) { r, g, _ -> answered { hear(seat(r.query["id"], g), g, r) } },
+        "wave" to look { r, g -> seat(r.query["id"], g).let { s -> image("application/octet-stream", s.wave(r.query["file"] ?: throw HttpProblem(400))) } },
         "stream" to Route(change = false, quiet = true) { r, g, _ -> answered { stream(seat(r.query["id"], g), g) } },
         "open" to change(::open),
         "claim" to change { g, b -> json(JsonObject("given" to JsonBool(there { editing.claim(g, b, ::shelf) }))) },
@@ -169,6 +174,7 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
         return when (kind) {
             "photo" -> of(PhotoCommands, BrowserCommands.photoNot)
             "video" -> of(VideoCommands, BrowserCommands.videoNot)
+            "audio" -> of(SoundCommands, BrowserCommands.audioNot)
             else -> throw HttpProblem(400)
         }
     }
@@ -200,6 +206,26 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
     }
 
     private fun image(type: String, bytes: ByteArray?) = HttpResponse.bytes(200, type, bytes ?: throw HttpProblem(404))
+
+    /** L'audio com'è adesso, come un file WAV che non c'è: il browser ne chiede i pezzi che gli servono, e si calcolano mentre si mandano. */
+    private fun hear(s: Seat, g: Guest, r: HttpRequest): HttpResponse {
+        val stream = s.hear(r.query["v"]?.toLongOrNull() ?: throw HttpProblem(400)) ?: throw HttpProblem(404)
+        val range = r.headers["range"]?.let { WebSite.part(it, stream.size) }
+        val headers = listOf("Content-Type" to "audio/wav", "Accept-Ranges" to "bytes")
+        if (range != null && range.isEmpty()) return HttpResponse(416, listOf("Content-Range" to "bytes */${stream.size}"), 0) {}
+        val from = range?.first ?: 0
+        val length = if (range == null) stream.size else range.last - range.first + 1
+        return HttpResponse(if (range == null) 200 else 206, if (range == null) headers else headers + ("Content-Range" to "bytes $from-${range.last}/${stream.size}"), length) { out ->
+            stream.write(from, length, object : OutputStream() {
+                override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
+                override fun write(b: ByteArray, off: Int, len: Int) {
+                    // un originale entrato in Cassaforte, o chi è uscito: da subito non esce più niente
+                    if (s.gone != null || !g.inside) throw IOException()
+                    out.write(b, off, len)
+                }
+            })
+        }
+    }
 
     /** Il canale delle immagini e degli avvisi: resta aperto. */
     private fun stream(s: Seat, g: Guest) = HttpResponse(200, listOf("Content-Type" to "application/octet-stream"), -1) { out ->

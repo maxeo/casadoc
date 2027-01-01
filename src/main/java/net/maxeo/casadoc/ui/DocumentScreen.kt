@@ -464,6 +464,7 @@ private fun itemActions(model: AppViewModel, d: Document, list: Collection, a: M
     add(MenuAction(Icons.Save, tr(R.string.common_copy_to)) { save(d.id, option) })
     if (list == Collection.ATTACHMENTS) add(MenuAction(Icons.Document, tr(R.string.library_copy_out)) { model.bundles.copyOut(d.id, a.id) })
     if (d.canEdit) {
+        if (list == Collection.AUDIO) addAll(retouchActions(model, d.file(a.file), a, FileKind.AUDIO, d))
         add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { itemDialog.value = ItemDialog(list, a, rename = true) })
         add(MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { itemDialog.value = ItemDialog(list, a, rename = false) })
     }
