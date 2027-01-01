@@ -251,8 +251,8 @@ The animated guides (Tools → Guides) are fake CasaDoc screens with a finger th
    HTML, each action changes the state. Draw what the real screen shows, with the app's names: `k.w('files_move')` and `k.n(key, count)` take
    them from the resources, `k.top`, `k.row`, `k.nav`… are the parts every screen has, `k.d` the sample data of `tools/screenshots/texts.py`.
    Elements that can be touched carry `data-a` (action), `data-v` (value), `data-h` (action on long press) and `data-t` (name for the steps).
-2. A guide is data, in `guides/<topic>.js`: `guide(id, { topic, screen, icon, steps })`, with 3 to 8 steps made with `tap`, `hold`, `type`,
-   `drag` and `scroll`: the target (`T(name)` or `A(action)`), the action and its value. `names` fills the placeholders of the sentence with
+2. A guide is data, in `guides/<topic>.js`: `guide(id, { topic, screen, icon, steps })`, with 3 to 8 steps made with `tap`, `click` (a tap
+   with the mouse, for the pages seen from a computer), `hold`, `type`, `drag` and `scroll`: the target (`T(name)` or `A(action)`), the action and its value. `names` fills the placeholders of the sentence with
    the names of buttons: a key, or `k => k.w(key, value)` for a name with a placeholder of its own; `endNames` does the same for the last one.
 3. The texts go in `strings_guides*.xml` in every language: `guide_<id>`, `guide_<id>_detail`, `guide_<id>_1`… one per step, `guide_<id>_end`.
 4. A line in `ui/guides/Guides.kt`, with where «Try it now» leads.

@@ -45,6 +45,7 @@ import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.Section
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.ui.AppMenu
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.Loading
@@ -65,6 +66,21 @@ fun howTo(model: AppViewModel, id: String): MenuAction? = Guides.of(id)?.let { g
 fun HowToButton(model: AppViewModel, id: String) {
     val g = Guides.of(id) ?: return
     IconAction(Icons.Info, stringResource(R.string.guides_how)) { model.guides.show(g) }
+}
+
+/** Lo stesso dove le guide sono più di una: si sceglie quale da un menu. */
+@Composable
+fun HowToMenu(model: AppViewModel, vararg ids: String) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconAction(Icons.Info, stringResource(R.string.guides_how)) { open = true }
+        AppMenu(open, { open = false }) {
+            for (g in ids.mapNotNull(Guides::of)) DropdownMenuItem({ Text(stringResource(g.title), style = MaterialTheme.typography.bodyLarge) }, {
+                open = false
+                model.guides.show(g)
+            }, leadingIcon = { Icon(g.icon, null, Modifier.size(22.dp)) })
+        }
+    }
 }
 
 /** La voce in evidenza in cima a Strumenti. */

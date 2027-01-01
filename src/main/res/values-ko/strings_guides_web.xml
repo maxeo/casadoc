@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_computer">컴퓨터에서 CasaDoc 사용하기</string>
+    <string name="guide_computer_detail">브라우저에서 파일 열기, 편집, 주고받기</string>
+    <string name="guide_computer_1">%1$s 화면의 %2$s 항목에서 %3$s 버튼을 탭하세요.</string>
+    <string name="guide_computer_2">%1$s 버튼을 탭하면 주소가 나타납니다.</string>
+    <string name="guide_computer_3">같은 Wi-Fi 네트워크에 연결된 컴퓨터에서 브라우저를 열고 그 주소를 입력하세요.</string>
+    <string name="guide_computer_4">휴대전화에서 %1$s 버튼을 탭하고 컴퓨터에 보이는 코드에 카메라를 대세요.</string>
+    <string name="guide_computer_5">휴대전화의 파일입니다. 클릭하면 선택되고, 두 번 클릭하면 열립니다.</string>
+    <string name="guide_computer_6">%1$s 버튼을 클릭하면 컴퓨터에도 저장됩니다.</string>
+    <string name="guide_computer_7">%1$s 버튼으로 컴퓨터의 파일을 휴대전화에 넣습니다. 페이지로 끌어다 놓아도 됩니다.</string>
+    <string name="guide_computer_8">다 쓴 다음 위쪽의 %1$s 버튼을 클릭하세요.</string>
+    <string name="guide_computer_end">완료: 금고, 설정, 백업, 카메라, 마이크는 휴대전화에서만 쓸 수 있습니다.</string>
+
+    <string name="guide_otherphone">다른 휴대전화에서 CasaDoc 사용하기</string>
+    <string name="guide_otherphone_detail">브라우저에서 앱 전체를, 태블릿에서도</string>
+    <string name="guide_otherphone_1">%1$s 화면의 %2$s 항목에서 %3$s 버튼을 탭하세요.</string>
+    <string name="guide_otherphone_2">%1$s 버튼을 탭하면 주소가 나타납니다.</string>
+    <string name="guide_otherphone_3">같은 Wi-Fi 네트워크에 연결된 다른 휴대전화에서 브라우저를 열고 그 주소를 입력하세요.</string>
+    <string name="guide_otherphone_4">이 휴대전화에서 %1$s 버튼을 탭하고 코드에 카메라를 대세요.</string>
+    <string name="guide_otherphone_5">평소처럼 쓸 수 있는 내 앱입니다. 폴더를 탭하세요.</string>
+    <string name="guide_otherphone_6">파일 페이지로 바꾸려면 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_otherphone_7">%1$s 항목을 탭하세요.</string>
+    <string name="guide_otherphone_end">완료: 소리는 CasaDoc이 있는 휴대전화에서 납니다. 금고, 설정, 백업, 카메라, 마이크는 그 휴대전화에서만 쓸 수 있고, 앱이 다른 곳에 열려 있는 동안에는 그 휴대전화의 금고도 닫혀 있습니다.</string>
+
+    <string name="guide_webphoto">컴퓨터에서 사진 편집하기</string>
+    <string name="guide_webphoto_detail">휴대전화와 같은 도구를 큰 화면에서</string>
+    <string name="guide_webphoto_1">컴퓨터에 열린 페이지에서 사진을 클릭하세요.</string>
+    <string name="guide_webphoto_2">%1$s 버튼을 클릭하세요.</string>
+    <string name="guide_webphoto_3">%1$s 버튼을 클릭하세요. 옆에는 레이어부터 텍스트까지 다른 도구가 있습니다.</string>
+    <string name="guide_webphoto_4">필터를 고르면 사진이 바로 바뀝니다.</string>
+    <string name="guide_webphoto_5">%1$s 버튼을 클릭하세요.</string>
+    <string name="guide_webphoto_6">형식을 고르고 %1$s 버튼을 클릭하세요.</string>
+    <string name="guide_webphoto_end">완료: 새 사진은 휴대전화에 있고 원본은 바뀌지 않습니다. 중간에 멈춰도 초안은 휴대전화에 남습니다.</string>
+
+    <string name="guide_webvideo">컴퓨터에서 동영상 편집하기</string>
+    <string name="guide_webvideo_detail">브라우저에서 자르고, 합치고, 내보내기</string>
+    <string name="guide_webvideo_1">컴퓨터에 열린 페이지에서 동영상을 클릭하세요.</string>
+    <string name="guide_webvideo_2">%1$s 버튼을 클릭하세요.</string>
+    <string name="guide_webvideo_3">타임라인 위의 시간 눈금에서 자르고 싶은 곳을 클릭하세요.</string>
+    <string name="guide_webvideo_4">%1$s 버튼을 클릭하면 동영상이 두 클립이 됩니다.</string>
+    <string name="guide_webvideo_5">필요 없는 클립을 클릭하세요.</string>
+    <string name="guide_webvideo_6">%1$s 버튼을 클릭하세요.</string>
+    <string name="guide_webvideo_7">동영상이 마음에 들면 %1$s 버튼을 클릭하세요.</string>
+    <string name="guide_webvideo_8">형식을 고르고 %1$s 버튼을 다시 클릭하세요.</string>
+    <string name="guide_webvideo_end">완료: 동영상은 휴대전화에 만들어지고, 그다음 다운로드할 수 있습니다. 음성 녹음과 새 촬영은 휴대전화에서만 합니다.</string>
+
+    <string name="guide_cutaudio">오디오 자르기</string>
+    <string name="guide_cutaudio_detail">필요한 부분만 남기기</string>
+    <string name="guide_cutaudio_1">오디오를 열고 %1$s 메뉴에서 %2$s 항목을 탭하세요.</string>
+    <string name="guide_cutaudio_2">시작할 곳에 선이 올 때까지 파형을 드래그하세요.</string>
+    <string name="guide_cutaudio_3">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_cutaudio_4">끝낼 곳까지 파형을 다시 드래그하세요.</string>
+    <string name="guide_cutaudio_5">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_cutaudio_6">%1$s 버튼을 탭하면 나머지가 사라집니다.</string>
+    <string name="guide_cutaudio_7">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_cutaudio_8">형식을 고르고 %1$s 버튼을 다시 탭하세요.</string>
+    <string name="guide_cutaudio_end">완료: 새 파일이 생기고 원본은 그대로입니다. 컴퓨터에서도 할 수 있습니다.</string>
+</resources>

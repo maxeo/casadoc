@@ -17,6 +17,7 @@
     <string name="guides_step">第 %1$d 步，共 %2$d 步</string>
     <string name="guides_phone">示例手机。%1$s</string>
     <string name="guides_do_tap">点按</string>
+    <string name="guides_do_click">单击</string>
     <string name="guides_do_hold">长按</string>
     <string name="guides_do_drag">拖动</string>
     <string name="guides_do_scroll">滚动</string>

@@ -17,6 +17,7 @@
     <string name="guides_step">%2$d단계 중 %1$d단계</string>
     <string name="guides_phone">예시 휴대전화. %1$s</string>
     <string name="guides_do_tap">탭</string>
+    <string name="guides_do_click">클릭</string>
     <string name="guides_do_hold">길게 누르기</string>
     <string name="guides_do_drag">드래그</string>
     <string name="guides_do_scroll">스크롤</string>
