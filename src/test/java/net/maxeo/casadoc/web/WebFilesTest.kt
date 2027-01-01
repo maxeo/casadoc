@@ -434,6 +434,36 @@ class WebFilesTest {
         assertFalse("allow-same-origin" in rule)
     }
 
+    /** Un file ostile non apre nemmeno un collegamento in anticipo, che la regola della cornice non ferma, comunque lo scriva. */
+    @Test fun aHostilePageConnectsNowhere() {
+        val out = "http://evil.example"
+        val tricks = listOf("<link rel=preconnect href=$out>", "<link data-x=\" rel='stylesheet'>\" rel=preconnect href='$out'>", "<LINK/rel='dns-prefetch'/href='$out'>", "<link\nrel=stylesheet rel=preconnect href='$out' x='>'>",
+            "<link rel='stylesheet preconnect' href='$out'>", "<link rel=preconnect rel=stylesheet href='$out'>", "<p title=\"<link rel=stylesheet href='><link rel=preconnect href=$out>'>\">", "<!-- <link rel=stylesheet href='--><link rel=preconnect href=$out>'> -->",
+            "<iframe srcdoc=\"&lt;link rel=preconnect href='$out'&gt;\"></iframe>", "<IFRAME =x srcdoc='&#60;link rel=preconnect href=$out>'></iframe>", "<meta http-equiv=refresh content='0;url=$out'>", "<link http-equiv=refresh content='0;url=$out'>",
+            "<svg><link rel=preconnect href='$out'/></svg>", "<template shadowrootmode=open><link rel=preconnect href='$out'></template>", "<link rel=preconnect href='$out'")
+        for (where in listOf<(String) -> String>({ "<!doctype html><html><head>$it</head><body><p>Testo</p></body></html>" }, { "$it<html><head></head><body><p>Testo</p></body></html>" }, { "<p>Testo</p>$it" })) for (trick in tricks) {
+            phone("ostile.html").writeText(where(trick))
+            val id = open(top + "ostile.html").json["id"].text!!
+            b.framed(id, "open")
+            val text = b.framed(id, Regex("<iframe[^>]* src=\"([^\"]+)\"").find(b.framed(id, "part/0").text)!!.groupValues[1]).text
+            // un link è nostro o non c'è; una cornice ha già il suo contenuto, e un meta il suo ordine
+            for (m in Regex("<(link|iframe|meta)[\\s/>]", RegexOption.IGNORE_CASE).findAll(text)) assertTrue("$trick\n$text", listOf("<link rel=\"stylesheet\" href=\"", "<iframe srcdoc=&#32; ", "<meta http-equiv=x ").any { text.startsWith(it, m.range.first) })
+            for (m in Regex("<link rel=\"stylesheet\" href=\"([^\"]*)\"([^>]*)>").findAll(text)) assertTrue(trick, '<' !in m.groupValues[1] && '>' !in m.groupValues[1] && m.groupValues[2].isEmpty())
+            b.post("/api/close", of("id" to say(id)))
+        }
+    }
+
+    /** I fogli di stile restano, scritti da noi. */
+    @Test fun styleSheetsAreKept() {
+        assertEquals("<link rel=\"stylesheet\" href=\"m1?a=1&amp;b\" media=\"print\"><p>", ForeignPage.closed("<link type='text/css' media=print href='m1?a=1&amp;b' rel=StyleSheet /><p>"))
+        assertEquals("<link rel=\"stylesheet\" href=\"m1\">", ForeignPage.closed("<link rel=stylesheet href=m1 media='x\"onload'>"))
+        assertEquals("<p>a<b</p>", ForeignPage.closed("<p>a<b</p>"))
+        // tanti tag mai chiusi non devono costare
+        val since = System.nanoTime()
+        for (tag in listOf("<link a ", "<link a=", "<link a='", "<link a=\"", "<link a='<link b=\"", "<link/")) ForeignPage.closed(tag.repeat(500_000))
+        assertTrue(System.nanoTime() - since < 20_000_000_000)
+    }
+
     @Test fun whatEntersTheVaultCloses() {
         val file = kit.library.createFile("riga".byteInputStream(), "a.txt", null)
         val id = open("docs:i/$file").json["id"].text!!
