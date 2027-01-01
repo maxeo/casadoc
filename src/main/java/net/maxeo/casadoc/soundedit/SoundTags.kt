@@ -33,7 +33,7 @@ class SoundTags(val title: String? = null, val artist: String? = null, val album
     fun put(file: File, format: SaveFormat, length: Long, gap: SoundGap? = null) {
         if (empty && gap == null) return
         when (format) {
-            SaveFormat.M4A -> ChapterWriter.append(file, mp4(gap), move = true)
+            SaveFormat.M4A -> ChapterWriter.append(file, mp4(gap))
             SaveFormat.MP3 -> rewritten(file) { from, to ->
                 to.write(id3(length))
                 from.copyTo(to, 1 shl 16)

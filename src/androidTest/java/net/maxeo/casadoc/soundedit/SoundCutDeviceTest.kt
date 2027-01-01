@@ -10,10 +10,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import net.maxeo.casadoc.CasadocApp
+import net.maxeo.casadoc.audio.ChapterWriter
+import net.maxeo.casadoc.audio.SpeechFile
 import net.maxeo.casadoc.convert.Target
+import net.maxeo.casadoc.convert.media.Mp4Samples
 import net.maxeo.casadoc.convert.media.SoundSink
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.media.Mp4
 import net.maxeo.casadoc.photoedit.PhotoPlace
 import net.maxeo.casadoc.smoke.Samples
 import net.maxeo.casadoc.soundedit.SoundCommands.AT
@@ -290,6 +294,26 @@ class SoundCutDeviceTest {
             assertTrue("$format ${t.cover?.size}", t.cover != null && t.cover!!.contentEquals(cover))
             if (format == SaveFormat.M4A) assertEquals(listOf(0L to "Uno", 15_000_000L to "Tre"), desk.chapters(out).filter { it.title != "Due" }.map { it.at to it.title })
             assertTrue("$format", abs(desk.maps.of(out) {}.length - w.project.length) < 100_000)
+        }
+    }
+
+    /** I capitoli della lettura ad alta voce: in un file corto, che Android scrive con l'indice in testa, e in uno lungo; il suono resta com'era. */
+    @Test fun spokenChaptersStay() {
+        for (seconds in listOf(4, 400)) {
+            val f = File(folder, "lettura $seconds.m4a")
+            val second = ByteArray(24_000 * 2) { n -> if (n % 2 == 0) 0 else ((n / 80 % 2) * 40 - 20).toByte() }
+            SpeechFile(f).use { out ->
+                repeat(seconds) { out.add(second, second.size, 24_000) }
+                out.finish()
+            }
+            fun samples() = Mp4Samples(f).use { it.tracks.single().sizes.toList() }
+            fun index() = f.readBytes().let { b -> String(b, Charsets.ISO_8859_1) }.let { it.indexOf("moov") < it.indexOf("mdat") }
+            val was = desk.maps.of(f) {}.length to samples()
+            log("lettura di $seconds s: indice in testa ${index()}")
+            ChapterWriter.write(f, listOf(0.0 to "Pagina 1", seconds / 2.0 to "Pagina 2"))
+            assertEquals(listOf(0.0 to "Pagina 1", seconds / 2.0 to "Pagina 2"), Mp4.chapters(f).map { it.start to it.title })
+            val copy = f.copyTo(File(folder, "lettura $seconds copia.m4a"), true)
+            assertEquals(was, desk.maps.of(copy) {}.length to samples())
         }
     }
 

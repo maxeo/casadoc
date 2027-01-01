@@ -89,17 +89,17 @@ class Wave(val rate: Int, val channels: Int, val from: Long, val size: Long) {
 object ChapterWriter {
     private const val MAX = 255
 
-    /** [chapters]: secondo di inizio e titolo. Se il file non ha l'indice in fondo resta com'è. */
+    /** [chapters]: secondo di inizio e titolo. Se sono meno di due il file resta com'è. */
     fun write(file: File, chapters: List<Pair<Double, String>>) {
         if (chapters.size < 2) return
         append(file, chapters(chapters).let { box -> java.nio.ByteBuffer.allocate(8 + box.size).putInt(8 + box.size).put("udta".toByteArray()).put(box).array() })
     }
 
     /**
-     * Mette [box] in fondo all'indice di [file], se l'indice è in fondo al file. Android quello di un file corto lo scrive in testa: con [move] se ne fa una copia in
-     * fondo, e quello di prima diventa spazio vuoto; i posti che dice sono contati dall'inizio del file, e restano giusti.
+     * Mette [box] in fondo all'indice di [file]. Android quello di un file corto lo scrive in testa, dove non c'è posto per crescere: se ne fa una copia in fondo, e
+     * quello di prima diventa spazio vuoto; i posti che dice sono contati dall'inizio del file, e restano giusti.
      */
-    internal fun append(file: File, box: ByteArray, move: Boolean = false) {
+    internal fun append(file: File, box: ByteArray) {
         RandomAccessFile(file, "rw").use { f ->
             var at = 0L
             while (at + 8 <= f.length()) {
@@ -108,7 +108,7 @@ object ChapterWriter {
                 val type = String(ByteArray(4).also(f::readFully), Charsets.ISO_8859_1)
                 val whole = if (size == 1L) f.readLong() else size
                 if (whole < 8) return
-                if (type == "moov" && size != 1L && move && at + size < f.length()) {
+                if (type == "moov" && size != 1L && at + size < f.length()) {
                     val old = ByteArray((size - 8).toInt()).also(f::readFully)
                     f.seek(f.length())
                     f.writeInt((size + box.size).toInt())
