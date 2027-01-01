@@ -22,7 +22,8 @@ object SoundLevels {
 
     /** Misura un suono mentre lo si legge: il livello pesato come nella ITU-R BS.1770, e quello nella banda della voce. */
     class Meter(private val rate: Int, private val channels: Int) {
-        private val shelf = Biquad.highShelf(rate, channels, 1681.97, 4.0)
+        // quella della norma è a 1681,97 Hz, contati da un altro punto della salita
+        private val shelf = Biquad.highShelf(rate, channels, 1499.06, 4.0)
         private val deep = Biquad.highPass(rate, channels, 38.135, .5)
         private val speech = VoiceMeter(rate)
         private var mono = FloatArray(0)
@@ -68,7 +69,10 @@ object SoundLevels {
     fun even(loud: ByteArray): DuckCurve {
         val per = (EVERY / STEP).toInt()
         val energy = DoubleArray((loud.size + per - 1) / per) { i -> (i * per until minOf(loud.size, (i + 1) * per)).map { 10.0.pow(db(loud[it]) / 10.0) }.average() }
-        val gate = maxOf(QUIETEST, (mean(energy.filter { db(it) > QUIETEST }) ?: return DuckCurve(EVERY, FloatArray(0))) - BELOW)
+        val usual = mean(energy.filter { db(it) > QUIETEST }) ?: return DuckCurve(EVERY, FloatArray(0))
+        // chi parla molto più piano degli altri non è una pausa: le pause sono poco sopra il fruscio, che è il decimo più quieto
+        val hiss = db(energy.sorted()[energy.size / 10])
+        val gate = maxOf(QUIETEST, minOf(usual - BELOW, hiss + OVER))
         val spoken = BooleanArray(energy.size) { db(energy[it]) > gate }
         // le somme fin lì: la media di un tratto è una sottrazione
         val (sums, counts) = DoubleArray(energy.size + 1) to IntArray(energy.size + 1)
@@ -111,6 +115,7 @@ object SoundLevels {
     private const val MOST = 18f
     private const val QUIETEST = -60f
     private const val BELOW = 18f
+    private const val OVER = 12f
 }
 
 /** Le pause di un audio: i tratti in cui per un po' non si sente niente. */
@@ -121,6 +126,9 @@ object SoundPauses {
 
     /** Quanto silenzio resta prima e dopo, perché le parole non si attacchino. */
     const val KEPT = 150_000L
+
+    /** Un avanzo così corto, in cima o in fondo, è l'eco di quello che c'era prima del taglio. */
+    private const val EDGE = 40_000L
 
     /** I file dei pezzi si conoscono tutti. */
     fun ready(p: SoundProject, maps: (File) -> SoundMap?) = p.pieces.all { it.quiet || maps(it.file) != null }
@@ -148,6 +156,6 @@ object SoundPauses {
             }
             if (from >= 0) add(at(from), p.starts[i + 1])
         }
-        return out.filter { it.last - it.first >= least }.map { r -> (if (r.first == 0L) 0 else r.first + KEPT)..(if (r.last == p.length) r.last else r.last - KEPT) }.filter { it.last - it.first >= SoundEdits.SHORTEST }
+        return out.filter { it.last - it.first >= least }.map { r -> (if (r.first <= EDGE) 0 else r.first + KEPT)..(if (r.last >= p.length - EDGE) p.length else r.last - KEPT) }.filter { it.last - it.first >= SoundEdits.SHORTEST }
     }
 }

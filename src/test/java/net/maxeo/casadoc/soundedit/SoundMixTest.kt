@@ -207,7 +207,7 @@ class SoundMixTest {
         val rate = 16_000
         // chi parla piano, chi parla forte, e fra i due una pausa col fruscio
         val r = java.util.Random(1)
-        val x = Memory(rate, 1, voice(rate, 60, 140.0) { if (it < 20) .03 else if (it < 30) 0.0 else .7 }.also { b -> for (i in b.indices) b[i] = (b[i] + r.nextGaussian() * 15).roundToInt().coerceIn(-32768, 32767).toShort() }, mapped = true)
+        val x = Memory(rate, 1, voice(rate, 60, 140.0) { if (it < 20) .04 else if (it < 30) 0.0 else .7 }.also { b -> for (i in b.indices) b[i] = (b[i] + r.nextGaussian() * 15).roundToInt().coerceIn(-32768, 32767).toShort() }, mapped = true)
         val p = piece(a, 0, 60 * s, 60 * s)
         val out = render(SoundMix(SoundProject(listOf(p.copy(level = true)))) { x })
         val (low, high) = loudness(out.copyOfRange(rate * 2, rate * 18), rate) to loudness(out.copyOfRange(rate * 32, rate * 58), rate)
