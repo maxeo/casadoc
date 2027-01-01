@@ -32,6 +32,29 @@ class DraftsTest {
         assertTrue(text, "\"clip\"" !in text && "\"ready\"" !in text)
     }
 
+    /** L'impronta è del contenuto: con la stessa misura e la stessa data un altro file ne ha un'altra, e la bozza la ritrova com'era. */
+    @Test fun theOriginalIsKnownByItsContent() {
+        val f = temp.newFile("mare.jpg").apply { writeBytes(ByteArray(100) { 1 }); setLastModified(1_000_000) }
+        val (stamp, mark) = Drafts.stamp(f) to Drafts.mark(f)
+        val info = DraftInfo("Mare", origin.copy(clip = null), changed = true, mark = mark, added = listOf(Added(f, mark)))
+        drafts.save("x", project, info)
+        assertEquals(info, drafts.load("x")!!.second)
+        f.writeBytes(ByteArray(100) { 2 })
+        f.setLastModified(1_000_000)
+        assertEquals(stamp, Drafts.stamp(f))
+        assertTrue(mark != Drafts.mark(f))
+        // di uno grande si guardano il principio e la fine
+        val large = temp.newFile("grande.psb")
+        java.io.RandomAccessFile(large, "rw").use { it.setLength(40L shl 20) }
+        val was = Drafts.mark(large)
+        for (at in listOf(0L, (40L shl 20) - 1)) {
+            java.io.RandomAccessFile(large, "rw").use { it.seek(at); it.write(7) }
+            assertTrue("$at", was != Drafts.mark(large))
+            java.io.RandomAccessFile(large, "rw").use { it.seek(at); it.write(0) }
+        }
+        assertEquals(was, Drafts.mark(large))
+    }
+
     @Test fun aFinishedOneWithoutItsFilesGoesBackToBefore() {
         val photo = temp.newFile("a.jpg")
         val layers = temp.newFile("a.ora")
