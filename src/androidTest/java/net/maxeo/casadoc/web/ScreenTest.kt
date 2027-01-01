@@ -57,6 +57,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.io.OutputStream
+import java.lang.ref.WeakReference
 import java.nio.ByteBuffer
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
@@ -360,10 +361,12 @@ class ScreenTest {
 
     @Test fun twentyOpeningsLeaveNothing() {
         fun used(): Long { repeat(3) { Runtime.getRuntime().gc(); System.runFinalization(); Thread.sleep(300) }; return Debug.getNativeHeapAllocatedSize() + Runtime.getRuntime().run { totalMemory() - freeMemory() } }
+        val closed = ArrayList<WeakReference<Any>>()
         fun once(n: Int) {
             start()
             watch()
             until("la schermata") { said().size > 3 }
+            ask { closed += WeakReference(screens.shown!!) }
             if (n % 3 == 0) start(1600, 900)
             screens.stop(guest)
         }
@@ -374,7 +377,8 @@ class ScreenTest {
         repeat(20, ::once)
         Thread.sleep(1500)
         val more = (used() - before) / 1_000_000
-        Log.i(TAG, "memoria dopo 20 aperture: $more MB in più su ${before / 1_000_000}; fili $threads, poi ${Thread.activeCount()}")
+        Log.i(TAG, "memoria dopo 20 aperture: $more MB in più su ${before / 1_000_000}; fili $threads, poi ${Thread.activeCount()}; schermi ancora in memoria ${closed.count { it.get() != null }}")
+        assertTrue("schermi chiusi ancora in memoria", closed.count { it.get() != null } <= 2)
         assertTrue("$more MB in più", more < 25)
         assertEquals(0, ask { android.view.inspector.WindowInspector.getGlobalWindowViews().count { it.display?.displayId != 0 } })
     }

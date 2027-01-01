@@ -10,6 +10,7 @@ import android.os.SystemClock
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -106,11 +107,12 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
             val new = Triple(width, height, dpi)
             if (new == size) return
             size = new
-            val old = frames
+            // prima quelle vecchie: insieme potrebbero non starci
+            display.surface = null
+            frames.close()
             frames = ScreenFrames(width, height)
             display.surface = frames.surface
             display.resize(width, height, dpi)
-            old.close()
             // prima di Android 12 una Presentation non segue il suo schermo: si chiude da sola, anche un po' dopo, e allora la si rifà
             if (Build.VERSION.SDK_INT < 31) again()
         }
@@ -166,6 +168,7 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
 
     /** Dopo quanto silenzio si pensa che chi guarda sia andato via. Lo accorcia solo una prova. */
     internal var silence = 60_000L
+    private var watching: Job? = null
 
     private fun mine(guest: Guest) = shown?.takeIf { it.guest === guest } ?: throw HttpProblem(404)
 
@@ -178,7 +181,12 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
             if (!guest.inside) throw HttpProblem(401)
             if (now?.guest === guest) {
                 now.heard = SystemClock.elapsedRealtime()
-                now.resize(width, height, dpi)
+                try {
+                    now.resize(width, height, dpi)
+                } catch (e: OutOfMemoryError) {
+                    end(End.AWAY)
+                    throw HttpProblem(503)
+                }
                 return@main JsonObject()
             }
             if (now != null && now.guest.inside && !take) return@main JsonObject("busy" to JsonText(now.guest.name))
@@ -196,10 +204,13 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
             val s = Shown(guest, width, height, dpi, left?.takeIf { it.first === guest }?.second)
             ScreenBar.display = s.id
             shown = s
-            app.scope.launch { watch(s) }
+            watching = app.scope.launch { watch(s) }
         } catch (e: Exception) {
             // ci sono telefoni che non lasciano creare uno schermo: resta la pagina
             AppLog.warning(TAG, LogEvent.WEB, e)
+            ScreenBar.on = false
+            throw HttpProblem(503)
+        } catch (e: OutOfMemoryError) {
             ScreenBar.on = false
             throw HttpProblem(503)
         } finally {
@@ -225,6 +236,8 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
         val s = shown ?: return
         s.end = why.word
         shown = null
+        watching?.cancel()
+        watching = null
         val saved = s.close()
         if (s.guest.inside) left = s.guest to saved
         ScreenBar.display = null

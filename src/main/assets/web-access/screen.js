@@ -314,8 +314,6 @@ async function open() {
   canvas.addEventListener('pointerdown', e => {
     if (e.button > 0) return
     e.preventDefault()
-    // da qui «indietro» torna indietro nell'app
-    if (!history.state?.app) history.pushState({ ...history.state, app: true }, '')
     canvas.setPointerCapture(e.pointerId)
     const used = new Set([...fingers.values()].map(f => f.id))
     let id = 0
@@ -323,6 +321,8 @@ async function open() {
     fingers.set(e.pointerId, { id, ...place(e) })
     send([{ t: 'touch', k: fingers.size === 1 ? 'down' : 'more', i: fingers.size - 1, p: points(), at: e.timeStamp }])
   })
+  // da qui «indietro» torna indietro nell'app
+  root.addEventListener('pointerdown', () => { if (!history.state?.app) history.pushState({ ...history.state, app: true }, '') }, true)
   // il fuoco resta dov'è: la tastiera non deve chiudersi a ogni tocco
   canvas.addEventListener('mousedown', e => e.preventDefault())
   canvas.addEventListener('pointermove', e => {

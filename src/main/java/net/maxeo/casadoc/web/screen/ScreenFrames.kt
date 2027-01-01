@@ -19,6 +19,9 @@ internal class Frame(val y: Int, val jpeg: ByteArray)
  * saltano fotogrammi, non si accumula ritardo. Fermo da un po', quello che si è mosso si rimanda più nitido.
  */
 internal class ScreenFrames(val width: Int, val height: Int) : AutoCloseable {
+    // per primi: se la memoria non basta non resta niente da chiudere
+    private var now = IntArray(width * height)
+    private var before = IntArray(width * height)
     private val thread = HandlerThread("screen-frames").also { it.start() }
     private val reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 3)
     val surface = reader.surface!!
@@ -33,8 +36,6 @@ internal class ScreenFrames(val width: Int, val height: Int) : AutoCloseable {
     /** Chi chiude aspetta chi sta copiando: chiudere libera la memoria dell'immagine, e leggerla ancora fa morire l'app. */
     private val reading = Any()
 
-    private var now = IntArray(width * height)
-    private var before = IntArray(width * height)
     private var first = true
     // le righe mandate in fretta e non ancora rimandate bene
     private var rough: IntRange? = null
@@ -64,8 +65,12 @@ internal class ScreenFrames(val width: Int, val height: Int) : AutoCloseable {
             if (!ready()) return null
             (drawn == taken).also { taken = drawn }
         }
-        if (still) return refine()
-        if (!read() && !first || closed) return null
+        // chiudendo o girando lo schermo l'immagine sparisce: non è uno sbaglio, non ce n'è più bisogno
+        return synchronized(reading) { if (closed) null else if (still) refine() else fresh() }
+    }
+
+    private fun fresh(): Frame? {
+        if (!copy() && !first || closed) return null
         val rows = if (first) 0 until height else rows() ?: return null
         first = false
         rough = rough?.let { minOf(it.first, rows.first)..maxOf(it.last, rows.last) } ?: rows
@@ -76,11 +81,6 @@ internal class ScreenFrames(val width: Int, val height: Int) : AutoCloseable {
         val rows = rough ?: return null
         rough = null
         return Frame(rows.first, compress(rows, FINE))
-    }
-
-    private fun read(): Boolean {
-        // chiudendo o girando lo schermo l'immagine sparisce: non è uno sbaglio, non ce n'è più bisogno
-        return synchronized(reading) { !closed && copy() }
     }
 
     private fun copy(): Boolean {
@@ -136,7 +136,12 @@ internal class ScreenFrames(val width: Int, val height: Int) : AutoCloseable {
 
     override fun close() {
         lock.withLock { closed = true; changed.signalAll() }
-        synchronized(reading) { reader.close() }
+        synchronized(reading) {
+            reader.close()
+            // venti megabyte: qualcosa di Android può ricordarsi della finestra chiusa ancora per un po'
+            now = IntArray(0)
+            before = now
+        }
         thread.quitSafely()
     }
 
