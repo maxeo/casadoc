@@ -66,8 +66,6 @@ class SoundCutDeviceTest {
 
     private class Sound(val rate: Int, val channels: Int, val all: ShortArray) {
         val frames get() = all.size / channels
-        /** I campioni del primo canale da [from] a [to], in microsecondi. */
-        fun part(from: Long, to: Long) = (from * rate / 1_000_000 until to * rate / 1_000_000).map { all[(it * channels).toInt()] }.toShortArray()
         fun left() = ShortArray(frames) { all[it * channels] }
     }
 
@@ -170,8 +168,10 @@ class SoundCutDeviceTest {
             }
             assertEquals(3, w.project.pieces.size)
             assertEquals(spans.sumOf { it.second - it.first }, w.project.length)
-            val want = spans.map { (a, b) -> whole.part(a, b) }.reduce { a, b -> a + b }
-            val starts = spans.runningFold(0L) { at, (a, b) -> at + b - a }.dropLast(1).map { (it * whole.rate / 1_000_000).toInt() }
+            // un pezzo comincia dal campione del suo istante, e finisce dove comincia quello dopo
+            val edges = spans.runningFold(0L) { at, (a, b) -> at + b - a }.map { (it * whole.rate / 1_000_000).toInt() }
+            val starts = edges.dropLast(1)
+            val want = spans.flatMapIndexed { i, (a, _) -> (a * whole.rate / 1_000_000).let { from -> List(edges[i + 1] - edges[i]) { whole.all[((from + it) * whole.channels).toInt()] } } }.toShortArray()
             val said = ArrayList<String>()
             for (format in if (f.extension == "wav") SoundExport.formats() else listOf(SaveFormat.WAV)) {
                 val out = read(export(w, format))

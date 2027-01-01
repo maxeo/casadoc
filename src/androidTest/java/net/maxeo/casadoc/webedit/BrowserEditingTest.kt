@@ -385,7 +385,7 @@ class BrowserEditingTest : BrowserTest() {
         assertEquals(21_000_000L, last.number("length"))
         assertEquals("da togliere tutto no", 409, p.send("/api/edit/do", """{"id":"$id","orders":[{"do":"cut","from":0,"to":21000000}]}""").first)
         // l'originale è di un browser solo, e il telefono lo sa
-        assertEquals("browser", (p.post("open", """{"at":${Json.compact(JsonText(p.at("prova voce.wav")))}}""")["held"] as JsonObject)["by"].text)
+        assertEquals("browser", (page().post("open", """{"at":${Json.compact(JsonText(p.at("prova voce.wav")))}}""")["held"] as JsonObject)["by"].text)
         val formats = Json.parse(String(p.get("/api/edit/formats", "id" to id).second)) as JsonObject
         assertEquals("WAV", formats["like"].text)
         fun save(how: String) = (Json.parse(String(p.send("/api/edit/save", """{"id":"$id",$how}""").second).trim().lines().last()) as JsonObject).also { assertNotNull(Json.compact(it), it["at"]) }
