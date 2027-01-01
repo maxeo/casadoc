@@ -100,4 +100,6 @@
     <string name="webedit_montage_begun">There’s already an edit of this video, changed on %1$s.</string>
     <string name="webedit_montage_resume">Resume</string>
     <string name="webedit_montage_new">Start over</string>
+    <string name="webedit_video_alt">Hold Alt to move the picture inside the frame.</string>
+    <string name="webedit_video_alt_key">Move the picture inside the frame, while dragging</string>
 </resources>

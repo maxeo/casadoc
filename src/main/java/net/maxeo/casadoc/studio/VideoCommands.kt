@@ -27,7 +27,6 @@ import net.maxeo.casadoc.video.PairEdits
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.PairShape
-import net.maxeo.casadoc.video.PairSpan
 import net.maxeo.casadoc.video.PairTrack
 import net.maxeo.casadoc.video.PatchEdits
 import net.maxeo.casadoc.video.Pose
@@ -298,21 +297,27 @@ object VideoCommands : Commands<MontageWork>() {
 
     // ---------------------------------------------------------------- due riprese
 
-    private fun MontageWork.pair(v: Values, live: Boolean = false, make: (PairTrack, PairSpan) -> PairTrack) = change(live) { p ->
-        val span = PairSpan(v[FROM], v[TO])
-        val now = p.pair(v[PIECE])
-        if (now == null || span.end <= span.start) p else p.with(v[PIECE], make(now, span))
+    /** Senza [AT] vale per tutto il pezzo; se no il pezzo si divide lì, e cambia la seconda parte. È sempre un passo solo. */
+    private fun MontageWork.pair(v: Values, live: Boolean = false, make: (PairTrack) -> PairTrack) = change(live) { p ->
+        val id = v[PIECE]
+        val now = p.pair(id)
+        val at = v.maybe(PLACE)
+        if (now == null) p
+        else if (at == null) p.with(id, make(now))
+        else PairEdits.part(p, id, at, ::newId)?.let { (parted, second) -> parted.with(second, make(checkNotNull(parted.pair(second)))) } ?: no(R.string.studio_split_chosen)
     }
 
-    /** Qui [FROM] e [TO] sono tempi del file del pezzo. */
-    val look: Command<MontageWork> = command("look", PIECE, FROM, TO, WAS, LOOK, live = true) { v, live -> pair(v, live) { now, span -> PairEdits.shift(now, span, v[WAS], v[LOOK]) } }
+    val look: Command<MontageWork> = command("look", PIECE, PLACE, WAS, LOOK, live = true) { v, live -> pair(v, live) { PairEdits.shift(it, v[WAS], v[LOOK]) } }
 
     /** Che cosa si vede: una ripresa, l'altra o tutte e due. */
-    val layout: Command<MontageWork> = command("layout", PIECE, FROM, TO, WAS, LAYOUT) { v, _ -> pair(v) { now, span -> PairEdits.show(now, span, v[LAYOUT], v[WAS]) } }
-    val frame: Command<MontageWork> = command("frame", PIECE, FROM, TO, FRAME) { v, _ -> pair(v) { now, span -> PairEdits.edit(now, span) { it.copy(shape = v[FRAME]) } } }
-    val border: Command<MontageWork> = command("border", PIECE, FROM, TO, BORDER) { v, _ -> pair(v) { now, span -> PairEdits.edit(now, span) { it.copy(border = v[BORDER]) } } }
-    val swap: Command<MontageWork> = command("swap", PIECE, FROM, TO) { v, _ -> pair(v) { now, span -> PairEdits.swap(now, span) } }
-    val resetLook: Command<MontageWork> = command("reset-look", PIECE, FROM, TO, LAYOUT) { v, _ -> pair(v) { now, span -> PairEdits.reset(now, span, v[LAYOUT]) } }
+    val layout: Command<MontageWork> = command("layout", PIECE, PLACE, WAS, LAYOUT) { v, _ -> pair(v) { PairEdits.show(it, v[LAYOUT], v[WAS]) } }
+    val frame: Command<MontageWork> = command("frame", PIECE, PLACE, FRAME) { v, _ -> pair(v) { now -> PairEdits.edit(now) { it.copy(shape = v[FRAME]) } } }
+    val border: Command<MontageWork> = command("border", PIECE, PLACE, BORDER) { v, _ -> pair(v) { now -> PairEdits.edit(now) { it.copy(border = v[BORDER]) } } }
+    val swap: Command<MontageWork> = command("swap", PIECE, PLACE) { v, _ -> pair(v) { PairEdits.swap(it) } }
+    val resetLook: Command<MontageWork> = command("reset-look", PIECE, PLACE, LAYOUT) { v, _ -> pair(v) { PairEdits.reset(it, v[LAYOUT]) } }
+
+    /** Un pezzo di prima, che dentro cambia aspetto, diventa un pezzo per ogni aspetto. */
+    val splitLooks: Command<MontageWork> = command("split-looks", PIECE) { v, _ -> step(PairEdits.partAtChanges(project, v[PIECE], ::newId)) }
     val separate: Command<MontageWork> = command("separate", PIECE) { v, _ -> separate(v[PIECE]) }
 
     // ---------------------------------------------------------------- zone nascoste, parte da tenere, fotogrammi ritoccati

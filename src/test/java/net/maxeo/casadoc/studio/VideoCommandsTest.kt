@@ -28,7 +28,6 @@ import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.PairPoint
 import net.maxeo.casadoc.video.PairShape
-import net.maxeo.casadoc.video.PairSpan
 import net.maxeo.casadoc.video.SecondView
 import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.SourceInfo
@@ -160,19 +159,43 @@ class VideoCommandsTest {
         val pair = start.copy(clips = listOf(Clip("a", video, 0, 5 * S, second = SecondView(File("s.mp4"), 0))))
         val w = work(pair)
         val was = PairLook()
-        fun to(x: Float) = with(VideoCommands) { look(PIECE of "a", FROM of 0, TO of 5 * S, WAS of was, LOOK of was.copy(x = x)) }
+        fun to(x: Float) = with(VideoCommands) { look(PIECE of "a", WAS of was, LOOK of was.copy(x = x)) }
         for (x in listOf(.7f, .6f)) w.run(to(x), live = true)
         w.run(to(.5f))
-        assertEquals(PairEdits.shift(pair.clips[0].second!!, PairSpan(0, 5 * S), was, was.copy(x = .5f)), w.project.clips[0].second)
+        assertEquals(PairEdits.shift(pair.clips[0].second!!, was, was.copy(x = .5f)), w.project.clips[0].second)
         assertEquals(pair, w.history.undo().now)
         with(VideoCommands) {
-            w.run(layout(PIECE of "a", FROM of 0, TO of 5 * S, WAS of was, LAYOUT of PairLayout.HALVES))
-            w.run(swap(PIECE of "a", FROM of 0, TO of 5 * S))
+            w.run(layout(PIECE of "a", WAS of was, LAYOUT of PairLayout.HALVES))
+            w.run(swap(PIECE of "a"))
             assertTrue(w.project.clips[0].second!!.lookAt(S).let { it.layout == PairLayout.HALVES && it.swapped })
             host.lengths[File("s.mp4")] = 5 * S
             w.run(separate(PIECE of "a"))
         }
         assertEquals(2, w.project.clips.size)
+    }
+
+    /** «Da qui in poi» divide il pezzo e cambia la seconda parte: un passo solo, anche trascinando. */
+    @Test fun aLookFromHereOnSplitsThePiece() {
+        val pair = start.copy(clips = listOf(Clip("a", video, 0, 5 * S, second = SecondView(File("s.mp4"), 0))))
+        with(VideoCommands) {
+            val w = work(pair)
+            w.run(frame(PIECE of "a", PLACE of 2 * S, FRAME of PairShape.CIRCLE))
+            assertEquals(listOf(PairShape.TALL, PairShape.CIRCLE), w.project.clips.map { it.second!!.look.shape })
+            assertEquals(listOf(0L, 2 * S), w.project.clips.map { it.start })
+            w.undo()
+            assertEquals(pair, w.project)
+            val was = PairLook()
+            for (x in listOf(.7f, .6f)) w.run(look(PIECE of "a", PLACE of 2 * S, WAS of was, LOOK of was.copy(x = x)), live = true)
+            w.run(look(PIECE of "a", PLACE of 2 * S, WAS of was, LOOK of was.copy(x = .5f)))
+            assertEquals(listOf(was.x, .5f), w.project.clips.map { it.second!!.look.x })
+            assertEquals(pair, w.history.undo().now)
+            // all'inizio non c'è niente da dividere
+            val one = work(pair)
+            assertThrows(FileProblem::class.java) { one.run(border(PIECE of "a", PLACE of 0, BORDER of PairBorder.NONE)) }
+            assertEquals(pair, one.project)
+            one.run(splitLooks(PIECE of "a"))
+            assertFalse(one.history.canUndo)
+        }
     }
 
     @Test fun commandsRefuseWhatTheEditorDoesNotOffer() {
@@ -198,7 +221,7 @@ class VideoCommandsTest {
         assertFalse(w.history.canUndo)
     }
 
-    private fun lookOf(id: String) = with(VideoCommands) { look(PIECE of id, FROM of 0, TO of S, WAS of PairLook(), LOOK of PairLook(x = .1f)) }
+    private fun lookOf(id: String) = with(VideoCommands) { look(PIECE of id, WAS of PairLook(), LOOK of PairLook(x = .1f)) }
 
     @Test fun aCommandDoesWhatTheEditorDid() {
         val w = work()

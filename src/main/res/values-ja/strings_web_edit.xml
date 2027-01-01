@@ -100,4 +100,6 @@
     <string name="webedit_montage_begun">この動画の編集がすでにあります（変更: %1$s）。</string>
     <string name="webedit_montage_resume">再開</string>
     <string name="webedit_montage_new">最初から</string>
+    <string name="webedit_video_alt">Alt を押しながらドラッグすると、枠の中の画像が動きます。</string>
+    <string name="webedit_video_alt_key">ドラッグ中に枠の中の画像を動かす</string>
 </resources>

@@ -1,10 +1,12 @@
 // L'anteprima: in pausa l'immagine ferma che manda il telefono, con «Riproduci» il video che va. Sopra c'è un disegno per spostare scritte, riquadri e zone col mouse.
 import { t, el, say, Problem, Out } from '/base.js'
-import { edit } from './shell.js'
+import { edit, hold } from './shell.js'
 import { icon, button } from './icons.js'
 import { draw } from './sight.js'
-import { bench, plan, project, seek, clock } from './bench.js'
+import { bench, plan, project, seek, clock, timeIn } from './bench.js'
+import { nearest, aspectOf, straight } from './thumbs.js'
 import { points, FRAME, SECOND, clamp } from './montage.js'
+import { Scene } from './scene.js'
 import { Film, playable, Unplayable } from './film.js'
 
 // il lato più lungo che si chiede, fermo e mentre ci si sposta
@@ -28,13 +30,23 @@ export class Screen {
   #asked = STILL
   #tries = 0
   #want = null
+  // la revisione dell'immagine ferma che si vede
+  #shown = 0
+  // l'istante dell'immagine ferma che si vede; null se è quello dell'indicatore
+  #pictured = null
+  // quello che si sta trascinando, composto qui; finito il gesto, la revisione dell'immagine che lo sostituirà
+  #change = null
+  #after = null
 
   constructor() {
     this.canvas = el('canvas', { role: 'img', 'aria-label': t('preview') })
+    this.glass = el('canvas', { class: 'glass', hidden: true, 'aria-hidden': 'true' })
+    this.scene = new Scene(this.glass)
     this.video = el('video', { playsinline: true, tabindex: -1, 'aria-hidden': 'true', preload: 'auto' })
     this.svg = draw('svg', { class: 'over', 'aria-hidden': 'true' })
     this.wait = el('div', { class: 'waiting', role: 'status', hidden: true }, el('i', {}), el('span', {}, t('working')))
-    this.frame = el('div', { class: 'shown' }, this.video, this.canvas, this.svg)
+    this.tags = el('div', { class: 'tags', 'aria-hidden': 'true' })
+    this.frame = el('div', { class: 'shown' }, this.video, this.canvas, this.glass, this.svg, this.tags)
     this.stage = el('div', { class: 'show', tabindex: 0, role: 'group', 'aria-label': t('preview') }, this.frame, this.wait)
     this.time = el('div', { class: 'time num', role: 'timer' }, el('strong', {}), el('span', {}))
     this.go = button(t('play'), () => this.toggle(), { sign: 'Play', bare: true, key: 'Space', name: 'play', kind: 'play' })
@@ -52,10 +64,28 @@ export class Screen {
   /** L'indicatore si è spostato, o si guarda altro. */
   went() {
     this.tell()
+    this.#leave()
     this.#again = null
     if (this.mode !== 'still') return this.play(bench.at)
     this.look(true)
     this.paint()
+  }
+  /** Mentre si sposta un bordo di [x]: il suo fotogramma più vicino fra quelli già arrivati, senza chiedere niente. */
+  peek(x) {
+    this.tell()
+    this.release()
+    this.#pictured = null
+    const image = x.kind === 'clip' && !x.second && !this.raw && this.mode === 'still' && nearest(x, timeIn(x))
+    if (!image) return
+    const { width: w, height: h } = this.canvas
+    const g = this.canvas.getContext('2d')
+    const a = aspectOf(x)
+    const wide = Math.min(w, h * a)
+    g.fillRect(0, 0, w, h)
+    g.save()
+    g.translate((w - wide) / 2, (h - wide / a) / 2)
+    straight(g, image, x, wide, wide / a)
+    g.restore()
   }
   /** Chiede l'immagine di adesso: piccola se ci si sta spostando, e poi com'è. */
   look(moving) {
@@ -98,8 +128,54 @@ export class Screen {
       this.aspect = about.width / about.height
       this.#fit()
     }
+    this.#pictured = about.at
     this.#put(image)
     image.close()
+    if (about.at !== bench.at) return
+    this.#shown = about.revision
+    if (this.#after != null && this.#shown >= this.#after) this.release()
+    this.prepare()
+  }
+
+  // ---------------------------------------------------------------- un gesto composto qui
+
+  /** Si fa dare le riprese separate, se c'è qualcosa da trascinare; con [now] senza aspettare. */
+  prepare(now) {
+    if (this.mode === 'still' && !this.raw && bench.movable?.()) this.scene.want(Math.min(this.#side(), STILL), now)
+  }
+  /**
+   * Il gesto in corso, `{ looks, titles, ghost }` come in Scene.draw: lo fa vedere la pagina, senza chiedere niente. Se le riprese stanno arrivando intanto si muove solo il
+   * contorno; falso se qui non si può, e allora si chiede al telefono.
+   */
+  attempt(change) {
+    if (this.mode !== 'still' || this.raw || !edit.session.alone && edit.session.gesture) return false
+    const on = this.#change && this.#after == null && !this.glass.hidden || this.scene.ready
+    if (!on && !this.scene.coming) return false
+    hold()
+    this.#after = null
+    this.#change = change
+    this.paint()
+    return true
+  }
+  /** Il gesto è diventato il comando [done]: quello che si è composto resta finché non arriva la sua immagine. */
+  async settle(done) {
+    const change = this.#change
+    if (!change) return
+    delete change.ghost
+    this.paint()
+    const s = await done
+    if (change !== this.#change) return
+    if (!s || s.revision <= this.#shown) return this.release()
+    this.#after = s.revision
+  }
+  /** Torna l'immagine del telefono. */
+  release() {
+    this.#change = this.#after = null
+    this.glass.hidden = true
+  }
+  #leave() {
+    this.release()
+    this.scene.free()
   }
   #put(image) {
     this.canvas.width = image.width
@@ -110,6 +186,7 @@ export class Screen {
   /** Al posto del montaggio l'immagine [raw], o di nuovo lui. */
   show(raw) {
     if (raw?.key === this.raw?.key) return
+    this.#leave()
     this.raw = raw
     if (raw && this.mode !== 'still') this.pause()
     this.#fit()
@@ -148,6 +225,8 @@ export class Screen {
     if (!edit.session?.id || !plan().length) return
     if (!playable()) return say(t('edit_cannot_play'), { bad: true })
     this.raw = null
+    this.#pictured = null
+    this.#leave()
     this.#freeze()
     this.mode = 'starting'
     this.#until = until
@@ -296,9 +375,26 @@ export class Screen {
     this.#frame ||= requestAnimationFrame(() => {
       this.#frame = 0
       const tool = this.mode === 'still' && bench.touch?.()
+      if (this.#change && this.scene.ready) {
+        this.scene.draw(this.#change)
+        this.glass.hidden = false
+      }
       const [w, h] = [this.frame.clientWidth, this.frame.clientHeight]
       this.svg.setAttribute('viewBox', `0 0 ${w || 1} ${h || 1}`)
-      this.svg.replaceChildren(...[tool?.over?.(w, h)].flat(3).filter(Boolean))
+      // spostandosi, finché non arriva l'immagine nuova i segni restano su quella che si vede
+      const at = bench.at
+      if (this.#pictured != null && !this.#change && !bench.draft) bench.at = this.#pictured
+      const all = [tool?.over?.(w, h)].flat(4).filter(Boolean)
+      bench.at = at
+      const tags = all.filter(x => x instanceof HTMLElement)
+      this.svg.replaceChildren(...all.filter(x => !tags.includes(x)))
+      this.tags.replaceChildren(...tags)
+      // sopra a quello che nominano; se lì non c'è posto sotto, e se no dentro
+      const places = tags.map(({ box, offsetWidth, offsetHeight }) => {
+        const below = box.y + box.height + 12
+        return [clamp(box.x, 2, w - offsetWidth - 2), box.y >= offsetHeight + 14 ? box.y - offsetHeight - 12 : below + offsetHeight <= h - 2 ? below : clamp(box.y + 12, 4, h - offsetHeight - 4)]
+      })
+      for (const [i, [x, y]] of places.entries()) tags[i].style.transform = `translate(${x}px, ${y}px)`
       this.stage.style.cursor = tool?.cursor ?? ''
     })
   }
@@ -341,8 +437,15 @@ export class Screen {
       held = tool
       this.stage.setPointerCapture(e.pointerId)
     })
+    const over = e => {
+      const tool = this.mode === 'still' && !bench.shut?.() ? bench.touch?.() : null
+      if (!tool?.hover) return
+      tool.hover(e && at(e), e)
+      this.stage.style.cursor = tool.cursor ?? ''
+    }
+    this.stage.addEventListener('pointerleave', () => held || over(null))
     this.stage.addEventListener('pointermove', e => {
-      if (!held) return
+      if (!held) return over(e)
       const now = at(e)
       if (!moved && Math.hypot((now[0] - from[0]) * this.frame.clientWidth, (now[1] - from[1]) * this.frame.clientHeight) < 3) return
       moved = true

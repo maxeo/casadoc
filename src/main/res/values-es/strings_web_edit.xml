@@ -100,4 +100,6 @@
     <string name="webedit_montage_begun">Ya hay un montaje de este vídeo, cambiado el %1$s.</string>
     <string name="webedit_montage_resume">Continuar</string>
     <string name="webedit_montage_new">Empezar de nuevo</string>
+    <string name="webedit_video_alt">Mantén pulsado Alt para mover la imagen dentro del recuadro.</string>
+    <string name="webedit_video_alt_key">Mover la imagen dentro del recuadro, al arrastrar</string>
 </resources>

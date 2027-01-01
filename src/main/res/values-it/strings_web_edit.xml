@@ -100,4 +100,6 @@
     <string name="webedit_montage_begun">C’è già un montaggio di questo video, cambiato il %1$s.</string>
     <string name="webedit_montage_resume">Riprendi</string>
     <string name="webedit_montage_new">Comincia da capo</string>
+    <string name="webedit_video_alt">Tieni premuto Alt per spostare l’immagine dentro il riquadro.</string>
+    <string name="webedit_video_alt_key">Sposta l’immagine dentro il riquadro, trascinando</string>
 </resources>

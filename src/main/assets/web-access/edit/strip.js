@@ -1,9 +1,9 @@
 // La striscia del montaggio: le tracce video, l'audio, gli effetti e le scritte. Pezzi e bordi si trascinano, o si muovono coi tasti. Si disegna solo quello che si vede.
-import { t, el } from '/base.js'
-import { edit, run, live, cancel, locked } from './shell.js'
+import { t, el, say } from '/base.js'
+import { edit, run, hold, cancel, locked } from './shell.js'
 import { icon, button } from './icons.js'
-import { bench, project, plan, choose, chosen, seek, clock, nameOf, trackName, file, whole } from './bench.js'
-import { points, runs, trimmed, landing, clipAt, letter, hidden, silent, covers, clamp, fileAt, B, FRAME, SECOND, SHORTEST } from './montage.js'
+import { bench, project, plan, choose, chosen, seek, clock, nameOf, trackName, placeOf, colorOf, tint, tinted, hovered, file, whole } from './bench.js'
+import { find, points, runs, trimmed, landing, clipAt, letter, hidden, silent, covers, clamp, fileAt, B, FRAME, SECOND, SHORTEST } from './montage.js'
 import { thumb, aspectOf } from './thumbs.js'
 import { effectName } from './names.js'
 
@@ -23,6 +23,9 @@ function stacked(all) {
     return { ...x, row: n }
   })
 }
+
+// quanto fuori dalla striscia si lascia perdere quello che si sposta, in punti
+const AWAY = 60
 
 export class Strip {
   /** Punti per secondo; null finché si vede tutto. */
@@ -75,6 +78,7 @@ export class Strip {
     this.needle.style.transform = `translateX(${x}px)`
     const wide = this.box.clientWidth - this.names
     const at = x - this.box.scrollLeft
+    this.needle.style.visibility = at < -1 ? 'hidden' : ''
     if (this.#drag || at >= 0 && at <= wide) return
     this.box.scrollLeft = follow ? x - 40 : x - wide / 2
   }
@@ -124,7 +128,21 @@ export class Strip {
       keyed(e.lastChild, inside, x => x.cut ? x.id : x.beside ? `other:${x.id}` : x.id, x => x.cut ? this.#joint(x) : this.#piece(x), (b, x) => x.cut ? this.#joined(b, x) : this.#place(b, x, r, from - near, to + near))
     })
     this.#marks(p)
+    this.lit()
     this.head()
+  }
+
+  /** Accende quello che è scelto e quello che sta sotto il mouse, con la loro traccia. */
+  lit() {
+    const x = chosen()
+    this.lanes.classList.toggle('picking', !!x)
+    for (const e of this.lanes.children) {
+      const r = e.row
+      const on = !!x && (r.video ? x.kind === 'over' ? r.track === x.track : x.kind === 'clip' && (r.track === 0 || !!x.second && r.track === B) : r.sound ? x.kind === 'sound' && r.track === x.track : r.key === 'titles' && x.kind === 'title')
+      e.classList.toggle('on', on)
+      e.firstChild.classList.toggle('on', on)
+      for (const b of e.lastChild.children) b.classList.toggle('hover', !!bench.hover && b.item?.id === bench.hover)
+    }
   }
 
   #ticks(from, to, length) {
@@ -152,7 +170,7 @@ export class Strip {
     box.parentNode.setAttribute('aria-label', say)
     const at = box.contains(document.activeElement) ? document.activeElement.dataset.k : null
     const way = (k, on, signs, label, order) => button(label, () => run(order, { track: r.track, on: !on }), { sign: signs[on ? 0 : 1], bare: true, on, off: locked(), name: `${k}:${r.key}`, kind: 'small' })
-    box.replaceChildren(...[r.video ? el('b', { class: `badge-of t${Math.min(r.track, 2)}`, 'aria-hidden': 'true' }, letter(r.track)) : icon(r.sound ? 'Music' : r.sign), el('span', { class: 'grow cut' }, say),
+    box.replaceChildren(...[r.video ? tinted(el('b', { class: 'badge-of', 'aria-hidden': 'true' }, letter(r.track)), tint(r.track)) : icon(r.sound ? 'Music' : r.sign), el('span', { class: 'grow cut' }, say),
       !r.fresh && (r.video || r.sound) && way('hear', !mute, ['Sound', 'Mute'], r.video ? t('hear_track', letter(r.track)) : t('hear_sound', r.track), r.video ? 'hear-track' : 'hear-sounds'),
       !r.fresh && r.video && way('show', !off, ['Eye', 'Hidden'], t('show_track', letter(r.track)), 'show-track')].filter(Boolean))
     box.parentNode.classList.toggle('off', off || !!r.sound && mute)
@@ -168,13 +186,17 @@ export class Strip {
       e.stopPropagation()
       this.#pick(b.item)
     })
+    b.addEventListener('pointerenter', () => this.#drag || b.item.kind === 'run' || hovered(b.item.id))
+    b.addEventListener('pointerleave', () => this.#drag || hovered(null))
     return b
   }
   #place(b, x, r, from, to) {
     b.item = x
     const on = bench.chosen === x.id || x.kind === 'run' && bench.run === x.id
+    const wide = Math.max(3, this.x(x.until - x.at) - (r.video ? 2 : 1))
+    tinted(b, x.kind === 'run' ? 'var(--fx)' : colorOf(x))
     b.style.left = `${this.x(x.at)}px`
-    b.style.width = `${Math.max(3, this.x(x.until - x.at) - (r.video ? 2 : 1))}px`
+    b.style.width = `${wide}px`
     b.style.top = `${4 + (x.row ?? 0) * r.tall}px`
     b.style.height = `${r.tall - (r.lines ? 2 : 0)}px`
     const lost = x.file && file(x.file).missing
@@ -182,14 +204,24 @@ export class Strip {
     b.classList.toggle('other', !!x.beside)
     b.classList.toggle('voice', !!x.recorded)
     b.classList.toggle('lost', !!lost)
-    b.classList.toggle('moving', this.#drag?.kind === 'move' && this.#drag.moved && this.#drag.x.id === x.id)
+    const up = this.#drag?.kind === 'move' && this.#drag.moved && this.#drag.x.id === x.id && this.#drag.lift
+    b.classList.toggle('moving', !!up)
+    b.style.transform = up ? `translate(${up[0]}px, ${up[1]}px)` : ''
+    // quello corto non ha posto per le maniglie né per il nome: stanno fuori
+    b.classList.toggle('tight', on && wide < 70)
+    b.classList.toggle('low', r.track === 0 && !!r.video)
     b.setAttribute('aria-pressed', `${on}`)
     const name = x.kind === 'run' ? effectName(x.effect) : x.beside ? file(x.second.file).name ?? '' : nameOf(x)
     const more = [x.speed && x.speed !== 1 && `${x.speed}×`, x.kind !== 'run' && !x.beside && (x.zones?.length || x.keep) && '◐'].filter(Boolean).join(' ')
     const text = [name, more].filter(Boolean).join(' · ')
     if (b.lastText !== text) b.querySelector('.label').textContent = b.lastText = text
+    const flag = b.querySelector('.flag')
+    if (on && wide < 70 && x.kind !== 'run') {
+      const e = flag ?? b.appendChild(el('span', { class: 'flag', 'aria-hidden': 'true' }))
+      e.textContent = [r.video ? letter(r.track) : '', name].filter(Boolean).join(' · ')
+    } else flag?.remove()
     b.title = name
-    b.setAttribute('aria-label', [name, lost && t('missing', name), t('from_to', clock(x.at, 1), clock(x.until, 1))].filter(Boolean).join(', '))
+    b.setAttribute('aria-label', [x.kind !== 'run' && placeOf(x), name, lost && t('missing', name), t('from_to', clock(x.at, 1), clock(x.until, 1))].filter(Boolean).join(', '))
     if (r.video) this.#film(b.firstChild, x, r.tall, from, to)
     // i bordi si prendono solo sul pezzo scelto
     const edges = on && !x.beside && x.kind !== 'run' && !(x.kind === 'title' && !x.length)
@@ -226,16 +258,16 @@ export class Strip {
       if (!by || k.ctrlKey || k.altKey || k.metaKey || locked()) return
       k.preventDefault()
       k.stopPropagation()
-      const x = e.parentNode.item
       const pace = (k.shiftKey ? SECOND : FRAME) * by
-      this.#keys ??= { x, end, by: 0 }
+      // il pezzo com'è adesso, anche se il telefono non ha ancora risposto alla pressione di prima
+      this.#keys ??= { x: find(project(), e.parentNode.item.id), end, by: 0, base: project() }
       this.#keys.by += pace
-      this.#trim(this.#keys.x, end, this.#keys.by, true)
+      this.#trim(this.#keys, true)
     })
     const done = () => {
       const k = this.#keys
       this.#keys = null
-      if (k) this.#trim(k.x, k.end, k.by, false)
+      if (k) this.#trim(k, false)
     }
     e.addEventListener('keyup', k => k.key.startsWith('Arrow') && done())
     e.addEventListener('blur', () => done())
@@ -264,11 +296,12 @@ export class Strip {
   /** Il tratto segnato, dove si aggancia, dove cadrebbe quello che si sposta. */
   #marks() {
     const all = []
-    const put = (kind, from, to, top, tall) => all.push({ kind, from, to, top, tall })
+    const put = (kind, from, to, top, tall, text) => all.push({ kind, from, to, top, tall, text })
     if (bench.span) put('span', bench.span.from, bench.span.to)
     else if (bench.mark != null) put('span open', Math.min(bench.mark, bench.at), Math.max(bench.mark, bench.at))
     if (this.#snapped != null) put('snap', this.#snapped, this.#snapped)
-    if (this.#ghost) put(this.#ghost.from === this.#ghost.to ? 'land cut' : 'land', this.#ghost.from, this.#ghost.to, this.#ghost.top, this.#ghost.tall)
+    const g = this.#ghost
+    if (g) put(g.why ? 'land no' : g.from === g.to ? 'land cut' : 'land', g.from, g.to, g.top, g.tall, g.why ?? clock(g.from, 1))
     for (const e of this.sheet.querySelectorAll(':scope > .sign')) e.remove()
     for (const s of all) {
       const e = el('div', { class: `sign ${s.kind}`, 'aria-hidden': 'true' })
@@ -278,6 +311,8 @@ export class Strip {
         e.style.top = `${s.top}px`
         e.style.height = `${s.tall}px`
       }
+      // il tempo dove cadrebbe, o perché non può
+      if (s.text) e.append(el('span', { class: 'when' }, s.text))
       this.sheet.append(e)
     }
   }
@@ -294,6 +329,7 @@ export class Strip {
     }
     if (x.beside) return choose(x.id, { tab: 'pair', at })
     choose(x.id, { at })
+    bench.hinted()
   }
 
   /** L'istante sotto il mouse. */
@@ -310,22 +346,24 @@ export class Strip {
     return best ?? time
   }
 
-  /** Il bordo di [x] si sposta di [by], tempi del montaggio. */
-  #trim(x, end, by, moving) {
-    const go = (name, values) => moving ? live(name, values) : run(name, values)
+  /** Il bordo di [x] si sposta di [by], tempi del montaggio; [base] è il montaggio prima del gesto. */
+  #trim({ x, end, by, base }, moving) {
+    // finché si trascina lo sa solo la pagina
+    const go = (name, values) => moving ? hold() : run(name, values)
     if (x.kind === 'title') {
       const length = Math.max(SHORTEST, Math.round(x.length + by))
-      bench.draft = { ...edit.state.project, titles: edit.state.project.titles.map(y => y.id === x.id ? { ...y, end: y.start + length } : y) }
+      bench.draft = { ...base, titles: base.titles.map(y => y.id === x.id ? { ...y, end: y.start + length } : y) }
       go('text', { title: x.id, length })
     } else {
       const time = (end ? x.end : x.start) + covers(x, Math.round(by))
-      bench.draft = trimmed(edit.state.project, x.id, end, time, whole(x))
+      bench.draft = trimmed(base, x.id, end, time, whole(x))
       go(x.kind === 'sound' ? 'trim-sound' : 'trim', { [x.kind === 'sound' ? 'sound' : 'piece']: x.id, end, time })
       // si guarda il fotogramma che resta sul bordo
       const now = chosen()
       if (now && x.kind !== 'sound') {
         bench.at = clamp(end ? now.until - 1 : now.at, 0, plan().length - 1)
-        bench.view.went()
+        if (moving) bench.view.peek(now)
+        else bench.view.went()
       }
     }
     this.paint()
@@ -336,8 +374,11 @@ export class Strip {
     const d = this.#drag
     this.#drag = this.#ghost = this.#snapped = this.#keys = null
     if (!d) return false
-    if (d.moved && d.kind === 'trim') cancel()
     bench.draft = null
+    if (d.moved && d.kind === 'trim') {
+      cancel()
+      seek(d.at)
+    }
     this.paint()
     return d.moved
   }
@@ -353,7 +394,7 @@ export class Strip {
       e.preventDefault()
       const from = this.#time(e)
       const { scale } = this
-      if (edge && !locked()) this.#drag = { kind: 'trim', x: bit.item, end: edge.end, from }
+      if (edge && !locked()) this.#drag = { kind: 'trim', x: find(project(), bit.item.id), end: edge.end, from, base: project(), at: bench.at }
       else if (bit && !e.target.closest('.ruler')) this.#drag = { kind: 'move', x: bit.item, from }
       else {
         if (bench.view.mode !== 'still') bench.view.pause()
@@ -381,9 +422,10 @@ export class Strip {
       const ghost = this.#ghost
       this.#drag = this.#ghost = this.#snapped = null
       if (d.kind === 'trim') {
-        if (d.moved) this.#trim(d.x, d.end, d.by, false)
+        if (d.moved) this.#trim(d, false)
       } else if (d.kind === 'move') {
         if (!d.moved) this.#pick(d.x, d.from)
+        else if (ghost?.why) say(ghost.why, { bad: true })
         else if (ghost) ghost.go()
       }
       this.paint()
@@ -419,10 +461,17 @@ export class Strip {
     if (d.kind === 'trim') {
       const at = d.end ? d.x.until : d.x.at
       d.by = this.snap(at + time - d.from, [at, bench.at]) - at
-      return this.#trim(d.x, d.end, d.by, true)
+      return this.#trim(d, true)
     }
     if (locked() || ['run', 'title'].includes(d.x.kind) || d.x.beside) return
     const y = e.clientY
+    // il pezzo si solleva e va col mouse; fuori dalla striscia si lascia perdere
+    const box = this.box.getBoundingClientRect()
+    d.lift = [this.x(time - d.from), y - d.startY]
+    if (y < box.top - AWAY || y > box.bottom + AWAY) {
+      this.#ghost = this.#snapped = null
+      return this.#paint()
+    }
     const sound = d.x.kind === 'sound'
     const fits = [...this.lanes.children].filter(r => sound ? r.row.sound : r.row.video)
     const row = fits.find(r => r.getBoundingClientRect().bottom > y) ?? fits.at(-1)
@@ -437,7 +486,8 @@ export class Strip {
     const place = Math.round(d.x.kind === 'clip' && track === 0 ? Math.max(0, time) : to)
     const land = landing(edit.state.project, d.x, track, place)
     const still = d.x.track === track && land && (track === 0 && !sound ? land.from === d.x.at || land.from === d.x.until : land.from === d.x.at)
-    this.#ghost = !land || still ? null : { ...land, top: row.offsetTop + this.lanes.offsetTop + 4, tall: row.row.tall, go: () => sound ? run('move-sound', { sound: d.x.id, track, at: place }) : run('move', { piece: d.x.id, track, at: place }) }
+    const where = { top: row.offsetTop + this.lanes.offsetTop + 4, tall: row.row.tall }
+    this.#ghost = still ? null : !land ? { from: place, to: place + d.x.length, why: sound ? t('edit_no_room_sound', track) : t('edit_no_room', letter(track)), ...where } : { ...land, ...where, go: () => sound ? run('move-sound', { sound: d.x.id, track, at: place }) : run('move', { piece: d.x.id, track, at: place }) }
     this.#paint()
   }
 

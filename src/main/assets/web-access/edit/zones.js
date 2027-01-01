@@ -6,7 +6,7 @@ import { draw } from './sight.js'
 import { bench, chosen, clock, timeIn, inside, seek, file } from './bench.js'
 import { zoneAt, outline, corrected, covering, shaped, MOST_ZONES, elapsedAt, clamp, letter, FRAME } from './montage.js'
 import { aspectOf, straight, coveredFor, hides } from './thumbs.js'
-import { handle } from './pair.js'
+import { handle } from './marks.js'
 
 // che cosa si sta facendo: `kind` è `zones` o `keep`, `second` se è dell'altra ripresa, `zone` quella scelta, `drawing` la forma che si sta per disegnare
 let now = null
@@ -197,7 +197,7 @@ export const shapesTouch = {
       out.push(draw('path', { d, class: 'ring-back' }), draw('path', { d, class: on ? 'ring' : 'ring faint' }))
       if (on && !now.drawing) {
         const g = grips(z, n, aspect)
-        out.push(draw('line', { x1: n.x * w, y1: n.y * h, x2: g.turn[0] * w, y2: g.turn[1] * h, class: 'ring faint' }), handle(g.size[0] * w, g.size[1] * h), handle(g.turn[0] * w, g.turn[1] * h, 5))
+        out.push(draw('line', { x1: n.x * w, y1: n.y * h, x2: g.turn[0] * w, y2: g.turn[1] * h, class: 'ring faint' }), handle(g.size[0] * w, g.size[1] * h), handle(g.turn[0] * w, g.turn[1] * h))
       }
     }
     if (held?.line?.length > 1) {

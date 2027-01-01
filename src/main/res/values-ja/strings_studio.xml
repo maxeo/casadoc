@@ -149,7 +149,6 @@
     <string name="studio_broken">プレビューを表示できません</string>
     <string name="studio_selected">選択中</string>
     <string name="studio_inset_drag">小窓：好きな位置にドラッグ</string>
-    <string name="studio_trim_edges">端をドラッグして短くしたり長くしたりできます</string>
     <plurals name="studio_clips">
         <item quantity="other">クリップ%1$d個</item>
     </plurals>
@@ -165,8 +164,6 @@
     <string name="over_last">トラックAには少なくとも1つのクリップが必要です。</string>
     <string name="over_no_room">トラック%1$sのここには空きがありません。</string>
     <string name="over_no_room_sound">音声トラック%1$dのここには空きがありません。</string>
-    <string name="over_status">トラック%1$sのクリップ · もう一度タップすると見た目を変更できます</string>
-    <string name="over_status_sound">音声トラック%1$d · もう一度タップすると調整できます</string>
     <string name="over_choose">トラック%1$sのクリップを選択</string>
     <string name="over_choose_sound">音声トラック%1$dの音声を選択</string>
     <string name="over_show">トラック%1$sを表示</string>
@@ -198,5 +195,4 @@
     <string name="voice_name">録音した声</string>
     <string name="voice_remove">声を外す</string>
     <string name="voice_choose">音声トラック%1$dの録音した声を選択</string>
-    <string name="voice_status">録音した声 · もう一度タップすると調整できます</string>
 </resources>

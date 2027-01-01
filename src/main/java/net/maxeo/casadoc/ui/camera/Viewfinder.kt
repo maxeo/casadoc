@@ -257,7 +257,7 @@ internal fun Viewfinder(c: CameraController, views: Array<TextureView?>, control
             tap = { target, p ->
                 when (target) {
                     PairTarget.Inset -> c.flip()
-                    PairTarget.Line -> Unit
+                    PairTarget.Corner, PairTarget.Line -> Unit
                     is PairTarget.Shot -> {
                         val rect = geometry.slot(look, target.index)
                         val view = views[target.index] as? Preview

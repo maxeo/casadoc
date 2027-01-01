@@ -26,8 +26,8 @@ export function shortcuts(all, { open, locked }) {
     const key = named(e)
     const x = by.get(key)
     if (!x || plain(key) && !letters()) return
-    // su un pulsante Invio e Spazio lo premono
-    if ((key === 'Enter' || key === 'Space' && walked) && e.target.closest?.('button, a, input, [role=option]')) return
+    // su un pulsante Invio e Spazio lo premono; a un cursore non servono
+    if ((key === 'Enter' || key === 'Space' && walked) && e.target.closest?.('button, a, input:not([type=range]), [role=option]')) return
     if (held === x) return e.preventDefault()
     if (locked() && !x.free) return
     if (x.run(e) === false) return

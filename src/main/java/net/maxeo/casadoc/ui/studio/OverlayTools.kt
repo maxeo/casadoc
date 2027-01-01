@@ -3,6 +3,7 @@ package net.maxeo.casadoc.ui.studio
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -28,8 +29,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
@@ -183,7 +187,10 @@ internal fun StripHeaders(state: StripState, hold: StripHold, change: (VideoOrde
     Box(Modifier.offset(y = TOP.dp).width(HEADER.dp).height((state.height - TOP).dp).verticalScroll(hold.scroll)) {
         Box(Modifier.width(HEADER.dp).height((state.rows.bottom - TOP).dp)) {
             for (row in state.rows.all) if (!row.fresh) key(row.kind, row.track) {
-                val place = Modifier.offset(y = (row.top - TOP).dp).size(HEADER.dp, row.height.dp)
+                // la traccia di quello che è scelto è accesa; una ripresa a due camere sta su due
+                val on = state.lit(row)
+                val place = Modifier.offset(y = (row.top - TOP).dp).size(HEADER.dp, row.height.dp).semantics { if (on) selected = true }
+                CompositionLocalProvider(LocalLit provides on) {
                 when (row.kind) {
                     StripRows.Kind.VIDEO -> if (row.track == 0) Header(place, p.hiddenFirst, EyeOffIcon, Icons.Eye, stringResource(R.string.over_show, shotLetter(0)), 0) { change(VideoCommands.showTrack(TRACK of 0, ON of !it)) }
                         else TrackHeader(place, p, row.track, change)
@@ -192,6 +199,7 @@ internal fun StripHeaders(state: StripState, hold: StripHold, change: (VideoOrde
                         Header(place, muted, SpeakerOffIcon, if (p.sounds.filter { it.track == row.track }.all { it.recorded }) Icons.Mic else Icons.Music, stringResource(R.string.over_hear_sound, row.track), null, "${row.track}") { change(VideoCommands.hearSounds(TRACK of row.track, ON of !it)) }
                     }
                     StripRows.Kind.LANES -> Unit
+                }
                 }
             }
         }
@@ -237,7 +245,14 @@ private fun TrackHeader(modifier: Modifier, p: VideoProject, track: Int, change:
 }
 
 @Composable
-private fun Modifier.headerBack() = background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = .88f), RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp))
+private fun Modifier.headerBack(): Modifier {
+    val shape = RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp)
+    return if (LocalLit.current) background(MaterialTheme.colorScheme.secondaryContainer, shape).border(2.dp, Color.White, shape)
+        else background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = .88f), shape)
+}
+
+/** La traccia è quella di quello che è scelto. */
+private val LocalLit = compositionLocalOf { false }
 
 @Composable
 private fun headerInk(on: Boolean) = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant

@@ -1,0 +1,180 @@
+package net.maxeo.casadoc.smoke
+
+import android.graphics.Bitmap
+import android.graphics.Rect
+import android.os.SystemClock
+import android.util.Log
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import net.maxeo.casadoc.AppViewModel
+import net.maxeo.casadoc.EditorSession
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.studio.MontageExport
+import net.maxeo.casadoc.studio.Sources
+import net.maxeo.casadoc.video.Clip
+import net.maxeo.casadoc.video.Overlay
+import net.maxeo.casadoc.video.PairLook
+import net.maxeo.casadoc.video.PairMove
+import net.maxeo.casadoc.video.PairShape
+import net.maxeo.casadoc.video.VideoProject
+import net.maxeo.casadoc.video.lookAt
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/** L'aspetto di un pezzo di un'altra traccia, dai pulsanti dell'app vera: vale per tutto il pezzo, o da qui in poi. Le schermate restano in `files/studio-out`. */
+@RunWith(AndroidJUnit4::class)
+class PieceLookTest : SmokeBase() {
+    private val out = File(app.filesDir, "studio-out").apply { mkdirs() }
+    private val projects = ArrayList<String>()
+    private lateinit var model: AppViewModel
+
+    private fun <T> main(block: () -> T): T {
+        var r: Result<T>? = null
+        screen.instrumentation.runOnMainSync { r = runCatching(block) }
+        return r!!.getOrThrow()
+    }
+
+    private fun picture(name: String, color: Int) = File(out, "$name.png").also { f ->
+        f.outputStream().use { Bitmap.createBitmap(1280, 720, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** Sei secondi di verde, come video. */
+    private val take = File(out, "aspetto-sotto.mp4").also { file ->
+        if (!file.isFile) MontageExport(app, Sources(app), VideoProject("x", "aspetto-sotto", listOf(Clip("a", picture("aspetto-sotto", Samples.GREEN), 0, 6_000_000, still = true))), false, out).run(Progress())
+    }
+
+    /** Sotto sei secondi di verde, sopra da 0,8 a 5 secondi un riquadro rosa. */
+    private fun open(moves: List<PairMove> = emptyList(), film: Boolean = true): EditorSession {
+        val activity = screen.launch()
+        model = main { ViewModelProvider(activity)[AppViewModel::class.java] }
+        val over = Overlay("sopra", picture("aspetto-sopra", Samples.PINK), 800_000, 0, 4_200_000, still = true, look = PairLook(shape = PairShape.TALL), moves = moves)
+        val made = model.studio.projects.create(tag, listOf(Clip("uno", if (film) take else picture("aspetto-sotto", Samples.GREEN), 0, 6_000_000, still = !film))).also { projects += it.id }
+        model.studio.projects.save(made.copy(overlays = listOf(over)))
+        main { model.videoEditor.listOpen = true; model.studio.open = made.id }
+        val s = screen.wait("l'editor video") { model.videoEditor.session?.takeIf { it.project.id == made.id } }
+        main { s.clear(); s.selectedOver = "sopra"; s.position = 1_700_000 }
+        return s
+    }
+
+    @After fun clean() {
+        if (::model.isInitialized) {
+            main { model.videoEditor.close(); model.videoEditor.listOpen = false }
+            screen.wait("l'editor chiuso") { true.takeIf { model.videoEditor.session == null } }
+            projects.forEach(model.studio.projects::delete)
+        }
+    }
+
+    private fun shot(name: String) = File(out, "schermata-$name.png").outputStream().use { screen.picture().compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+    private fun shapeAt(s: EditorSession, at: Long) = s.project.overlays.single { at >= it.at && at < it.until }.let { it.lookAt(it.fileAt(at - it.at)).shape }
+
+    @Test fun ilCerchioValePerTuttoIlPezzo() = circle(film = true)
+
+    /** Anche quando non c'è nessun video che va. */
+    @Test fun ilCerchioFraDueFoto() = circle(film = false)
+
+    /** Il rosa dell’anteprima, senza quello della striscia. */
+    private fun pink() = screen.share(Samples.PINK, down = .45f)
+
+    private fun circle(film: Boolean) {
+        val s = open(film = film)
+        screen.wait("il riquadro", 60) { true.takeIf { pink() > 0 } }
+        shot("aspetto-scelto-$film")
+        screen.press(R.string.studio_two_views)
+        screen.find(R.string.pair_circle)
+        val before = screen.wait("il riquadro nel pannello") { pink().takeIf { it > 0 } }
+        screen.press(R.string.pair_circle)
+        screen.wait("il cerchio") { true.takeIf { s.project.overlays.single().look.shape == PairShape.CIRCLE } }
+        for (at in listOf(810_000L, 1_700_000, 4_900_000)) assertEquals(PairShape.CIRCLE, shapeAt(s, at))
+        // il cerchio copre meno del rettangolo: si vede anche sull'immagine
+        val from = SystemClock.uptimeMillis()
+        screen.wait("il cerchio sull'immagine") { true.takeIf { pink() in before * .2f..before * .8f } }
+        Log.i("ZonesTest", "video $film: cerchio dopo ${SystemClock.uptimeMillis() - from} ms")
+        shot("aspetto-tutto-$film")
+    }
+
+    @Test fun daQuiInPoiDivideEUnAnnullaRimette() {
+        val s = open()
+        val before = s.project
+        screen.press(R.string.studio_two_views)
+        screen.press(R.string.pair_onward)
+        screen.press(R.string.pair_circle)
+        screen.wait("i due pezzi") { true.takeIf { s.project.overlays.size == 2 } }
+        assertEquals(listOf(PairShape.TALL, PairShape.CIRCLE), listOf(1_600_000L, 1_700_000).map { shapeAt(s, it) })
+        SystemClock.sleep(600)
+        shot("aspetto-da-qui")
+        screen.press(R.string.document_undo)
+        screen.wait("com'era") { true.takeIf { s.project.overlays == before.overlays } }
+    }
+
+    @Test fun unMontaggioDiPrimaLoDiceESiDivide() {
+        val s = open(listOf(PairMove(899_999, PairLook(shape = PairShape.TALL)), PairMove(900_000, PairLook(shape = PairShape.CIRCLE))))
+        assertEquals(listOf(PairShape.TALL, PairShape.CIRCLE), listOf(1_600_000L, 1_800_000).map { shapeAt(s, it) })
+        screen.press(R.string.studio_two_views)
+        screen.find(R.string.pair_changes)
+        screen.press(R.string.pair_changes_split)
+        screen.wait("i due pezzi") { true.takeIf { s.project.overlays.size == 2 } }
+        assertTrue(s.project.overlays.all { it.moves.isEmpty() })
+        assertEquals(listOf(PairShape.TALL, PairShape.CIRCLE), listOf(1_600_000L, 1_800_000).map { shapeAt(s, it) })
+    }
+
+    /** La riga della B, all'indicatore: lì sotto c'è il pezzo sopra. */
+    private fun above(): Pair<Int, Int> {
+        val strip = Rect().also(screen.find(R.string.studio_timeline)::getBoundsInScreen)
+        val row = Rect().also(screen.find(screen.text(R.string.over_track, "B"))::getBoundsInScreen)
+        return strip.centerX() to row.centerY()
+    }
+
+    /** Scorrendo col dito la striscia non si sposta mai niente; tenendo premuto, o su un pezzo già scelto, sì, ed è un passo solo. */
+    @Test fun scorrereNonSpostaNienteTenerePremutoSi() {
+        val s = open()
+        main { s.clear() }
+        val before = s.project
+        val (x, y) = above()
+        repeat(50) { n ->
+            val way = if (n % 2 == 0) -1 else 1
+            screen.shell("input swipe $x $y ${x + way * (60 + n * 4)} ${y + n % 7 - 3} ${60 + n * 5}")
+        }
+        SystemClock.sleep(800)
+        assertEquals(before, s.project)
+        // sopra e sotto si torna a dov'era il pezzo
+        main { s.clear(); s.position = 1_700_000 }
+        fun moved(what: String, go: () -> Unit) {
+            go()
+            val now = screen.wait(what) { s.project.overlays.single().takeIf { it.at != before.overlays.single().at } }
+            assertEquals(before.copy(overlays = listOf(now), changed = s.project.changed), s.project)
+            shot("striscia-$what")
+            screen.press(R.string.document_undo)
+            screen.wait("rimesso") { true.takeIf { s.project.overlays == before.overlays } }
+        }
+        moved("tenendo-premuto") { screen.shell("input draganddrop $x $y ${x + 150} $y 1200") }
+        main { s.clear(); s.selectedOver = "sopra"; s.position = 1_700_000 }
+        SystemClock.sleep(500)
+        moved("gia-scelto") { screen.shell("input swipe $x $y ${x + 150} $y 900") }
+        // lontano dalla striscia il gesto si lascia perdere
+        main { s.clear(); s.selectedOver = "sopra"; s.position = 1_700_000 }
+        SystemClock.sleep(500)
+        screen.shell("input swipe $x $y ${x + 150} ${y - 900} 900")
+        SystemClock.sleep(600)
+        assertEquals(before.overlays, s.project.overlays)
+    }
+
+    /** Sull'immagine: si trascina senza aprire niente, e vicino al centro ci si ferma proprio lì. */
+    @Test fun ilRiquadroSiTrascinaESiFermaAlCentro() {
+        val s = open()
+        val seen = Rect().also(screen.find(R.string.webedit_video_preview)::getBoundsInScreen)
+        fun at(x: Float, y: Float) = "${(seen.left + x * seen.width()).toInt()} ${(seen.top + y * seen.height()).toInt()}"
+        val before = s.project
+        screen.shell("input swipe ${at(.78f, .28f)} ${at(.507f, .493f)} 1200")
+        val look = screen.wait("spostato") { s.project.overlays.single().look.takeIf { it.x != before.overlays.single().look.x } }
+        assertEquals(.5f to .5f, look.x to look.y)
+        shot("immagine-al-centro")
+        screen.press(R.string.document_undo)
+        screen.wait("rimesso") { true.takeIf { s.project.overlays == before.overlays } }
+    }
+}

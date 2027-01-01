@@ -100,4 +100,6 @@
     <string name="webedit_montage_begun">Já existe uma montagem deste vídeo, alterada em %1$s.</string>
     <string name="webedit_montage_resume">Continuar</string>
     <string name="webedit_montage_new">Começar do zero</string>
+    <string name="webedit_video_alt">Segure Alt para mover a imagem dentro do quadro.</string>
+    <string name="webedit_video_alt_key">Mover a imagem dentro do quadro, ao arrastar</string>
 </resources>

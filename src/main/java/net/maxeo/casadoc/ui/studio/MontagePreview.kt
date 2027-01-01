@@ -219,6 +219,31 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     private var drawing: Job? = null
     @Volatile private var drawn: CompletableDeferred<Unit>? = null
     private var stale = false
+    private var lost = 0
+
+    /** Dopo un salto, l'istante dell'immagine che si vede ancora; null quando è arrivata quella nuova. */
+    var behind by mutableStateOf<Long?>(null)
+        private set
+    private var arriving: Job? = null
+
+    private fun leaveBehind() {
+        if (behind == null) behind = player.currentPosition * 1000
+        arriving?.cancel()
+        arriving = scope.launch {
+            // se il punto nuovo è nello stesso fotogramma non si ridisegna niente
+            delay(REPAINT * 2)
+            behind = null
+        }
+    }
+
+    /** Un fotogramma si sta disegnando; da un altro thread. */
+    private fun drew() {
+        drawn?.complete(Unit)
+        if (behind != null) scope.launch {
+            arriving?.cancel()
+            behind = null
+        }
+    }
 
     /** Fa vedere [look] nel pezzo [clip] finché il progetto non cambia o si lascia perdere: il fotogramma è lo stesso, disegnato di nuovo. */
     fun attempt(clip: String, look: PairLook) {
@@ -254,6 +279,8 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     private fun repaint() {
         if (!used || spent || player.playWhenReady) return
         stale = true
+        // chi chiede adesso ha tutti i suoi tentativi, anche se altri si sono già persi
+        lost = 0
         if (drawing?.isActive == true) return
         drawing = scope.launch {
             // se le richieste si accavallano Media3 resta indietro di un disegno: finita la raffica se ne fa un altro uguale
@@ -265,8 +292,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 // una ricerca sul punto in cui si è già non ridisegna niente: il fotogramma, già decodificato, si ripassa agli effetti
                 player.experimentalRedrawLastFrame()
                 delay(BETWEEN)
-                // se il fotogramma non arriva si va avanti lo stesso
-                withTimeoutOrNull(REPAINT) { done.await() }
+                // chiesto mentre il fotogramma di prima sta ancora uscendo, o mentre il lettore carica, il disegno si perde: si richiede. Dopo un
+                // po' si va avanti lo stesso, perché un montaggio senza niente da disegnare sopra non risponde mai
+                if (withTimeoutOrNull(REPAINT) { done.await() } != null) lost = 0 else if (++lost < LOST) stale = true
             }
         }
     }
@@ -369,16 +397,16 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 Montage(shown, w, h, { f, t, pose -> StillKey(f, t, w, h, pose).let { k -> stills.get(k) ?: Sources.frame(f, t, w, h, pose)?.also { stills.put(k, it) } } }, { listOf(ClipSoundProcessor(it.sound)) },
                     curves::processors, true, sources::length, sources::aspect, sources::audio, sources::frameAt, live = true, edgesLater = true,
                     trial = { id ->
-                        drawn?.complete(Unit)
+                        drew()
                         trial?.takeIf { it.first == id }?.second
                     }, effectsTrial = { id ->
-                        drawn?.complete(Unit)
+                        drew()
                         effectsTrial?.get(id)
                     }, zonesTrial = { key ->
-                        drawn?.complete(Unit)
+                        drew()
                         zonesTrial?.takeIf { it.first == key }?.second
                     }, zoning = zoning, keepTrial = { key ->
-                        drawn?.complete(Unit)
+                        drew()
                         keepTrial?.takeIf { it.first == key }?.second
                     }, keeping = keeping, watching = LayersEffect.Watching(pace, { going }, { on -> if (on != slowed) scope.launch { slowed = on && going } }, { scope.launch { repaint() } }), hardware = hardware).let { it to it.build() }.also { (made, _) ->
                     // quello che si vede subito c'è già; il resto arriva dopo il primo fotogramma
@@ -485,6 +513,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             // una composizione in preparazione, o appena messa, deve partire da qui e non da dove si era
             if (building?.isActive == true) requestedMs = ms
             frameAt = ms
+            if (ms != player.currentPosition) leaveBehind()
             player.seekTo(ms)
             tend()
             return
@@ -542,6 +571,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
 
         /** Quanto si aspetta al massimo un fotogramma ridisegnato, in millisecondi. */
         const val REPAINT = 700L
+
+        /** Quante volte di fila si richiede un disegno che non arriva. */
+        const val LOST = 6
 
         /** Quanto passa almeno fra due ridisegni, in millisecondi: prima il lettore deve mostrare quello di adesso. */
         const val BETWEEN = 33L

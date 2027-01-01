@@ -149,7 +149,6 @@
     <string name="studio_broken">Non riesco a mostrare l’anteprima</string>
     <string name="studio_selected">scelto</string>
     <string name="studio_inset_drag">Riquadro: trascinalo dove vuoi</string>
-    <string name="studio_trim_edges">Trascina i bordi per accorciare o allungare</string>
     <plurals name="studio_clips">
         <item quantity="one">%1$d pezzo</item>
         <item quantity="many">%1$d pezzi</item>
@@ -167,8 +166,6 @@
     <string name="over_last">Nella traccia A deve restare almeno un pezzo.</string>
     <string name="over_no_room">Qui nella traccia %1$s non c’è posto.</string>
     <string name="over_no_room_sound">Qui nella traccia audio %1$d non c’è posto.</string>
-    <string name="over_status">Pezzo della traccia %1$s · toccalo ancora per l’aspetto</string>
-    <string name="over_status_sound">Traccia audio %1$d · toccala ancora per regolarla</string>
     <string name="over_choose">Scegli il pezzo della traccia %1$s</string>
     <string name="over_choose_sound">Scegli l’audio della traccia audio %1$d</string>
     <string name="over_show">Mostra la traccia %1$s</string>
@@ -200,5 +197,4 @@
     <string name="voice_name">Voce registrata</string>
     <string name="voice_remove">Togli la voce</string>
     <string name="voice_choose">Scegli la voce registrata della traccia audio %1$d</string>
-    <string name="voice_status">Voce registrata · toccala ancora per regolarla</string>
 </resources>

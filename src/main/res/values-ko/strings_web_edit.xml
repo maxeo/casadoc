@@ -100,4 +100,6 @@
     <string name="webedit_montage_begun">이 동영상의 편집이 이미 있습니다(변경: %1$s).</string>
     <string name="webedit_montage_resume">이어서 하기</string>
     <string name="webedit_montage_new">처음부터</string>
+    <string name="webedit_video_alt">Alt를 누른 채 끌면 프레임 안의 이미지가 움직입니다.</string>
+    <string name="webedit_video_alt_key">끄는 동안 프레임 안의 이미지 이동</string>
 </resources>

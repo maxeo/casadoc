@@ -149,7 +149,6 @@
     <string name="studio_broken">Não consigo mostrar a prévia</string>
     <string name="studio_selected">selecionado</string>
     <string name="studio_inset_drag">Quadro menor: arraste para onde quiser</string>
-    <string name="studio_trim_edges">Arraste as bordas para encurtar ou alongar</string>
     <plurals name="studio_clips">
         <item quantity="one">%1$d clipe</item>
         <item quantity="many">%1$d clipes</item>
@@ -167,8 +166,6 @@
     <string name="over_last">A faixa A precisa ter pelo menos um clipe.</string>
     <string name="over_no_room">Não há espaço aqui na faixa %1$s.</string>
     <string name="over_no_room_sound">Não há espaço aqui na faixa de áudio %1$d.</string>
-    <string name="over_status">Clipe da faixa %1$s · toque de novo para mudar a aparência</string>
-    <string name="over_status_sound">Faixa de áudio %1$d · toque de novo para ajustá-la</string>
     <string name="over_choose">Escolher o clipe da faixa %1$s</string>
     <string name="over_choose_sound">Escolher o áudio da faixa de áudio %1$d</string>
     <string name="over_show">Mostrar a faixa %1$s</string>
@@ -200,5 +197,4 @@
     <string name="voice_name">Voz gravada</string>
     <string name="voice_remove">Tirar a voz</string>
     <string name="voice_choose">Escolher a voz gravada da faixa de áudio %1$d</string>
-    <string name="voice_status">Voz gravada · toque de novo para ajustá-la</string>
 </resources>

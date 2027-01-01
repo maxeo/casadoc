@@ -236,6 +236,17 @@ const tests = {
     await p.end();
   },
 
+  async "mosso un cursore da tastiera, lo Spazio fa partire l'ascolto"() {
+    const p = await open();
+    await p.ready();
+    await p.tap(30 * S);
+    await p.page.locator("#editor input[type=range]:visible").first().focus();
+    await p.page.keyboard.press("ArrowRight");
+    await p.page.keyboard.press("Space");
+    await p.until(async () => (await import("/edit/tape.js")).playing());
+    await p.end();
+  },
+
   async "finito uno si passa al successivo, ma non se si è cominciato a tagliare"() {
     const p = await open();
     await p.ready();

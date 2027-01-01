@@ -19,22 +19,17 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,7 +46,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -70,14 +64,14 @@ import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.PairLookOptions
 import net.maxeo.casadoc.ui.PairShapes
+import net.maxeo.casadoc.ui.PairShots
 import net.maxeo.casadoc.ui.SheetRow
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.PairGeometry
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.studio.VideoCommands.PIECE
-import net.maxeo.casadoc.studio.VideoCommands.FROM
-import net.maxeo.casadoc.studio.VideoCommands.TO
+import net.maxeo.casadoc.studio.VideoCommands.PLACE
 import net.maxeo.casadoc.studio.VideoCommands.WAS
 import net.maxeo.casadoc.studio.VideoCommands.LAYOUT
 import net.maxeo.casadoc.studio.VideoCommands.FRAME
@@ -99,7 +93,7 @@ internal fun PairBar(s: EditorSession, editing: PairEditing) =
 
 /** I comandi delle due camere, sotto le strisce: che cosa si vede, da qui a quando, e la pagina «Aspetto». */
 @Composable
-internal fun PairPanel(s: EditorSession, editing: PairEditing, sources: Sources, playing: Boolean, missing: Boolean, say: (UiText) -> Unit, toFirst: (String) -> Unit) {
+internal fun PairPanel(s: EditorSession, editing: PairEditing, sources: Sources, aspect: Float, playing: Boolean, missing: Boolean, say: (UiText) -> Unit, toFirst: (String) -> Unit) {
     val place = editing.place
     val look = editing.look
     LaunchedEffect(s.project.files) {
@@ -112,9 +106,11 @@ internal fun PairPanel(s: EditorSession, editing: PairEditing, sources: Sources,
             Modifier.fillMaxWidth().padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite }, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
         return
     }
-    if (editing.styling) return Style(s, editing, place, look, sources, say, toFirst)
+    if (editing.styling) return Style(s, editing, place, look, sources, aspect, say, toFirst)
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
-        Views(look, place) { layout -> editing.apply { p -> VideoCommands.layout(PIECE of p.id, FROM of p.span.start, TO of p.span.end, WAS of p.look, LAYOUT of layout) } }
+        PieceLine(s, place)
+        if (!playing) Extent(editing, place)
+        Views(look, place) { layout -> editing.apply { p -> VideoCommands.layout(PIECE of p.id, PLACE of p.at, WAS of p.look, LAYOUT of layout) } }
         if (playing) Text(stringResource(R.string.pair_pause), Modifier.heightIn(min = 48.dp).padding(vertical = 12.dp), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         else {
@@ -129,9 +125,8 @@ internal fun PairPanel(s: EditorSession, editing: PairEditing, sources: Sources,
 @Composable
 private fun Actions(editing: PairEditing, place: PairPlace, look: PairLook) =
     FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
-        Action(FlipIcon, stringResource(R.string.studio_swap), look.layout.both) { editing.apply { p -> VideoCommands.swap(PIECE of p.id, FROM of p.span.start, TO of p.span.end) } }
+        Action(FlipIcon, stringResource(R.string.studio_swap), look.layout.both) { editing.apply { p -> VideoCommands.swap(PIECE of p.id, PLACE of p.at) } }
         Action(StyleIcon, stringResource(R.string.pair_style)) { editing.styling = true }
-        Extent(editing, place)
     }
 
 @Composable
@@ -141,38 +136,25 @@ private fun Action(icon: ImageVector, label: String, enabled: Boolean = true, on
         Text(label, Modifier.padding(start = 6.dp))
     }
 
-/** Quanto dura una modifica: due scelte, coi tempi scritti. */
+/** «Vale per»: tutto il pezzo, o da qui in poi; e che cosa comporta. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Extent(editing: PairEditing, place: PairPlace) {
-    var choosing by remember { mutableStateOf(false) }
-    val shown = place.shown(place.span)
-    val label = if (place.whole) stringResource(R.string.pair_whole) else stringResource(R.string.pair_until, clock(shown.last))
-    val applies = stringResource(R.string.pair_applies, clock(shown.first), clock(shown.last))
-    Box {
-        OutlinedButton({ choosing = true }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = applies }, enabled = !place.single,
-            contentPadding = PaddingValues(horizontal = 12.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
-            Text(label, color = MaterialTheme.colorScheme.onSurface)
-            if (!place.single) Icon(Icons.Down, null, Modifier.padding(start = 4.dp).size(18.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+    val blocked = place.undivided
+    val on = place.at != null
+    val changes = remember(place.track, place.id) { place.changes() }
+    val name = stringResource(R.string.webedit_video_span)
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(2.dp)) {
+        FlowRow(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = name }, Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            for ((onward, label) in listOf(false to R.string.pair_whole, true to R.string.pair_onward))
+                FilterChip(on == onward, { editing.spread(onward) }, { Text(stringResource(label)) }, Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton }, enabled = !onward || blocked == null)
         }
-        DropdownMenu(choosing, { choosing = false }) {
-            // finché il cursore sta fermo il tratto resta quello, anche se la modifica l'ha unito al seguente
-            val part = if (place.whole) place.here else place.span
-            val next = if (part.end < place.covered.end) R.string.pair_to_change else R.string.pair_to_end
-            for ((whole, name, span) in listOf(Triple(false, next, part), Triple(true, R.string.pair_whole, place.covered))) {
-                val times = place.shown(span)
-                DropdownMenuItem({
-                    Column(Modifier.padding(vertical = 6.dp)) {
-                        Text(stringResource(name), style = MaterialTheme.typography.bodyLarge)
-                        Text("${clock(times.first)} – ${clock(times.last)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }, {
-                    if (whole != place.whole) editing.spread(whole)
-                    choosing = false
-                }, Modifier.semantics {
-                    role = Role.RadioButton
-                    selected = place.whole == whole
-                }, { RadioButton(place.whole == whole, null) })
-            }
+        val told = if (blocked != null) stringResource(blocked) else if (on) stringResource(R.string.pair_onward_detail, clock(place.lit.first)) else null
+        if (told != null) Text(told, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (changes && !on) {
+            Text(stringResource(R.string.pair_changes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+            OutlinedButton({ editing.apply { VideoCommands.splitLooks(PIECE of it.id) } }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.pair_changes_split)) }
         }
     }
 }
@@ -210,7 +192,7 @@ private fun Views(look: PairLook, place: PairPlace, choose: (PairLayout) -> Unit
 /** Quello che si sceglie fra poche forme: il riquadro o la sua linea. */
 private fun PairPlace.chosen(change: (PairLook) -> PairLook): VideoOrder {
     val to = change(look)
-    return if (to.shape != look.shape) VideoCommands.frame(PIECE of id, FROM of span.start, TO of span.end, FRAME of to.shape) else VideoCommands.border(PIECE of id, FROM of span.start, TO of span.end, BORDER of to.border)
+    return if (to.shape != look.shape) VideoCommands.frame(PIECE of id, PLACE of at, FRAME of to.shape) else VideoCommands.border(PIECE of id, PLACE of at, BORDER of to.border)
 }
 
 /** La vista in piccolo, coi colori delle due riprese al posto che hanno adesso. */
@@ -244,17 +226,18 @@ private fun ViewPicture(look: PairLook, place: PairPlace) {
 }
 
 @Composable
-private fun Style(s: EditorSession, editing: PairEditing, place: PairPlace, look: PairLook, sources: Sources, say: (UiText) -> Unit, toFirst: (String) -> Unit) {
+private fun Style(s: EditorSession, editing: PairEditing, place: PairPlace, look: PairLook, sources: Sources, aspect: Float, say: (UiText) -> Unit, toFirst: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         IconAction(Icons.Back, stringResource(R.string.common_back)) { editing.styling = false }
         Text(stringResource(R.string.pair_style), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-        Box(Modifier.padding(end = 8.dp)) { Extent(editing, place) }
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp), Arrangement.spacedBy(6.dp)) {
+        Extent(editing, place)
         PairLookOptions(look, choose = { change -> editing.apply { it.chosen(change) } }, adjust = editing::attempt,
             finish = { editing.settle(commit = true) }, fine = true,
-            reset = { editing.apply { p -> VideoCommands.resetLook(PIECE of p.id, FROM of p.span.start, TO of p.span.end, LAYOUT of p.look.layout) } })
+            reset = { editing.apply { p -> VideoCommands.resetLook(PIECE of p.id, PLACE of p.at, LAYOUT of p.look.layout) } })
+        PairShots(look, aspect, shotShapes(place, sources, aspect), (0..1).map { stringResource(R.string.webedit_video_shot, shotLetter(place.shot(it))) }, editing::attempt) { editing.settle(commit = true) }
     }
     if (place.free) SheetRow(ToFirstIcon, stringResource(R.string.over_to_first), stringResource(R.string.over_to_first_detail)) {
         editing.settle(commit = true)

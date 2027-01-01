@@ -2,7 +2,7 @@
 import { t } from '/base.js'
 import { edit, run } from './shell.js'
 import { number } from './controls.js'
-import { laid, find, runs, clipAt, clock as plain, clamp, letter, lengthOf } from './montage.js'
+import { laid, find, runs, clipAt, clock as plain, clamp, letter, lengthOf, undivided } from './montage.js'
 
 export const bench = {
   /** L'istante che si guarda. */
@@ -16,6 +16,10 @@ export const bench = {
   span: null,
   /** L'effetto scelto nella striscia, col nome che gli dà `runs`. */
   run: null,
+  /** Una modifica all'aspetto vale da qui in poi, e divide il pezzo; se no per tutto il pezzo, com'è sempre quando si sceglie. */
+  onward: false,
+  /** Quello che sta sotto il mouse, nella striscia o sull'immagine. */
+  hover: null,
   /** C'è qualcosa da incollare. */
   copied: false,
   snap: true,
@@ -52,11 +56,25 @@ export function target() {
   return isPiece(x) ? { from: x.at, to: x.until, over: x.kind === 'over' ? x.id : null, x } : null
 }
 
+/** Da quando a quando vale quello che si cambia in [w]. */
+export const applies = w => t('edit_applies', `${clock(w.from, 1)} – ${clock(w.to, 1)}`)
+
 const dot = () => number(1.1, 1)[1]
 export const clock = (time, digits = 0) => plain(time, digits, dot())
 /** Una durata: «2,4 s». */
 export const seconds = (time, digits = 1) => t('seconds', number(time / 1e6, digits))
 export const trackName = n => t('track', letter(n))
+/** Il colore di una traccia video, lo stesso dell'app: nella striscia, sull'immagine e nel pannello. */
+export const tint = n => n === 0 ? 'var(--a)' : n === 1 ? 'var(--b)' : `hsl(${(95 + (n - 2) * 137.5) % 360} 70% 72%)`
+/** Quello di [x]; l'altra ripresa di un pezzo a due camere sta sulla B. */
+export const colorOf = x => x.kind === 'title' ? 'var(--words)' : x.kind === 'sound' ? 'var(--heard)' : tint(x.beside ? 1 : x.track)
+/** Dà ad [e] il colore [color], che lo stile chiama `--t`. */
+export function tinted(e, color) {
+  e.style.setProperty('--t', color)
+  return e
+}
+/** La traccia di [x], com'è scritta nella striscia. */
+export const placeOf = x => x.kind === 'title' ? t('title_text') : x.kind === 'sound' ? t('track_sound', x.track) : trackName(x.track)
 /** Come si chiama [x] a chi legge. */
 export const nameOf = x => x.kind === 'title' ? x.text.replace(/\s+/g, ' ') : x.recorded ? t('voice') : file(x.file).name ?? t('unnamed')
 
@@ -66,6 +84,7 @@ export function choose(id, { tab, at } = {}) {
   bench.chosen = id
   bench.span = bench.mark = bench.run = null
   if (tab) bench.tab = tab
+  if (fresh) bench.onward = false
   if (fresh) bench.tool?.leave?.()
   if (fresh) bench.tool = null
   const x = chosen()
@@ -84,6 +103,16 @@ export function seek(at) {
 /** L'istante del file di [x] che si vede adesso; il più vicino, se l'indicatore è fuori. */
 export const timeIn = (x, at = bench.at) => clamp(x.start + Math.floor(clamp(at - x.at, 0, x.length) * Math.round(x.speed * 1000) / 1000), x.start, x.end - 1)
 export const inside = (x, at = bench.at) => at >= x.at && at < x.until
+
+/** Il mouse è su [id], o su niente: si accende qui e nell'altro posto. */
+export function hovered(id) {
+  if (bench.hover === id) return
+  bench.hover = id
+  bench.strip?.lit()
+  bench.view?.paint()
+}
+/** Perché adesso non si può scegliere «Da qui in poi» per [x]; null se si può. */
+export const notOnward = x => undivided(x, bench.at)
 
 /** Quello che si era scelto può non esserci più, e quello nuovo può avere un altro nome. */
 export function tidyUp() {
