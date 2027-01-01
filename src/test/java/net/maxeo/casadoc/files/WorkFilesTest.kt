@@ -70,7 +70,7 @@ class WorkFilesTest {
         val found = root.walk().filter { it.extension == "kt" && uses.containsMatchIn(it.readText()) }.map { it.name }.toSet()
         assertEquals(setOf(
             // quello che si ricorda: lo toglie VaultTraces
-            "AudioPlayer.kt", "FileAudioPlayer.kt", "BookSession.kt", "ShelfScan.kt", "Thumbnails.kt", "VaultTraces.kt",
+            "AudioPlayer.kt", "FileAudioPlayer.kt", "BookSession.kt", "ShelfScan.kt", "SoundMaps.kt", "Thumbnails.kt", "VaultTraces.kt",
             // le miniature, il testo riconosciuto, i file dati ad altre app; le foto della fotocamera, che è un'altra app
             "CasadocApp.kt", "AppViewModel.kt", "CameraMaking.kt",
             // i file dei collegamenti; le impronte delle foto; le copie della cassaforte aperta

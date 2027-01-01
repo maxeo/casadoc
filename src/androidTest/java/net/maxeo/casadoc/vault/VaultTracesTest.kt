@@ -9,6 +9,8 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -27,6 +29,7 @@ import net.maxeo.casadoc.audio.Mark
 import net.maxeo.casadoc.audio.Place
 import net.maxeo.casadoc.audio.SpokenPages
 import net.maxeo.casadoc.format.DialogueVersion
+import net.maxeo.casadoc.lock.LockScope
 import net.maxeo.casadoc.photo.Thumbnails
 import net.maxeo.casadoc.ui.ArchiveThumbnails
 import net.maxeo.casadoc.widget.Listened
@@ -166,6 +169,58 @@ class VaultTracesTest {
         repeat(2) { Thumbnails.tidy(app) }
         assertEquals(emptyList<String>(), old.filter { it.exists() }.map { it.name })
         assertEquals("le nuove restano", new, folder.list().orEmpty().toSet())
+    }
+
+    private fun wav(pitch: Int) = ByteBuffer.allocate(44 + 16_000).order(ByteOrder.LITTLE_ENDIAN).apply {
+        put("RIFF".toByteArray()).putInt(36 + 16_000).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(8000).putInt(16_000).putShort(2).putShort(16)
+        put("data".toByteArray()).putInt(16_000)
+        repeat(8000) { putShort(((it * pitch) % 20_000 - 10_000).toShort()) }
+    }.array()
+
+    /** L'onda di un audio è sua come le miniature di una foto: anche quella di quando aveva un altro nome, e quella che si sta leggendo. */
+    @Test fun wavesOfSounds() {
+        val maps = app.soundDesk.maps
+        val folder = File(app.cacheDir, "sound-maps")
+        fun names() = folder.list().orEmpty().toSet()
+        // quelle lasciate da altre prove
+        maps.tidy()
+        val other = file("altro.wav", wav(7)).also { f -> maps.of(f) {} }
+        val before = names()
+        val id = app.library.idOf(file("voce.wav", wav(11)).also { f -> maps.of(f) {} })!!
+        app.library.rename(id, "nuovo")
+        val now = app.library.file(id)!!
+        maps.of(now) {}
+        assertTrue((names() - before).isNotEmpty())
+        forget(app.library.home(id))
+        assertEquals("in cassaforte", before, names())
+        assertNull(maps.known(now))
+
+        val read = file("letta adesso.wav", wav(13))
+        var once = true
+        maps.of(read) { if (once) VaultTraces(app).forget(listOf(read)).also { once = false } }
+        assertEquals("mentre si leggeva", false, once)
+        assertEquals("mentre si leggeva", before, names())
+        assertNull(maps.known(read))
+
+        val gone = file("eliminato.wav", wav(17)).also { f -> maps.of(f) {} }
+        assertNotNull(maps.known(gone))
+        app.library.delete(app.library.idOf(gone)!!)
+        ask { app.changed() }
+        until("eliminato") { names() == before && maps.known(gone) == null }
+
+        val place = app.library.createFolder("Prova ${UUID.randomUUID()}", null).also(folders::add)
+        val inside = file("chiuso.wav", wav(19))
+        app.library.moveTo(place, listOf(app.library.idOf(inside)!!))
+        try {
+            ask { app.lock.choose(LockScope.FOLDERS, setOf(place)) }
+            maps.of(inside) {}
+            assertNotNull("aperta la si tiene", maps.known(inside))
+            ask { app.lock.close() }
+            until("chiusa") { names() == before && maps.known(inside) == null }
+            assertNotNull("quella di un altro resta", maps.known(other))
+        } finally {
+            ask { app.lock.choose(LockScope.OFF, emptySet()) }
+        }
     }
 
     /** Lo scaffale ricorda titolo, autore e copertina di un libro col percorso che aveva quando lo ha letto. */

@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -42,6 +43,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
@@ -133,6 +135,12 @@ private fun SoundEditorScreen(model: AppViewModel, s: SoundSession) = CasadocThe
         if (s.reading != null || s.project.studied.isEmpty()) return@LaunchedEffect
         preview.forget()
         if (preview.playing) preview.play(s.project, s.position)
+    }
+    // a cartella chiusa le onde se ne sono andate
+    LaunchedEffect(model.app.lock.engaged) {
+        if (model.app.lock.engaged) return@LaunchedEffect
+        snapshotFlow { s.reading }.first { it == null }
+        desk.measure(s.work)
     }
     LaunchedEffect(editor.saving) { if (editor.saving) preview.pause() }
     LaunchedEffect(preview.playing) {

@@ -218,6 +218,7 @@ class CasadocApp : Application() {
                 library.tidyTrash(settings.keepTrash)
                 made.tidy()
             }
+            soundDesk.follow()
             recordings.recover()
         }
     }
