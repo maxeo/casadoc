@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui.apps
 
+import net.maxeo.casadoc.ui.files.WindowJobs
 import android.app.Activity
 import android.app.Application
 import android.content.BroadcastReceiver
@@ -96,7 +97,7 @@ class AppsViewModel @JvmOverloads constructor(application: Application, private 
     private val installed = InstalledApps(application)
     private val archiver = AppArchiver(application)
     private val settings = application.getSharedPreferences("apps", Context.MODE_PRIVATE)
-    private val jobs = app.files
+    private val jobs = WindowJobs(app.files, viewer, viewModelScope)
     private val storage = PhoneStorage(application)
     private val operations = FileOperations({ Environment.getExternalStorageDirectory() })
 

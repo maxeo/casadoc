@@ -48,7 +48,7 @@
   ] });
 
   guide('cutaudio', { topic: 'media', screen: 'sound', icon: 'Cut', steps: [
-    tap(T('cut'), 'cut', null, { names: ['common_more', 'sound_cut'] }),
+    tap(T('cut'), 'cut', null, { names: ['common_more', 'sound_edit'] }),
     drag(T('right'), T('near'), 'seek', 6, { from: 0 }),
     tap(T('mark'), 'mark', null, { names: ['studio_mark'] }),
     drag(T('right'), T('far'), 'seek', 14, { from: 6 }),

@@ -88,6 +88,8 @@ fun SaveAsAudio(title: String, document: SpokenDocument, speech: SpeechReader, s
 /** L'attesa mentre si salva un audio, con come fermarlo, e com'è andata. */
 @Composable
 fun AudioExportProgress(export: SpeechExport, say: (UiText) -> Unit) {
+    // da un browser non se ne comincia: quello in corso è del telefono
+    if (LocalContext.current.viewer() != null) return
     LaunchedEffect(export.outcome) {
         export.outcome?.let(say)
         export.outcome = null

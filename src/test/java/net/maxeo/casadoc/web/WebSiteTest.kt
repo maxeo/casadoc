@@ -616,6 +616,18 @@ class WebSiteTest {
         assertEquals("Spesa", kit.library.list().single().title)
     }
 
+    /** Un casadoc in cui il telefono sta registrando: da qui non esce niente, neanche dentro uno ZIP o una copia. */
+    @Test fun whatIsBeingRecordedStaysThere() {
+        val b = kit.inside()
+        val id = kit.library.create("Visita")
+        fun file() = b.get("/api/file", "at" to "docs:i/$id").status
+        fun copies() = b.post("/api/copy", ats("docs:i/$id", to = "docs")).let { kit.library.list().size }
+        assertEquals(200 to 2, file() to copies())
+        kit.recording = id
+        assertEquals(409 to 2, file() to copies())
+        assertEquals("si legge lo stesso", 200, b.get("/api/text", "at" to "docs:i/$id").status)
+    }
+
     @Test fun twoMemories() {
         kit.memories = listOf(Memory(kit.phone, "Memoria interna"), Memory(kit.second, "Scheda"))
         val b = kit.inside()

@@ -24,6 +24,7 @@ import net.maxeo.casadoc.soundedit.SoundExport
 import net.maxeo.casadoc.soundedit.SoundHost
 import net.maxeo.casadoc.soundedit.SoundJson
 import net.maxeo.casadoc.soundedit.SoundMedia
+import net.maxeo.casadoc.soundedit.SoundPauses
 import net.maxeo.casadoc.soundedit.SoundProject
 import net.maxeo.casadoc.soundedit.SoundStream
 import net.maxeo.casadoc.soundedit.SoundTags
@@ -53,12 +54,14 @@ class SoundSeat(
     override val using get() = work.files + work.file
     override fun lost() = desk.fileOf(work.origin)?.isFile != true || work.files.any { !reach.stays(it) }
 
-    /** Il suono che si ascolta, col suo numero: cambia solo quando cambia l'audio, e intanto il browser può chiedere ancora pezzi di quello di prima. */
-    private class Heard(val number: Long, val project: SoundProject) {
+    /** Il suono che si ascolta, col suo numero: cambia solo quando cambia l'audio, o quando di un file si sa quello che serve a regolarlo, [known]; intanto il browser può chiedere ancora pezzi di quello di prima. */
+    private class Heard(val number: Long, val project: SoundProject, val known: Set<File>) {
         var stream: SoundStream? = null
     }
 
-    @Volatile private var heard = listOf(Heard(1, work.project))
+    @Volatile private var heard = listOf(Heard(1, work.project, known(work.project)))
+
+    private fun known(p: SoundProject) = p.studied.filterTo(HashSet()) { desk.map(it) != null }
 
     init {
         // avvisa subito: prima dev'esserci tutto
@@ -66,7 +69,8 @@ class SoundSeat(
     }
 
     override fun changed() {
-        if (heard.last().project != work.project) heard = (heard + Heard(heard.last().number + 1, work.project)).takeLast(2)
+        val (last, known) = heard.last() to known(work.project)
+        if (last.project != work.project || last.known != known) heard = (heard + Heard(last.number + 1, work.project, known)).takeLast(2)
         moved()
     }
 
@@ -103,6 +107,13 @@ class SoundSeat(
     }
 
     override fun wave(file: String): ByteArray? = named(file)?.let(desk.maps::known)?.peaks
+
+    override fun pauses(piece: String?, floor: Float, least: Long): JsonObject? {
+        val p = now { work.project }
+        if (piece != null && p.find(piece) == null) return null
+        val reading = !SoundPauses.ready(p, desk::map)
+        return JsonObject("reading" to JsonBool(reading), "spans" to JsonArray(if (reading) emptyList() else SoundPauses.find(p, desk::map, floor, least, piece).map { JsonArray(listOf(JsonNumber(it.first), JsonNumber(it.last))) }))
+    }
 
     /** La copertina del file di partenza, rifatta qui: quello che c'è dentro un file non si manda com'è. */
     override fun picture(layer: String): ByteArray? {

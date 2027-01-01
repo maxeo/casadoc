@@ -60,6 +60,11 @@ class SoundPreview(context: Context, private val mix: (SoundProject) -> SoundMix
         player.play()
     }
 
+    /** Dello stesso audio adesso si sa di più: la prossima volta si ricalcola. */
+    fun forget() {
+        loaded = null
+    }
+
     fun pause() = player.pause()
     fun release() = player.release()
 

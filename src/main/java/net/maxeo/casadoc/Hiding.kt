@@ -250,8 +250,8 @@ class Hiding(private val model: AppViewModel) {
         val covering = s.photo.covering(s.zones, s.now.style)
         if (s.vault != null) return saveSealed(s, s.vault) { out, progress -> s.photo.write(out, covering, progress) }
         val t = s.target!!
-        if (app.files.state.value == null) saving = true
-        app.files.start(UiText(R.string.retouch_saving_photo)) { progress ->
+        if (!model.jobs.busy) saving = true
+        model.jobs.start(UiText(R.string.retouch_saving_photo)) { progress ->
             try {
                 val made = model.retouching.place(t.file, if (t.document != null) t.item.id else app.library.idOf(t.file), t.document?.id, t.volume, t.item.title, tr(R.string.hide_suffix), s.photo.extension, s.photo.mime, s.photo.weight,
                     model.retouching.passing(t)) { f -> f.outputStream().buffered(1 shl 16).use { s.photo.write(it, covering, progress) } }

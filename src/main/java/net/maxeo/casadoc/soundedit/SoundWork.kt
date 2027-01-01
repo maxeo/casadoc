@@ -20,6 +20,9 @@ interface SoundMedia {
     /** Di che cosa è fatto [file] adesso. */
     fun mark(file: File): String
 
+    /** Quello che si sa di [file], se lo si è già letto tutto; non aspetta. */
+    fun map(file: File): SoundMap? = null
+
     companion object {
         /** Suonerie e spartiti: non sono suoni registrati, non c'è niente da tagliare. */
         val SCORES = setOf("mid", "midi", "imy", "ota", "xmf", "mxmf", "rtttl", "rtx")
@@ -108,7 +111,7 @@ class SoundWork(
         private set
 
     /** Tutti i file che servono ancora, coi passi da annullare e da ripetere. */
-    val files get() = history.run { past + now + future + listOfNotNull(before) }.flatMapTo(LinkedHashSet()) { it.files } + copied.map { it.file }
+    val files get() = history.run { past + now + future + listOfNotNull(before) }.flatMapTo(LinkedHashSet()) { it.files } + copied.filterNot { it.quiet }.map { it.file }
 
     /** A che punto è la lettura delle onde, da 0 a 1; null se non si legge niente. */
     var reading: Float? = null
@@ -199,6 +202,17 @@ class SoundWork(
             val before = project.pieces.size
             change { p -> SoundEdits.insert(p, at ?: p.length, found.map { (f, length, _) -> SoundEdits.whole(f, length) }) }
             if (project.pieces.size == before) throw FileProblem(UiText(R.string.sound_too_many))
+            host.measure(this)
+        }
+    }
+
+    /** Mette sotto a tutto il file che chi ospita chiama [name], al posto di quello che c'era. */
+    internal fun lay(name: String) {
+        started = host.task {
+            val (bed, mark) = withContext(Dispatchers.IO) { host.file(name).let { SoundBed(it, host.media.length(it)) to host.media.mark(it) } }
+            if (!open) return@task
+            marks = marks + (bed.file to mark)
+            change { p -> p.copy(bed = p.bed?.copy(file = bed.file, total = bed.total, skip = 0) ?: bed) }
             host.measure(this)
         }
     }

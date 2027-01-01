@@ -4,6 +4,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.convert.media.SoundReader
@@ -17,6 +20,7 @@ import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.CopyName
+import net.maxeo.casadoc.lock.LockScope
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.media.Mp4
@@ -45,7 +49,7 @@ import java.util.UUID
 /** Gli audio che si stanno tagliando, sul telefono o in un browser: come si aprono, le loro bozze, e i file che ne escono. */
 class SoundDesk(private val app: CasadocApp) : SoundMedia {
     val drafts = SoundDrafts(File(app.filesDir, "sound-edit"))
-    val maps = SoundMaps(app)
+    val maps = SoundMaps(app, ::locked)
     private val library = app.library
     private val places = CopyPlaces(app)
 
@@ -56,6 +60,22 @@ class SoundDesk(private val app: CasadocApp) : SoundMedia {
     // due ore di audio tengono occupato un decodificatore per un po': una per volta
     @OptIn(ExperimentalCoroutinesApi::class)
     private val reader = Dispatchers.IO.limitedParallelism(1)
+
+    // ---------------------------------------------------------------- le onde
+
+    // quando è bloccata tutta l'app l'onda resta, come il resto: la si vede solo da qui
+    private fun locked(file: File) = app.lock.run { scope == LockScope.FOLDERS && engaged && isLocked(file) }
+
+    /** Da adesso l'onda di un file se ne va quando lui viene eliminato, e quando si chiude la cartella col lucchetto in cui sta. Dal thread principale. */
+    fun follow() {
+        app.scope.launch {
+            merge(app.revision, app.files.revision).conflate().collect {
+                withContext(Dispatchers.IO) { maps.tidy() }
+                // mentre si lavora su tanti file basta ogni tanto
+                delay(1000)
+            }
+        }
+    }
 
     // ---------------------------------------------------------------- aprire
 
@@ -80,7 +100,7 @@ class SoundDesk(private val app: CasadocApp) : SoundMedia {
     /** In Documenti un file può aver cambiato nome: lo si ritrova dal suo posto. */
     private fun found(d: SoundDraft): SoundDraft? {
         val now = fileOf(d.origin)?.takeIf { it.isFile } ?: return null
-        val p = if (now == d.file) d.project else SoundProject(d.project.pieces.map { if (it.file == d.file) it.copy(file = now) else it })
+        val p = if (now == d.file) d.project else SoundProject(d.project.pieces.map { if (it.file == d.file) it.copy(file = now) else it }, d.project.bed?.let { if (it.file == d.file) it.copy(file = now) else it })
         return if (p.files.all { it.isFile }) SoundDraft(d.id, d.title, d.origin, now, p, d.marks.mapKeys { if (it.key == d.file) now else it.key }) else null
     }
 
@@ -107,13 +127,14 @@ class SoundDesk(private val app: CasadocApp) : SoundMedia {
     }
 
     override fun mark(file: File) = Drafts.mark(file)
+    override fun map(file: File) = maps.known(file)
 
     override fun chapters(file: File): List<SoundChapter> =
         if (FileTypes.extensionOf(file.name) in setOf("m4b", "m4a", "mp4")) Mp4.chapters(file).map { SoundChapter((it.start * 1_000_000).toLong(), it.title) } else emptyList()
 
     /** Legge tutti i file di [w] che ancora non si conoscono; intanto ci si può già lavorare. Dal thread principale. */
     fun measure(w: SoundWork) {
-        if (w.reading != null || w.project.files.all { f -> maps.known(f)?.let { m -> w.project.pieces.none { it.file == f && it.total != m.length } } == true }) return
+        if (w.reading != null || w.project.files.all { f -> maps.known(f)?.let { m -> w.project.run { pieces.none { it.file == f && it.total != m.length } && bed?.takeIf { it.file == f && it.total != m.length } == null } } == true }) return
         w.reading = 0f
         app.scope.launch(Dispatchers.Main) {
             try {
@@ -180,7 +201,11 @@ class SoundDesk(private val app: CasadocApp) : SoundMedia {
     }
 
     fun delete(id: String) {
-        app.scope.launch(writer) { drafts.delete(id) }
+        val previous = keeping
+        keeping = app.scope.launch(writer) {
+            previous?.join()
+            drafts.delete(id)
+        }
     }
 
     // ---------------------------------------------------------------- ascoltare e salvare

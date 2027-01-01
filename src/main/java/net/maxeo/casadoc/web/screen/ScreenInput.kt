@@ -45,9 +45,17 @@ internal class ScreenInput(private val display: () -> Int, private val back: () 
     /** Quella davanti fra quelle che prendono i tasti. */
     private fun front(): View? = windows().let { all -> all.lastOrNull { it === all.first() || it.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0 } }
 
+    private var ahead: View? = null
+
+    /** Una finestra si è aperta o chiusa da sola: quella che adesso è davanti deve saperlo senza aspettare un tocco. */
+    fun follow() {
+        if (front() !== ahead) focus()
+    }
+
     /** Android il fuoco lo dà allo schermo vero: qui lo si dice alle finestre, se no i campi non partono e il cursore non si vede. */
     fun focus() {
         val front = front()
+        ahead = front
         for (v in windows()) v.dispatchWindowFocusChanged(v === front)
     }
 

@@ -161,7 +161,7 @@ class VaultFlow(private val model: AppViewModel) {
 
     /** Chiude l'app là, ed entra. */
     fun enterAlone() {
-        app.webOrNull?.screens?.end()
+        app.webOrNull?.screens?.endForVault()
         enter()
     }
 
@@ -509,7 +509,7 @@ class VaultFlow(private val model: AppViewModel) {
     private suspend fun takeAllOut() {
         removing = -1f
         try {
-            app.files.alongside(UiText(R.string.vault_removing), { done, total -> removing = if (total > 0) done.toFloat() / total else -1f }) { progress ->
+            model.jobs.alongside(UiText(R.string.vault_removing), { done, total -> removing = if (total > 0) done.toFloat() / total else -1f }) { progress ->
                 removal = progress
                 vault.remove(progress)
             }

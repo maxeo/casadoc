@@ -284,7 +284,7 @@ private fun Reserved.summary(item: HomeItem, model: AppViewModel, files: FilesVi
             val folder = s.folder
             when {
                 folder != null -> stringResource(R.string.samples_row_present, folder.name)
-                s.running -> stringResource(R.string.samples_downloading) + (model.app.files.state.collectAsState().value?.fraction?.let { " · ${(it * 100).toInt()}%" } ?: "")
+                s.running -> stringResource(R.string.samples_downloading) + (model.jobs.state.collectAsState().value?.fraction?.let { " · ${(it * 100).toInt()}%" } ?: "")
                 else -> s.failure?.toString() ?: stringResource(R.string.samples_row_offer, sizeText(s.pack.size))
             }
         }

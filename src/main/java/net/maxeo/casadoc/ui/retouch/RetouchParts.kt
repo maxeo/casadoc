@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui.retouch
 
+import net.maxeo.casadoc.ui.files.WindowJobs
 import net.maxeo.casadoc.ui.WrappingBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -69,7 +70,7 @@ fun retouchActions(model: AppViewModel, file: File, item: ManifestItem, kind: Fi
         MenuAction(CutIcon, tr(R.string.retouch_video)) { model.retouching.open(RetouchTarget(file, item, document, volume), kind) },
         MenuAction(net.maxeo.casadoc.ui.studio.EditorIcon, tr(R.string.studio_open_in_editor)) { model.videoEditor.openFile(file) },
     )
-    FileKind.AUDIO -> if (net.maxeo.casadoc.soundedit.SoundMedia.cuts(file)) listOf(MenuAction(CutIcon, tr(R.string.sound_cut)) { model.soundEditor.open(RetouchTarget(file, item, document, volume)) }) else emptyList()
+    FileKind.AUDIO -> if (net.maxeo.casadoc.soundedit.SoundMedia.cuts(file)) listOf(MenuAction(net.maxeo.casadoc.ui.soundedit.SoundIcon, tr(R.string.sound_edit)) { model.soundEditor.open(RetouchTarget(file, item, document, volume)) }) else emptyList()
     else -> emptyList()
 }
 
@@ -110,8 +111,7 @@ internal fun LeaveDialog(onDismiss: () -> Unit, onLeave: () -> Unit) =
 
 /** L'attesa mentre si scrive la copia: va avanti anche uscendo dall'app. */
 @Composable
-internal fun SavingDialog(label: String, hint: String?, /** Di un lavoro che non è fra quelli sui file. */ done: Float? = null, stop: (() -> Unit)? = null) {
-    val jobs = (LocalContext.current.applicationContext as CasadocApp).files
+internal fun SavingDialog(jobs: WindowJobs, label: String, hint: String?, /** Di un lavoro che non è fra quelli sui file. */ done: Float? = null, stop: (() -> Unit)? = null) {
     val job by jobs.state.collectAsState()
     AlertDialog({}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false), confirmButton = { TextButton(stop ?: jobs::cancel) { Text(stringResource(R.string.common_cancel)) } }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(14.dp)) {

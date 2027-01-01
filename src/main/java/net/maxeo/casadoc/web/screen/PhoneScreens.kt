@@ -7,6 +7,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +20,7 @@ import kotlinx.coroutines.runBlocking
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.audio.WindowSound
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonBool
@@ -33,9 +37,11 @@ import net.maxeo.casadoc.ui.Viewer
 import net.maxeo.casadoc.ui.apps.AppsViewModel
 import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.lock.LockGate
+import net.maxeo.casadoc.vault.OpenVault
 import net.maxeo.casadoc.web.Guest
 import net.maxeo.casadoc.web.HttpProblem
 import net.maxeo.casadoc.web.Screens
+import net.maxeo.casadoc.webedit.BrowserEditing
 import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -51,31 +57,34 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
     private enum class End(val word: String) { TAKEN("taken"), PHONE("phone"), AWAY("away") }
 
     /** Lo schermo aperto e quello che ci sta sopra. Dal thread principale, tranne quello che serve a mandare le immagini. */
-    internal inner class Shown(val guest: Guest, width: Int, height: Int, dpi: Int, saved: Bundle?) : Viewer {
+    internal inner class Shown(val guest: Guest, width: Int, height: Int, dpi: Int, saved: Bundle?, /** Come liberare quello che è già nato, se il resto non riesce. */ undo: MutableList<() -> Unit>) : Viewer {
         override val name get() = guest.name
         // ogni immagine ha la sua risposta, e da fermo gliene si chiede una ogni pochi secondi
         override val here get() = guest.inside && SystemClock.elapsedRealtime() - heard < QUIET
 
         private val main = Handler(Looper.getMainLooper())
-        private val store = ViewModelStore()
-        @Volatile var frames = ScreenFrames(width, height)
+        private val store = ViewModelStore().also { undo += it::clear }
+        @Volatile var frames = ScreenFrames(width, height).also { undo += it::close }
             private set
 
         // privato (nessun segnale di quelli pubblici): ci mette finestre solo chi l'ha creato, e non copia lo schermo vero
         private fun display(width: Int, height: Int, dpi: Int): VirtualDisplay = app.getSystemService(DisplayManager::class.java)
             .createVirtualDisplay("CasaDoc", width, height, dpi, frames.surface, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY)
-        private var display = display(width, height, dpi)
+        // prima dei modelli, che se lo prendono nascendo
+        override val sound = WindowSound(app, this).also { undo += it::close }
+
+        private var display = display(width, height, dpi).also { undo += it::release }
         val id get() = display.display.displayId
 
-        var owner = owner(saved)
+        var owner = owner(saved).also { undo += it::end }
             private set
         val model = ViewModelProvider(owner)[AppViewModel::class.java]
         private val files = ViewModelProvider(owner)[FilesViewModel::class.java]
         private val apps = ViewModelProvider(owner)[AppsViewModel::class.java]
         val input = ScreenInput({ id }, { owner.onBackPressedDispatcher.onBackPressed() }, { window.keyboard(it) }, ::copied)
-        var window = window()
-            private set
         private var ended = false
+        var window = window { undo += it::end }
+            private set
 
         /** Quello che la pagina deve sapere, fuori dalle immagini. */
         val news = ConcurrentLinkedQueue<Pair<String, JsonValue>>()
@@ -91,9 +100,10 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
 
         private fun owner(saved: Bundle?) = ScreenOwner(app, this, store, saved) { tell("left", JsonBool(true)) }
 
-        private fun window(): ScreenWindow {
+        private fun window(born: (ScreenWindow) -> Unit = {}): ScreenWindow {
             lateinit var w: ScreenWindow
             w = ScreenWindow(app, owner, display.display, this, { main.post { if (!ended && window === w) again() } }, ::look) { CasadocTheme { LockGate(model, null) { AppRoot(model, files, apps, null) } } }
+            born(w)
             return w.also { it.show() }
         }
 
@@ -133,8 +143,10 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
         override fun copied(text: String) = tell("copied", JsonText(text))
 
         // dopo quello che direbbe la schermata: «non si può stampare» farebbe pensare a un guasto
-        override fun refused() {
-            main.post { model.say(UiText(R.string.screen_only_phone)) }
+        override fun refused() = told(UiText(R.string.screen_only_phone))
+
+        override fun told(text: UiText) {
+            main.post { model.say(text) }
         }
 
         fun tell(name: String, value: JsonValue) {
@@ -154,23 +166,30 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
             for (wait in listOf(60L, 250L)) main.postDelayed(::look, wait)
         }
 
+        /** Un foglio nuovo prende il fuoco quando la sua pagina è pronta, molto dopo il tocco: chi guarda deve poterci scrivere senza toccarlo. */
+        fun follow() {
+            input.follow()
+            look()
+        }
+
         /** Chi si ricollega non sa niente di com'è. */
         fun retell() {
             tell("editing", JsonBool(editing))
             tell("selecting", JsonBool(selecting))
         }
 
-        /** Spegne tutto; dà quello che serve per ritrovarlo com'era. */
-        fun close(): Bundle {
-            val saved = owner.save()
+        /** Spegne tutto, anche se qualcosa si era già rotto; dà quello che serve per ritrovarlo com'era. */
+        fun close(): Bundle? {
+            val saved = runCatching { owner.save() }.getOrNull()
             ended = true
-            window.end()
-            owner.end()
-            store.clear()
-            display.release()
-            frames.close()
+            free(listOf(window::end, owner::end, store::clear, sound::close, { display.release() }, { frames.close() }))
             return saved
         }
+    }
+
+    // uno che non riesce non ferma gli altri
+    private fun free(steps: List<() -> Unit>) {
+        for (step in steps) runCatching(step).onFailure { AppLog.warning(TAG, LogEvent.WEB, it) }
     }
 
     @Volatile internal var shown: Shown? = null
@@ -207,31 +226,88 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
                 return@main JsonObject()
             }
             if (now != null && now.guest.inside && !take) return@main JsonObject("busy" to JsonText(now.guest.name))
+            answer(guest)?.let { return@main JsonObject("private" to JsonText(it)) }
             end(End.TAKEN)
             open(guest, width, height, dpi)
             JsonObject()
         }
     }
 
+    /** Chi aspetta che dal telefono gli si lasci aprire l'app: farlo chiude la Cassaforte, che lì si sta usando. */
+    internal var wish by mutableStateOf<Guest?>(null)
+        private set
+    private var asked = 0L
+
+    // il no vale finché resta aperta quella a cui si è detto
+    private var denied: OpenVault? = null
+
+    // entrando dal telefono nella Cassaforte, aprirla chiede qualche secondo: chi è stato appena chiuso non torna prima
+    private var held = 0L
+
+    /** Che cosa dire a [guest] se prima deve rispondere il telefono: aspettare, o no; null se può aprire. Una Cassaforte lasciata aperta da chi è andato altrove si chiude e basta. */
+    private fun answer(guest: Guest): String? {
+        val vault = app.vault.open
+        val now = SystemClock.elapsedRealtime()
+        if (now < held) return "no"
+        if (vault == null || !BrowserEditing.onScreen()) {
+            denied = null
+            wish = null
+            return null
+        }
+        if (denied === vault) return "no"
+        // una domanda per volta
+        if (wish != null && wish !== guest) return "wait"
+        asked = now
+        if (wish == null) {
+            wish = guest
+            app.scope.launch {
+                // chi non lo richiede più se n'è andato
+                while (wish === guest) {
+                    delay(1_000)
+                    if (wish === guest && (!guest.inside || app.vault.open == null || SystemClock.elapsedRealtime() - asked > PATIENCE)) wish = null
+                }
+            }
+        }
+        return "wait"
+    }
+
+    /** La risposta del telefono a chi aspetta. */
+    internal fun reply(yes: Boolean) {
+        if (wish == null) return
+        wish = null
+        if (yes) app.vault.close() else denied = app.vault.open
+    }
+
+    /** Chiude l'app là per entrare nella Cassaforte qui. */
+    internal fun endForVault() {
+        end()
+        held = SystemClock.elapsedRealtime() + ENTERING
+    }
+
     private fun open(guest: Guest, width: Int, height: Int, dpi: Int) {
         // prima il divieto, poi le chiavi via: fra i due non se ne può aprire un'altra
         ScreenBar.on = true
+        val undo = ArrayList<() -> Unit>()
         try {
             app.vault.close()
-            val s = Shown(guest, width, height, dpi, left?.takeIf { it.first === guest }?.second)
+            val s = Shown(guest, width, height, dpi, left?.takeIf { it.first === guest }?.second, undo)
             ScreenBar.display = s.id
             shown = s
             watching = app.scope.launch { watch(s) }
         } catch (e: Exception) {
             // ci sono telefoni che non lasciano creare uno schermo: resta la pagina
             AppLog.warning(TAG, LogEvent.WEB, e)
-            ScreenBar.on = false
             throw HttpProblem(503)
         } catch (e: OutOfMemoryError) {
-            ScreenBar.on = false
             throw HttpProblem(503)
         } finally {
             left = null
+            // nato a metà, per qualunque motivo: non ne resta niente
+            if (shown == null) {
+                free(undo.asReversed())
+                ScreenBar.display = null
+                ScreenBar.on = false
+            }
         }
         changed()
     }
@@ -239,12 +315,16 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
     /** Chi guarda risponde a ogni immagine e, se non si muove niente, ogni pochi secondi: se tace è andato via. */
     private suspend fun watch(s: Shown) {
         while (shown === s) {
-            delay(5_000)
+            delay(FOLLOW)
+            if (shown === s) s.follow()
             if (shown === s && (!s.guest.inside || SystemClock.elapsedRealtime() - s.heard > silence)) end(End.AWAY)
         }
     }
 
-    override fun stop(guest: Guest) = main { if (shown?.guest === guest) end(End.AWAY) }
+    override fun stop(guest: Guest) = main {
+        if (wish === guest) wish = null
+        if (shown?.guest === guest) end(End.AWAY)
+    }
 
     /** Lo si chiude dal telefono. Dal thread principale. */
     fun end() = end(End.PHONE)
@@ -256,7 +336,7 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
         watching?.cancel()
         watching = null
         val saved = s.close()
-        if (s.guest.inside) left = s.guest to saved
+        if (s.guest.inside && saved != null) left = s.guest to saved
         ScreenBar.display = null
         ScreenBar.on = false
         changed()
@@ -265,6 +345,8 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
     /** «Dal computer» si spegne: non resta niente di nessuno. Dal thread principale. */
     fun clear() {
         end()
+        wish = null
+        held = 0
         left = null
     }
 
@@ -323,6 +405,11 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
         /** Immagini in viaggio non ancora viste dal browser: con due la rete lavora mentre lui disegna. */
         const val AHEAD = 2
         const val STILL = 200L
+        const val FOLLOW = 300L
+
+        /** La pagina lo richiede ogni due secondi. */
+        const val PATIENCE = 8_000L
+        const val ENTERING = 60_000L
 
         /** Chi non risponde da tanto forse se n'è già andato: non lo si aspetta per una domanda. */
         const val QUIET = 12_000L

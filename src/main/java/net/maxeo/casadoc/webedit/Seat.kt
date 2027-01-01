@@ -165,6 +165,9 @@ abstract class Seat(val id: String, val guest: Guest, protected val scope: Corou
     /** I picchi dell'onda del file [file] di un audio, [net.maxeo.casadoc.soundedit.SoundMap.PEAKS] al secondo; null se ancora non si è letto. */
     open fun wave(file: String): ByteArray? = null
 
+    /** Le pause di un audio, o del suo pezzo [piece], più piane di [floor] decibel e lunghe almeno [least]. */
+    open fun pauses(piece: String?, floor: Float, least: Long): JsonObject? = null
+
     /** In che cosa si può esportare, e quanto pesa; null se non è un montaggio. */
     open fun formats(light: Boolean, compact: Boolean): JsonObject? = null
 

@@ -113,8 +113,9 @@ fun MainScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, 
     val recording by model.app.recordings.state.collectAsState()
     val tape = recording?.takeIf { it.document == null && !typing }
     val unnamed by model.app.recordings.unnamed.collectAsState()
-    unnamed?.takeIf { !model.lock.engaged }?.let { r ->
-        NameDialog(stringResource(R.string.audio_recording_saved, clock(r.seconds)), stringResource(R.string.common_name), r.name, stringResource(R.string.common_rename), model.app.recordings::named, FileNames.split(r.name, false).first.length) {
+    val reserved = LocalReserved.current
+    if (reserved != null) unnamed?.takeIf { !model.lock.engaged }?.let { r ->
+        NameDialog(stringResource(R.string.audio_recording_saved, clock(r.seconds)), stringResource(R.string.common_name), r.name, stringResource(R.string.common_rename), { model.app.recordings.named(reserved) }, FileNames.split(r.name, false).first.length) {
             if (it != r.name) model.rename(r.id, it)
         }
     }
@@ -207,7 +208,7 @@ fun MainScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, 
                 val inset = WindowInsets.navigationBars.getBottom(density)
                 Column(Modifier.onSizeChanged { barSpace.value = with(density) { (it.height - inset).coerceAtLeast(0).toDp() } }) {
                     val last = if (bar) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-                    tape?.let { RecorderBar(model.app.recordings, if (model.lock.engaged) it.copy(title = "") else it, (if (card) Modifier else last).padding(10.dp), ask = !model.lock.engaged) }
+                    tape?.let { RecorderBar(model.app.recordings, if (reserved == null || model.lock.engaged) it.copy(title = "") else it, (if (card) Modifier else last).padding(10.dp), ask = !model.lock.engaged) }
                     job?.takeIf { card }?.let { JobCard(if (it.secret && model.lock.engaged) FileJob(UiText(R.string.lock_working), "", it.done, it.total) else it, files.jobs::cancel, last) }
                     if (bar) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                         val compact = screen.screenWidthDp / density.fontScale < 360

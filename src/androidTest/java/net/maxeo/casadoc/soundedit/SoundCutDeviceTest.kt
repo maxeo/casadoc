@@ -89,7 +89,7 @@ class SoundCutDeviceTest {
 
     private fun write(name: String, s: Sound) = File(folder, name).also { f ->
         SoundSink.open(f, Target.valueOf(f.extension.uppercase()), s.rate, s.channels, 192).use { to ->
-            s.all.toList().chunked(8_192).forEach { to.write(it.toShortArray(), it.size) }
+            for (at in s.all.indices step 8_192) s.all.copyOfRange(at, minOf(at + 8_192, s.all.size)).let { to.write(it, it.size) }
             to.finish()
         }
     }
@@ -225,6 +225,55 @@ class SoundCutDeviceTest {
             log("giunte in $format: curva $joins, altrove $still; un taglio secco farebbe fino a 32000")
             assertTrue("$format $joins $still", joins.max() < 400)
         }
+    }
+
+    /** Una voce finta: note di 200 Hz con una pausa di tre secondi a metà, prima piano e poi forte. Col fiato, che come in una voce vera non si ripete mai uguale. */
+    private fun speech(rate: Int) = Sound(rate, 1, Random(5).let { r -> ShortArray(rate * 50) { i ->
+        val t = i.toDouble() / rate
+        if (t % 1 > .8 || t in 24.0..27.0) 0 else ((((1..4).sumOf { sin(2 * PI * 200 * it * t) / it } + r.nextGaussian() * .1) * sin(PI * (t % 1) / .8)) * if (t < 24) 900 else 12_000).toInt().toShort()
+    } })
+
+    /** Velocità, volume uniforme e pause, da un MP3 a ogni formato: quanto dura il file che esce, a che altezza sta la voce e quanto si sente. */
+    @Test fun speedLevelAndPauses() {
+        val f = write("voce.mp3", speech(44_100))
+        val w = open(f)
+        main { w.measured(f, desk.maps.known(f)!!.length) }
+        fun level(x: ShortArray, rate: Int, from: Double, to: Double) = (from * rate).toInt().let { a -> (to * rate).toInt().let { b -> 10 * kotlin.math.log10((a until b).sumOf { x[it].toDouble() * x[it] } / (b - a) / 32768 / 32768) } }
+        fun height(x: ShortArray, rate: Int, at: Double): Double {
+            val from = (at * rate).toInt()
+            val n = rate / 10
+            return rate / (rate / 300..rate / 120).maxBy { lag -> (from until from + n).sumOf { x[it].toDouble() * x[it + lag] } / sqrt((from until from + n).sumOf { x[it + lag].toDouble() * x[it + lag] } + 1) }.toDouble()
+        }
+        main {
+            w.run(SoundCommands.pauses(SoundCommands.FLOOR of -50f, SoundCommands.LEAST of 1_000_000L))
+            w.run(SoundCommands.filters(SoundCommands.LEVEL of true))
+            w.run(SoundCommands.speed(SoundCommands.SPEED of 1.5f))
+        }
+        // dei tre secondi, e dell'ultimo respiro prima, ne restano tre decimi
+        log("pause: ${w.project.pieces.map { it.start to it.end }}")
+        assertEquals(2, w.project.pieces.size)
+        assertTrue("${w.project.pieces}", abs(w.project.pieces[0].end - 23_950_000) < 80_000 && abs(w.project.pieces[1].start - 26_850_000) < 80_000)
+        for (format in SoundExport.formats()) {
+            val out = read(export(w, format))
+            val x = out.left()
+            val off = x.size * 1000.0 / out.rate - w.project.length / 1000.0
+            val (low, high) = level(x, out.rate, 2.0, 14.0) to level(x, out.rate, 18.0, 29.0)
+            val heights = listOf(2.2, 14.2, 20.9, 28.2).map { height(x, out.rate, it) }
+            val top = x.maxOf { abs(it.toInt()) } / 32768f
+            log("velocità e volume in $format: durata $off ms in più, altezza $heights, piano $low dB e forte $high dB (erano 22 dB di distanza), massimo $top")
+            assertTrue("$format $off", abs(off) < if (format == SaveFormat.OPUS) 40.0 else 1.0)
+            assertTrue("$format $heights", heights.all { abs(it - 200) < 4 })
+            assertTrue("$format $low $high", abs(low - high) < 3)
+            assertTrue("$format $top", top < if (format == SaveFormat.WAV || format == SaveFormat.FLAC) .892f else 1f)
+        }
+        // e quello che si ascolta è quello che si salva
+        val saved = export(w, SaveFormat.WAV).readBytes()
+        val heard = SoundStream(desk.mix(w.project, exact = false)).let { s -> ByteArrayOutputStream().also { s.write(0, s.size, it) }.toByteArray() }
+        assertEquals(saved.size, heard.size)
+        fun sample(b: ByteArray, i: Int) = (b[i].toInt() and 255) or (b[i + 1].toInt() shl 8)
+        val far = (44 until saved.size step 2).map { abs(sample(saved, it) - sample(heard, it)) }
+        log("ascoltato e salvato: diversi ${far.count { it > 0 }} campioni su ${far.size}, al massimo di ${far.max()}, il primo a ${far.indexOfFirst { it > 0 }}, l'ultimo a ${far.indexOfLast { it > 0 }}")
+        assertTrue("${far.max()}", far.max() <= 40)
     }
 
     /** Quello che si ascolta è, byte per byte, il WAV che si salva: da qualunque punto lo si chieda. */
@@ -363,6 +412,43 @@ class SoundCutDeviceTest {
             sdcard.deleteRecursively()
             Unit
         }
+    }
+
+    // ---------------------------------------------------------------- un'ora con due tracce
+
+    /** Un'ora di voce a velocità e volume cambiati, con sotto tre minuti di musica che si ripetono: si salva, e la memoria resta ferma. */
+    @Test fun anHourWithTwoTracks() {
+        val rate = 44_100
+        val (f, music) = File(folder, "un'ora.m4a") to write("musica.mp3", rustle(rate, 2, 180))
+        SoundSink.open(f, Target.M4A, rate, 1, 96).use { to ->
+            val b = speech(rate).all
+            repeat(72) { to.write(b, b.size) }
+            to.finish()
+        }
+        val w = open(f)
+        main {
+            w.measured(f, desk.maps.known(f)!!.length)
+            w.run(SoundCommands.filters(SoundCommands.LEVEL of true))
+            w.run(SoundCommands.speed(SoundCommands.SPEED of 1.1f))
+        }
+        val p = w.project.copy(bed = SoundBed(music, desk.maps.of(music) {}.length, repeat = true))
+        fun memory(): Pair<Long, Long> {
+            Runtime.getRuntime().gc()
+            return (Debug.getNativeHeapAllocatedSize() shr 20) to (Runtime.getRuntime().run { totalMemory() - freeMemory() } shr 20)
+        }
+        val seen = ArrayList<Pair<Long, Long>>()
+        var last = 0L
+        val since = System.nanoTime()
+        val out = File(folder, "un'ora esce.m4a")
+        SoundExport.write(app, out, p, SaveFormat.M4A, SoundTags(), { FileSource(app, it, desk.maps.known(it), exact = true) }, "", Progress { done, _, _ -> if (done >= last + 100) { last = done; seen += memory() } })
+        log("un'ora con due tracce: salvata in ${(System.nanoTime() - since) / 1_000_000_000} s, ${out.length() shr 20} MB; memoria nativa e Java ogni decimo: $seen MB")
+        assertEquals(p.length / 1e6, desk.maps.of(out) {}.length / 1e6, .1)
+        assertTrue("$seen", seen.size >= 8 && seen.drop(1).run { maxOf { it.first } - minOf { it.first } < 40 && maxOf { it.second } - minOf { it.second } < 40 })
+        // da metà in poi si comincia ad ascoltare subito
+        val stream = SoundStream(desk.mix(p, exact = false))
+        val from = System.nanoTime()
+        ByteArrayOutputStream().also { stream.write(44 + 1_500L * rate * 4, rate * 4L, it) }
+        log("un'ora con due tracce: un secondo d'ascolto da 25:00 in ${(System.nanoTime() - from) / 1_000_000} ms")
     }
 
     // ---------------------------------------------------------------- due ore

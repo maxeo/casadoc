@@ -22,4 +22,10 @@
     <string name="screen_vault_close">Fechar lá e entrar</string>
     <string name="screen_open_on">O app está aberto em %1$s</string>
     <string name="screen_open_note">Enquanto estiver, o Cofre continua fechado.</string>
+    <string name="screen_wish_title">“%1$s” quer usar o app</string>
+    <string name="screen_wish_text">Ele aparecerá na tela de lá. Para que ninguém possa ver o Cofre de lá, ele se fecha aqui e continua fechado enquanto o app estiver aberto lá.</string>
+    <string name="screen_wish_allow">Fechar o Cofre</string>
+    <string name="screen_private_wait">Aguardando o celular: há algo reservado aberto lá, e quem está usando precisa aceitar.</string>
+    <string name="screen_private_no">O celular recusou: há algo reservado aberto lá. Tente de novo mais tarde. A página funciona como sempre.</string>
+    <string name="screen_sound_taken">O celular está tocando ou gravando algo. Tente de novo quando terminar.</string>
 </resources>

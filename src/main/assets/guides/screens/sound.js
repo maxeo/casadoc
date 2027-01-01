@@ -1,12 +1,12 @@
 /*
- * Il taglio di un audio (ui/soundedit/SoundEditorScreen.kt e SoundSheets.kt): si parte dall'ascolto, col menu aperto. L'onda scorre sotto la
+ * L'editor audio (ui/soundedit/SoundEditorScreen.kt e SoundSheets.kt): si parte dall'ascolto, col menu aperto. L'onda scorre sotto la
  * linea ferma; è inventata, e sempre la stessa.
  */
 'use strict';
 (() => {
   const G = CasaGuides, LONG = 24, PX = 30;
   const own = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-  const SPLIT = 'M12 3v18M8 8l-4 4 4 4M16 8l4 4-4 4', RANGE = 'M6 4H3v16h3M18 4h3v16h-3M8 12h8';
+  const SPLIT = 'M12 3v18M8 8l-4 4 4 4M16 8l4 4-4 4', RANGE = 'M6 4H3v16h3M18 4h3v16h-3M8 12h8', EDIT = 'M3 9v5M7 5v13M11 8v7M15 4v8M19 7v3M13 21l.800-3.200 5.700-5.700 2.400 2.400-5.700 5.700z';
   const dark = () => Object.entries(G.theme.dark).map(([n, c]) => `--${n}:${c}`).join(';');
   const clock = t => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
   const wave = (() => {
@@ -24,19 +24,20 @@
 .sd-strip{position:relative;height:184px;overflow:hidden;background:var(--surfaceContainerLow);flex:none}.sd-run{position:absolute;top:12px;height:160px;color:var(--primary);background:var(--surfaceContainerHigh);border-radius:8px;overflow:hidden}.sd-run>svg{width:auto;position:absolute;top:0}
 .sd-head{position:absolute;left:179px;top:0;bottom:0;width:2px;background:#fff;pointer-events:none}.sd-at{position:absolute;width:1px;height:1px;top:92px}.sd-mark{position:absolute;top:12px;height:160px;border:2px solid #F2B33D;background:#F2B33D44;border-radius:6px}
 .sd-tools{display:flex;background:var(--surfaceContainer);padding:4px 2px 24px;flex:none}.sd-tools button{flex:1 1 0;min-width:0;min-height:64px;display:grid;justify-items:center;align-content:center;gap:4px;font-size:12px;color:var(--primary);text-align:center!important;line-height:1.15}
+.menu button svg{width:22px;height:22px;flex:none}
 </style>`;
 
   const listen = (s, k) => {
-    const entry = (act, icon, text) => `<button${k.on(act, null, { t: act == 'none' ? null : act })}>${k.ico(icon, 22)}${text}</button>`;
+    const entry = (act, icon, text) => `<button${k.on(act, null, { t: act == 'none' ? null : act })}>${icon}${text}</button>`;
     return k.status() + k.top('none', k.esc(k.d.names.song), k.btn('menu', 'More', k.w('common_more'))) + `<div class="sd-c"><div>${k.ico('Music')}</div><b>${k.esc(k.d.names.song)}</b></div>`
-      + `<div class="sd-go"><i>${k.ico('Play')}</i></div>${s.menu ? `<div class="menu">${entry('none', 'Share', k.w('common_share'))}${entry('cut', 'Cut', k.w('sound_cut'))}${entry('none', 'Convert', k.w('convert_action'))}</div>` : ''}`;
+      + `<div class="sd-go"><i>${k.ico('Play')}</i></div>${s.menu ? `<div class="menu">${entry('none', k.ico('Share', 22), k.w('common_share'))}${entry('cut', own(EDIT), k.w('sound_edit'))}${entry('none', k.ico('Convert', 22), k.w('convert_action'))}</div>` : ''}`;
   };
 
   /** [s.pos], [s.a] e [s.b] sono secondi del pezzo che resta, che va da [s.from] per [s.long]. */
   const editor = (s, k) => {
     const tool = (act, icon, key) => `<button${k.on(act, null, { t: act == 'none' ? null : act })}>${icon}<span>${k.w(key)}</span></button>`;
     const tools = s.b != null ? tool('keep', own(RANGE), 'sound_keep_span') + tool('none', k.ico('Copy'), 'studio_copy') + tool('none', k.ico('Trash'), 'studio_remove') + tool('clear', k.ico('Close'), 'studio_leave')
-      : tool('none', own(SPLIT), 'studio_split') + tool('mark', own(RANGE), s.a != null ? 'studio_mark_end' : 'studio_mark') + tool('none', k.ico('Add'), 'studio_add');
+      : tool('none', own(SPLIT), 'studio_split') + tool('mark', own(RANGE), s.a != null ? 'studio_mark_end' : 'studio_mark') + tool('none', k.ico('Add'), 'studio_add') + tool('none', k.ico('Edit'), 'sound_overview');
     const end = s.b ?? s.pos, left = 180 - s.pos * PX;
     const mark = s.a != null ? `<i class="sd-mark" style="left:${left + Math.min(s.a, end) * PX}px;width:${Math.max(2, Math.abs(end - s.a) * PX)}px"></i>` : '';
     const name = `${k.esc(k.d.names.song)} (${k.w('sound_suffix')})`;

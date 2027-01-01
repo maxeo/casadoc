@@ -8,7 +8,7 @@ import { SoundPhone, SOUND } from "./sound.mjs";
 const S = 1_000_000;
 const browser = process.env.CHROME ? await chromium.connectOverCDP(process.env.CHROME) : await chromium.launch({ channel: "chrome", args: ["--mute-audio", "--autoplay-policy=no-user-gesture-required", "--host-resolver-rules=MAP phone.test 127.0.0.1"] });
 
-async function open({ change, width = 1440, height = 900 } = {}) {
+async function open({ change, files, width = 1440, height = 900 } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, acceptDownloads: true });
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
@@ -19,8 +19,8 @@ async function open({ change, width = 1440, height = 900 } = {}) {
   const site = `http://phone.test:${phone.port}`;
   await page.goto(site);
   change?.(phone);
-  await page.evaluate(() => sessionStorage.setItem("editing", JSON.stringify({ at: "phone:prova/Intervista al faro.m4a", name: "Intervista al faro.m4a", folder: "phone:prova", files: true })));
-  await page.goto(`${site}/edit/audio.html`);
+  if (!files) await page.evaluate(() => sessionStorage.setItem("editing", JSON.stringify({ at: "phone:prova/Intervista al faro.m4a", name: "Intervista al faro.m4a", folder: "phone:prova", files: true })));
+  await page.goto(`${site}/${files ? "page" : "edit/audio"}.html`);
   const p = {
     page, phone, errors, context,
     k: (name) => page.locator(`[data-k="${name}"]`),
@@ -50,7 +50,7 @@ async function open({ change, width = 1440, height = 900 } = {}) {
         await page.waitForTimeout(15);
       }
     },
-    deck: () => page.evaluate(async () => { const { deck, playing, speed, repeating } = await import("/edit/tape.js"); return { at: deck.at, piece: deck.piece, span: deck.span, playing: playing(), speed: speed(), repeating: repeating() }; }),
+    deck: () => page.evaluate(async () => { const { deck, playing, speed, repeating } = await import("/edit/tape.js"); return { at: deck.at, piece: deck.piece, span: deck.span, gaps: deck.gaps, playing: playing(), speed: speed(), repeating: repeating() }; }),
     seek: (at) => page.evaluate(async (at) => (await import("/edit/tape.js")).seek(at), at),
     /** Il punto dell'onda grande dove sta l'istante [at], quando si vede tutto. */
     async spot(at) {
@@ -121,7 +121,7 @@ const tests = {
     await does("volume", () => slide("volume", -6));
     await does("fades", () => slide("fade-in", 5));
     await does("fades", () => slide("fade-out", 10));
-    await page.waitForTimeout(200);
+    for (const end = Date.now() + 5000; phone.project.pieces[1].out !== 1_000_000 && Date.now() < end;) await page.waitForTimeout(20);
     const set = phone.project.pieces[1];
     assert.deepEqual([set.gain, set.in, set.out], [-6, 500_000, 1_000_000]);
     assert.equal((await does("filters", () => click("clean"))).clean, true);
@@ -131,6 +131,72 @@ const tests = {
     const at = phone.project.pieces[1].end;
     const trim = await does("trim", () => drag(60 * S, 55 * S));
     near(trim.end, at - 5 * S);
+    // la velocità accorcia il pezzo, i toni no; tutto l'audio è quello che resta quando non si è scelto niente
+    const before = phone.length;
+    await does("speed", () => slide("pace", 10));
+    await p.until(async () => (await import("/edit/tape.js")).chosen()?.speed === 1.5);
+    assert.deepEqual(phone.project.pieces.map((x) => x.speed), [1, 1.5, 1]);
+    assert.ok(phone.length < before - 5 * S);
+    for (const name of ["bass", "mid", "treble"]) await does("tone", () => slide(name, -3));
+    await p.until(async () => (await import("/edit/tape.js")).chosen()?.treble === -3);
+    assert.deepEqual(["bass", "mid", "treble"].map((k) => phone.project.pieces[1][k]), [-3, -3, -3]);
+    await page.keyboard.press("Escape");
+    await page.locator("#ask, .inspector").getByText(T.mixed).waitFor();
+    const all = await does("filters", () => click("level"));
+    assert.deepEqual([all.piece, all.level, phone.project.pieces.every((x) => x.level)], [undefined, true, true]);
+    await does("speed", () => slide("pace", 0).then(() => page.keyboard.press("Home")));
+    await p.until(async () => (await import("/edit/tape.js")).pieces().every((x) => x.speed === 0.5));
+    await does("speed", () => slide("pace", 10));
+    await p.until(async () => (await import("/edit/tape.js")).pieces().every((x) => x.speed === 1));
+    await does("fades", () => slide("fade-out", 20));
+    await p.until(async () => (await import("/edit/tape.js")).pieces().at(-1).out === 2_000_000);
+    // un silenzio, e quanto dura
+    await p.seek(phone.length);
+    const still = phone.length;
+    await click("quiet");
+    assert.equal((await does("silence", () => menu("3"))).length, 3 * S);
+    assert.deepEqual([phone.length, phone.project.pieces.at(-1).quiet], [still + 3 * S, true]);
+    await tap(phone.length - S);
+    assert.equal(await k("pace").count(), 0);
+    await does("trim", () => slide("length", 10));
+    await p.until(async (to) => (await import("/edit/tape.js")).length() === to, still + 4 * S);
+    await does("remove", () => click("remove"));
+    // le pause: prima si vedono, poi se ne vanno in un passo
+    await click("pauses");
+    await p.until(async () => (await import("/edit/tape.js")).deck.gaps.length > 0);
+    const few = (await p.deck()).gaps.length;
+    const passi = phone.past.length;
+    await slide("least", 15);
+    await p.until(async (n) => (await import("/edit/tape.js")).deck.gaps.length < n, few);
+    const gone = (await p.deck()).gaps.reduce((n, [a, b]) => n + b - a, 0);
+    const whole = phone.length;
+    const order = await does("pauses", () => click("pauses-go"));
+    assert.deepEqual([order.floor, order.least, order.piece], [-40, 2.5 * S, undefined]);
+    near(phone.length, whole - gone, 2);
+    assert.deepEqual([phone.past.length, (await p.deck()).gaps], [passi + 1, []]);
+    await page.keyboard.press("Control+z");
+    await p.until(async (n) => (await import("/edit/tape.js")).length() === n, whole);
+    await click("pauses");
+    await page.keyboard.press("Escape");
+    assert.equal(await k("pausing").count(), 0);
+    // il sottofondo: si sceglie, si regola, si toglie
+    await click("bed");
+    await menu(T.edit_from_phone);
+    await page.locator("#ask .choices button", { hasText: "onde.mp3" }).click();
+    assert.deepEqual((await does("bed", answer)).files, ["phone:prova/onde.mp3"]);
+    await p.seek(20 * S);
+    assert.equal((await does("bed-set", () => click("bed-here"))).at, 20 * S);
+    await does("bed-set", () => click("bed-repeat"));
+    await does("bed-set", () => click("bed-duck"));
+    await does("bed-set", () => slide("bed-volume", 4));
+    await does("bed-set", () => slide("bed-in", 5));
+    await does("bed-set", () => slide("bed-out", 10));
+    await does("bed-set", () => slide("bed-skip", 6));
+    await p.until(async () => (await import("/edit/shell.js")).edit.state.project.bed.skip === 3_000_000);
+    const { file, ...bed } = phone.project.bed;
+    assert.deepEqual(bed, { at: 20 * S, skip: 3 * S, gain: -6, in: 500_000, out: S, repeat: true, duck: false, total: 12 * S });
+    await does("bed-remove", () => click("bed-remove"));
+    await k("bed-add").waitFor();
     // un tratto: copia, incolla, togli, tieni
     await drag(5 * S, 15 * S);
     const copied = await does("copy", () => page.keyboard.press("Control+c"));
@@ -440,14 +506,50 @@ const tests = {
     }
   },
 
-  async "nella pagina dei file gli audio hanno «Taglia l'audio»"() {
-    const p = await open();
+  async "dalla pagina dei file: «Modifica l'audio», i lavori a metà, e «Nuovo» con più file"() {
+    const p = await open({ files: true });
+    const { page, phone } = p;
+    const T = phone.web;
+    const ask = page.locator("#ask");
+    const sounds = async () => {
+      await page.locator('[data-spot="tool:audio"]').click();
+      await ask.getByRole("heading", { name: T.sound_editor }).waitFor();
+    };
+    await page.locator('[data-spot="tool:audio"]').waitFor();
+    const fits = await page.evaluate(async () => (await import("/base.js")).tools.filter((x) => x.edits === "audio").map((x) => [x.label, ...["a.mp3", "b.mid", "c.pdf"].map((name) => x.fits({ name, kind: name === "c.pdf" ? "documents" : "audio" }))]));
+    assert.deepEqual(fits, [[T.edit_audio, true, false, false]]);
+    await sounds();
+    await ask.getByText(T.sound_works_empty).waitFor();
+    await ask.locator(".end button").click();
+    // uno si riprende, l'altro si butta
+    phone.works = [{ draft: "bozza", title: "Intervista al faro", changed: 1e12 }, { draft: "vecchia", title: "Prova", changed: 9e11 }];
+    await sounds();
+    await ask.getByRole("button", { name: `${T.delete}: Prova` }).click();
+    await ask.getByText(T.sound_delete_text.replace("%1$s", "Prova")).waitFor();
+    await ask.locator(".end button").last().click();
+    await ask.getByRole("heading", { name: T.sound_editor }).waitFor();
+    assert.deepEqual(phone.works.map((x) => x.draft), ["bozza"]);
+    await page.waitForTimeout(100);
+    await ask.locator(".choices .line").first().click();
     await p.ready();
-    const fits = await p.page.evaluate(async () => {
-      const text = await (await fetch("/edit/launch.js")).text();
-      return { scores: /SCORES\.has/.test(text), audio: /edits: 'audio'/.test(text) };
-    });
-    assert.deepEqual(fits, { scores: true, audio: true });
+    assert.deepEqual(phone.opened.at(-1).draft, "bozza");
+    await p.click("close");
+    await page.locator('[data-spot="tool:audio"]').waitFor();
+    // due file dal telefono: il primo si apre, l'altro gli va dietro
+    await sounds();
+    await ask.getByRole("button", { name: T.sound_from_phone }).click();
+    await ask.locator(".choices button", { hasText: T.phone }).click();
+    await ask.locator(".choices button", { hasText: "Prova" }).click();
+    for (const name of ["onde.mp3", "vento.wav"]) await ask.locator(".choices button", { hasText: name }).click();
+    await p.does("add", p.answer);
+    await p.ready();
+    assert.equal(phone.opened.at(-1).at, "phone:prova/onde.mp3");
+    assert.deepEqual(phone.orders.filter((o) => o.do === "add").map((o) => o.files), [["phone:prova/vento.wav"]]);
+    // e ricaricando non si aggiunge due volte
+    await page.reload();
+    await p.ready();
+    await page.waitForTimeout(300);
+    assert.equal(phone.orders.filter((o) => o.do === "add").length, 1);
     await p.end();
   },
 };

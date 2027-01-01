@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.soundedit
 
+import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.webedit.BrowserCommands
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -66,6 +67,67 @@ class SoundEditsTest {
         assertEquals(0L to 60 * s, longer.start to longer.end)
         val least = SoundEdits.trim(p, "2", 20 * s, null).pieces[1]
         assertEquals(SoundEdits.SHORTEST, least.length)
+    }
+
+    @Test fun aFasterPieceIsShorterAndCutsFallInTheRightPlace() {
+        val p = SoundEdits.change(of(piece("1", a, 0, 30), piece("2", b, 10, 40)), "1") { it.copy(speed = 1.5f) }
+        assertEquals(listOf(0L, 20 * s, 50 * s), p.starts)
+        // un istante dell'audio vale una volta e mezza nel file
+        assertEquals(listOf(Triple("a.mp3", 0L, 15 * s), Triple("a.mp3", 15 * s, 30 * s), Triple("b.mp3", 10 * s, 40 * s)), spans(SoundEdits.split(p, 10 * s)))
+        val cut = SoundEdits.cut(p, 10 * s, 25 * s)
+        assertEquals(listOf(Triple("a.mp3", 0L, 15 * s), Triple("b.mp3", 15 * s, 40 * s)), spans(cut))
+        assertEquals(35 * s, cut.length)
+        assertEquals(listOf(SoundChapter(8 * s, "Uno"), SoundChapter(20 * s, "Due")), SoundChapters.of(p, mapOf(a to listOf(SoundChapter(12 * s, "Uno")), b to listOf(SoundChapter(0, "Due")))))
+        // a mezza velocità quello più corto che si prende in mano viene da metà del file
+        assertEquals(SoundEdits.SHORTEST / 2, SoundEdits.trim(SoundEdits.change(whole, null) { it.copy(speed = .5f) }, "1", null, 0).pieces[0].end)
+    }
+
+    @Test fun aSilenceGoesWhereAskedAndIsNotAnAudioByItself() {
+        val p = SoundEdits.insert(whole, 20 * s, listOf(SoundEdits.quiet(3 * s)))
+        assertEquals(63 * s, p.length)
+        assertEquals(listOf(false, true, false), p.pieces.map { it.quiet })
+        assertEquals(setOf(a), p.files)
+        assertEquals(listOf(false, true, false), SoundJson.read(SoundJson.write(p)).pieces.map { it.quiet })
+        // togliendo il resto non si resta con un silenzio solo
+        assertSame(p, SoundEdits.remove(p, listOf(p.pieces[0].id, p.pieces[2].id)))
+        assertSame(p, SoundEdits.keep(p, 21 * s, 22 * s))
+        // quello che vale per tutto lo salta
+        assertEquals(listOf(2f, 1f, 2f), SoundEdits.change(p, null) { it.copy(speed = 2f) }.pieces.map { it.speed })
+        assertEquals(listOf(s to 0L, 0L to 0L, 0L to 2 * s), SoundEdits.fades(p, null, s, 2 * s).pieces.map { it.fadeIn to it.fadeOut })
+    }
+
+    @Test fun manySpansGoAwayTogether() {
+        val p = of(piece("1", a, 0, 10), piece("2", b, 0, 10).copy(speed = 2f), piece("3", a, 20, 30))
+        val spans = listOf(0L..s, 4 * s..5 * s, 9 * s..11 * s, 24 * s..25 * s)
+        val made = SoundEdits.cutAll(p, spans)
+        // uno per volta, dal fondo, viene lo stesso
+        assertEquals(spans(spans.foldRight(p) { r, now -> SoundEdits.cut(now, r.first, r.last) }), spans(made))
+        assertEquals(made.pieces.size, made.pieces.map { it.id }.toSet().size)
+        assertEquals(20 * s, made.length)
+        assertSame(p, SoundEdits.cutAll(p, listOf(0L..p.length)))
+    }
+
+    @Test fun theBedStaysUnderEveryEdit() {
+        val bed = SoundBed(b, 8 * s, at = 5 * s, skip = 2 * s, gain = -12f, fadeIn = s, fadeOut = 2 * s, repeat = true)
+        val p = whole.copy(bed = bed)
+        val edits = listOf<(SoundProject) -> SoundProject>({ SoundEdits.split(it, 30 * s) }, { SoundEdits.cut(it, s, 2 * s) }, { SoundEdits.keep(it, s, 50 * s) }, { SoundEdits.insert(it, 0, listOf(SoundEdits.quiet(s))) }, { SoundEdits.trim(it, "1", s, null) },
+            { SoundEdits.change(it, null) { x -> x.copy(speed = 2f) } }, { SoundEdits.fades(it, null, s, s) }, { SoundEdits.move(it, "1", 0) }, { SoundEdits.cutAll(it, listOf(s..2 * s)) }, { SoundEdits.measured(it, a, 59 * s) }, { SoundJson.read(SoundJson.write(it)) })
+        edits.forEachIndexed { i, edit -> assertEquals("$i", bed, edit(p).bed) }
+        assertEquals(setOf(a, b), p.files)
+        assertEquals(7 * s, SoundEdits.measured(p, b, 7 * s).bed!!.total)
+        // ricomincia da capo finché serve: la prima volta senza l'inizio, l'ultima quanto basta
+        val t = bed.track(25 * s)!!
+        assertEquals(25 * s, t.length)
+        assertEquals(listOf(5 * s, 6 * s, 8 * s, 6 * s), t.pieces.map { it.length })
+        assertEquals(listOf(0L to 0L, s to 0L, 0L to 0L, 0L to 2 * s), t.pieces.map { it.fadeIn to it.fadeOut })
+        // senza ripetere, poi c'è silenzio
+        assertEquals(listOf(true to 5 * s, false to 6 * s, true to 14 * s), bed.copy(repeat = false).track(25 * s)!!.pieces.map { it.quiet to it.length })
+        assertEquals(null, bed.track(5 * s))
+    }
+
+    @Test fun anOldDraftStillOpens() {
+        val old = Json.parse("""{"pieces":[{"id":"1","file":"a.mp3","start":0,"end":5000000,"total":9000000,"gain":-3.0,"clean":true,"voice":false,"in":100000,"out":0}]}""")
+        assertEquals(SoundPiece("1", a, 0, 5 * s, 9 * s, -3f, clean = true, fadeIn = 100_000), SoundJson.read(old).pieces.single())
     }
 
     @Test fun knowsWhichPieceIsPlaying() {

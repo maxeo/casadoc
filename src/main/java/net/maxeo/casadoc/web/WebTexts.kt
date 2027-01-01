@@ -14,7 +14,7 @@ internal fun webTexts(): JsonObject = JsonObject(*((TEXTS + SCREEN).map { (name,
 private val SCREEN = listOf(
     "app" to R.string.screen_app, "app_page" to R.string.screen_page, "app_view" to R.string.screen_view, "app_sound" to R.string.screen_sound, "app_busy_title" to R.string.screen_busy_title, "app_busy" to R.string.screen_busy,
     "app_here" to R.string.screen_here, "app_taken" to R.string.screen_taken, "app_closed" to R.string.screen_closed, "app_cannot" to R.string.screen_cannot, "app_keyboard" to R.string.screen_keyboard, "app_paste" to R.string.screen_paste,
-    "app_paste_how" to R.string.screen_paste_how, "app_send" to R.string.screen_send, "app_full" to R.string.over_full, "app_copied" to R.string.common_copied, "app_take_copy" to R.string.screen_take_copy, "app_more" to R.string.common_more,
+    "app_paste_how" to R.string.screen_paste_how, "app_send" to R.string.screen_send, "app_full" to R.string.over_full, "app_copied" to R.string.common_copied, "app_take_copy" to R.string.screen_take_copy, "app_wait" to R.string.screen_private_wait, "app_denied" to R.string.screen_private_no, "app_more" to R.string.common_more,
 )
 
 private val TEXTS = listOf(
@@ -44,7 +44,9 @@ private val TEXTS = listOf(
     "pick_again" to R.string.web_page_pick_again, "pause" to R.string.audio_pause, "resume" to R.string.audio_resume, "paused" to R.string.cam_paused, "cancel_all" to R.string.web_page_cancel_all, "position" to R.string.common_position_text,
     "taken" to R.string.files_conflict_title, "replace" to R.string.common_replace, "both" to R.string.common_keep_both, "both_folders" to R.string.files_keep_both_folders, "merge" to R.string.files_merge, "skip" to R.string.files_skip,
     "all_alike" to R.string.web_page_all_alike,
-    "cut_audio" to R.string.sound_cut,
+    "edit_audio" to R.string.sound_edit, "sound_editor" to R.string.sound_editor, "tools" to R.string.tools_title, "new" to R.string.studio_new, "sound_new" to R.string.sound_new_title, "sound_from_phone" to R.string.sound_from_phone,
+    "sound_works_empty" to R.string.sound_works_empty, "sound_delete_title" to R.string.sound_delete_title, "sound_delete_text" to R.string.sound_delete_text, "edit_from_here" to R.string.webedit_from_here,
+    "edit_where" to R.string.webedit_where, "edit_rising" to R.string.webedit_rising, "done" to R.string.common_done, "add" to R.string.common_add,
     // guardare e modificare
     "back" to R.string.common_back, "present" to R.string.viewer_present, "opening" to R.string.retouch_opening, "cannot_show" to R.string.web_page_cannot_show, "text_cut" to R.string.web_page_cut, "previous" to R.string.audio_previous, "next" to R.string.audio_next, "link" to R.string.web_page_link,
     "find" to R.string.edit_find, "find_next" to R.string.edit_find_next, "find_previous" to R.string.edit_find_previous, "zoom_in" to R.string.pages_zoom, "zoom_out" to R.string.export_make_smaller,

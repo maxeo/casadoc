@@ -22,7 +22,7 @@ import java.io.File
 /** Lo scaffale e il lettore, sopra il resto dell'app quando sono aperti, e la scelta dei file dell'audiolibro. */
 @Composable
 fun BooksHost(model: AppViewModel) {
-    val books = model.app.books
+    val books = model.sound.books
     LaunchedEffect(books) { books.messages.collect(model::say) }
     // per chi si sceglie l'audio: un audiolibro nuovo dello scaffale, o quello del libro aperto
     var forShelf by rememberSaveable { mutableStateOf(false) }

@@ -176,24 +176,24 @@ internal class Compressor(private val sources: List<Source>, private val target:
 
     companion object {
         /** Le voci di [files], con tutto quello che c'è nelle cartelle. */
-        fun collect(files: List<File>): List<Source> {
+        fun collect(files: List<File>, only: (File) -> Boolean = { true }): List<Source> {
             val sources = ArrayList<Source>()
             val names = HashSet<String>()
             for (f in files) {
                 // da cartelle diverse possono arrivare due nomi uguali
                 val name = generateSequence(1) { it + 1 }.map { if (it == 1) f.name else "${f.nameWithoutExtension} ($it)" + if (f.extension.isEmpty()) "" else ".${f.extension}" }.first { it !in names }
                 names += name
-                collect(f, name, sources)
+                collect(f, name, sources, only)
             }
             return sources
         }
 
-        private fun collect(f: File, name: String, into: MutableList<Source>) {
-            if (Files.isSymbolicLink(f.toPath())) return
+        private fun collect(f: File, name: String, into: MutableList<Source>, only: (File) -> Boolean) {
+            if (Files.isSymbolicLink(f.toPath()) || !only(f)) return
             if (f.isDirectory) {
                 into += Source(name, null, 0, f.lastModified())
                 val children = f.listFiles() ?: throw CasadocException(UiText(R.string.archive_folder_unreadable, f.name.take(60)))
-                for (x in children.sortedBy { it.name }) collect(x, "$name/${x.name}", into)
+                for (x in children.sortedBy { it.name }) collect(x, "$name/${x.name}", into, only)
             } else if (f.isFile) into += Source(name, f, f.length(), f.lastModified())
             else if (!f.exists()) throw CasadocException(UiText(R.string.common_named_file_gone, f.name.take(60)))
         }

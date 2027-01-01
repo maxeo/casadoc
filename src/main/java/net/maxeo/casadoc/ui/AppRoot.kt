@@ -94,6 +94,7 @@ import net.maxeo.casadoc.ui.pdf.PdfToolsHost
 import net.maxeo.casadoc.ui.retouch.LocalCovered
 import net.maxeo.casadoc.ui.retouch.RetouchScreens
 import net.maxeo.casadoc.ui.web.AskingDialog
+import net.maxeo.casadoc.ui.web.ScreenWishDialog
 import net.maxeo.casadoc.ui.web.HandDialogs
 import net.maxeo.casadoc.ui.web.WebAccessScreen
 import net.maxeo.casadoc.widget.WidgetCreation
@@ -127,7 +128,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, res
     LaunchedEffect(owner) {
         // solo quando si vede: mentre si sceglie un posto gli avvisi li mostra il selettore
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            merge(model.messages, if (reserved != null) files.jobs.messages else files.jobs.away, model.vaultItems.transfers.notices).collectLatest { n ->
+            merge(model.messages, files.jobs.messages, model.vaultItems.transfers.notices).collectLatest { n ->
                 // coprirebbe il pulsante per andare avanti; com'è andata con gli esempi lo dice già la pagina
                 if (model.intro != null) return@collectLatest
                 if (n.videoExport && n.file != null) {
@@ -287,7 +288,10 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, res
         Dialogs(model)
         if (reserved != null) reserved.VaultItemsDialogs(model)
         FileDialogs(files)
-        if (reserved != null) reserved.AskingDialog(model)
+        if (reserved != null) {
+            reserved.AskingDialog(model)
+            reserved.ScreenWishDialog(model)
+        }
         HandDialogs(model)
         WidgetCreation(model)
     }

@@ -34,6 +34,7 @@ import net.maxeo.casadoc.files.CreationDates
 import net.maxeo.casadoc.files.FileList
 import net.maxeo.casadoc.files.FileNames
 import net.maxeo.casadoc.files.FileOperations
+import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.FileSearch
 import net.maxeo.casadoc.files.FileTree
 import net.maxeo.casadoc.files.Progress
@@ -56,6 +57,7 @@ import net.maxeo.casadoc.photo.similar.SimilarKind
 import net.maxeo.casadoc.photo.similar.SimilarPhotos
 import net.maxeo.casadoc.ui.Notice
 import net.maxeo.casadoc.ui.Viewer
+import net.maxeo.casadoc.web.Visible
 import net.maxeo.casadoc.ui.cloud.RemoteFiles
 import java.io.File
 import java.io.IOException
@@ -67,15 +69,18 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class FilesViewModel @JvmOverloads constructor(application: Application, private val saved: SavedStateHandle, val choice: Choosing? = null, private val viewer: Viewer? = null) : AndroidViewModel(application) {
     private val app = application as CasadocApp
-    val jobs = app.files
+    val jobs = WindowJobs(app.files, viewer, viewModelScope)
     val lock = WindowLock(app.lock, viewer)
     private val storage = PhoneStorage(application)
+
+    /** Per chi guarda da un browser: gli stessi limiti di chi sta sulla pagina. Null sul telefono. */
+    private val visible = if (viewer != null) app.visible else null
     private val own = application.getSharedPreferences("files", Context.MODE_PRIVATE)
     private val settings = choice?.settings ?: own
 
     var granted by mutableStateOf(storage.granted())
         private set
-    var place by mutableStateOf(choice?.start ?: saved.get<String>(FOLDER)?.let { Place.Folder(File(it)) } ?: Place.Home)
+    var place by mutableStateOf(choice?.start ?: saved.get<String>(FOLDER)?.let { Place.Folder(File(it)) }?.takeIf(::allowed) ?: Place.Home)
         private set
     var home by mutableStateOf<PhoneHome?>(null)
         private set
@@ -161,7 +166,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         private set
     var grid by mutableStateOf(settings.getBoolean("grid", choice?.request?.kind?.media == true))
         private set
-    var hidden by mutableStateOf(settings.getBoolean("hidden", false))
+    var hidden by mutableStateOf(viewer == null && settings.getBoolean("hidden", false))
         private set
 
     /** La cartella in cui i file nascosti si vedono anche se di solito no. */
@@ -180,7 +185,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         private set
 
     /** Quello che la ricerca trova dentro i file; nel selettore non c'è. */
-    val inside = if (choice == null) InsideSearch(app.indexer) else null
+    val inside = if (choice == null) InsideSearch(app.indexer, ::sees) else null
 
     /** Dove si era arrivati a scorrere in ogni cartella: tornando indietro ci si ritrova lì. */
     val scrolls = HashMap<Place, Pair<Int, Int>>()
@@ -193,8 +198,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     @Volatile private var volumes: List<Volume> = emptyList()
     private val operations = FileOperations(::volumeOf)
 
-    /** I collegamenti e la loro cartella aperta. */
-    val remote = RemoteFiles(app, viewModelScope, operations, storage::scan, viewer)
+    /** I collegamenti e la loro cartella aperta; null per chi guarda da un browser, che non ne vede, non ne apre e non ne aggiunge. */
+    val remote = if (viewer == null) RemoteFiles(app, viewModelScope, operations, storage::scan) else null
 
     init {
         viewModelScope.launch { jobs.revision.drop(1).collectLatest { refresh() } }
@@ -222,14 +227,14 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
             withContext(Dispatchers.IO) {
                 volumes = if (granted) storage.volumes() else emptyList()
                 if (choice == null) for (v in volumes) {
-                    if (jobs.state.value == null && getApplication<CasadocApp>().webOrNull?.busy != true) FileOperations.clean(v.root)
+                    if (!jobs.busy && getApplication<CasadocApp>().webOrNull?.busy != true) FileOperations.clean(v.root)
                     Trash(v.root).tidy(getApplication<CasadocApp>().settings.keepTrash)
                 }
             }
             choice?.let {
                 it.places = withContext(Dispatchers.IO) {
-                    remote.read()
-                    it.read(volumes, storage.primary, favorites, remote.list.value.orEmpty(), granted)
+                    remote?.read()
+                    it.read(volumes, storage.primary, favorites, remote?.list?.value.orEmpty(), granted)
                 }
                 // appena dato l'accesso, Download si vede com'è
                 if (granted && place == Place.Downloads) return@launch move(Place.Folder(File(storage.primary, android.os.Environment.DIRECTORY_DOWNLOADS)))
@@ -252,10 +257,22 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
 
     fun volumeName(root: File) = volumes.firstOrNull { it.root == root }?.name?.toString() ?: root.name
 
+    // ---------------------------------------------------------------- che cosa si vede da un browser
+
+    private fun sees(e: FileEntry) = visible?.shown(e.file, volumes.map { it.root }) != false
+
+    private fun allowed(to: Place) = visible == null || when (to) {
+        is Place.Folder -> visible.reaches(to.file)
+        is Place.Search -> to.root == null || visible.reaches(to.root)
+        is Place.Remote, is Place.Connect -> false
+        else -> true
+    }
+
     // ---------------------------------------------------------------- dove ci si trova
 
     fun go(to: Place) {
         if (to == place) return
+        if (!allowed(to)) return viewer!!.refused()
         scrolls.remove(to)
         move(to)
     }
@@ -291,7 +308,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     /** Apre la cartella di [file], già scelto; se è nascosto, lì i nascosti si vedono. */
     fun reveal(file: File) {
         val folder = file.parentFile ?: return
-        if (file.name.startsWith('.')) uncovered = folder
+        if (viewer == null && file.name.startsWith('.')) uncovered = folder
         go(Place.Folder(folder))
         selected = setOf(file.path)
     }
@@ -303,7 +320,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     var arriving by mutableStateOf(false)
 
     /** Vero se la cartella di [file] si può aprire e non è quella che si sta guardando. */
-    fun canVisit(file: File) = storage.granted() && !(onScreen && (place as? Place.Folder)?.file == file.parentFile)
+    fun canVisit(file: File) = storage.granted() && visible?.reaches(file) != false && !(onScreen && (place as? Place.Folder)?.file == file.parentFile)
 
     /** Come [reveal], da qualunque parte dell'app. */
     fun visit(file: File) {
@@ -342,7 +359,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         bins = null
         trashPart = null
         problem = null
-        remote.moved(to)
+        remote?.moved(to)
         load()
     }
 
@@ -354,6 +371,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
 
     /** Cerca fra i file della cartella di un collegamento che si vede; null chiude la ricerca. */
     fun searchRemote(text: String?) {
+        val remote = remote ?: return
         remote.query = text
         selected = emptySet()
         if (entries != null) entries = remote.shown(order)
@@ -380,8 +398,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
                 move(if (cleaning) Place.Cleanup else if (p.file == top || p.file.parentFile == null || !p.file.startsWith(top)) Place.Home else Place.Folder(p.file.parentFile!!))
             }
             is Place.Search -> move(p.root?.let(Place::Folder) ?: Place.Home)
-            is Place.Remote -> if (remote.query != null) searchRemote(null) else move(if (p.steps.size > 1) p.copy(steps = p.steps.dropLast(1)) else Place.Home)
-            is Place.Connect -> if (remote.form?.back() != true) move(Place.Home)
+            is Place.Remote -> if (remote?.query != null) searchRemote(null) else move(if (p.steps.size > 1) p.copy(steps = p.steps.dropLast(1)) else Place.Home)
+            is Place.Connect -> if (remote?.form?.back() != true) move(Place.Home)
             else -> move(if (cleaning) Place.Cleanup else Place.Home)
         }
     }
@@ -470,8 +488,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     // senza l'accesso ai file si legge solo il cestino, coi documenti eliminati
     private val readable get() = granted || place == Place.Bin || place is Place.Remote || place == Place.Downloads
 
-    // nel selettore solo i file adatti
-    private fun fitting(all: List<FileEntry>) = if (choice == null) all else all.filter(choice::shows)
+    // nel selettore solo i file adatti, e da un browser solo quelli che si vedono anche dalla pagina
+    private fun fitting(all: List<FileEntry>) = if (choice == null && visible == null) all else all.filter { choice?.shows(it) != false && sees(it) }
 
     private fun load() {
         if (!readable) return
@@ -485,7 +503,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
             try {
                 when (p) {
                     Place.Home -> home = withContext(Dispatchers.IO) {
-                        remote.read()
+                        remote?.read()
                         readHome()
                     }
                     is Place.Folder -> {
@@ -519,7 +537,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
                         }
                         val (list, others) = withContext(Dispatchers.IO) {
                             val list = all.await()
-                            list to if (shown || list?.isEmpty() != true) 0 else fitting(FileList.list(p.file, order, true).orEmpty()).size
+                            list to if (shown || list?.isEmpty() != true) 0 else if (viewer != null) 0 else fitting(FileList.list(p.file, order, true).orEmpty()).size
                         }
                         covered = others
                         problem = if (list != null) null else if (FileTree.isReserved(p.file)) RESERVED else if (p.file.exists()) UiText(R.string.files_folder_unreadable) else UiText(R.string.files_folder_gone)
@@ -534,8 +552,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
                             seen.put(key, weighed)
                         }
                     }
-                    is Place.Kind -> entries = withContext(Dispatchers.IO) { storage.of(p.category).let { if (choice == null) it else FileList.sort(dated(fitting(it)), order) } }
-                    Place.Recent -> entries = withContext(Dispatchers.IO) { if (choice == null) storage.recent() else storage.recent(100, choice::accepts) }
+                    is Place.Kind -> entries = withContext(Dispatchers.IO) { fitting(storage.of(p.category)).let { if (choice == null) it else FileList.sort(dated(it), order) } }
+                    Place.Recent -> entries = withContext(Dispatchers.IO) { if (choice == null) fitting(storage.recent()) else storage.recent(100, choice::accepts) }
                     Place.Bin -> {
                         val all = withContext(Dispatchers.IO) { bin().sortedByDescending { it.deleted } }
                         // le cartelle grandi si misurano con calma: intanto l'elenco c'è già
@@ -546,29 +564,29 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
                         // svuotata la parte che si guardava si torna a tutto
                         if (trashShown.isNullOrEmpty()) trashPart = null
                     }
-                    is Place.Old -> entries = withContext(Dispatchers.IO) { storage.old(p.kind) }
+                    is Place.Old -> entries = withContext(Dispatchers.IO) { fitting(storage.old(p.kind)) }
                     Place.Cleanup -> cleanup = withContext(Dispatchers.IO) {
                         fun amount(all: List<FileEntry>) = Amount(all.size, all.sumOf { it.size })
                         val bin = weighed(bin()) { ensureActive() }
                         withContext(Dispatchers.Main) { heaped = bin }
-                        CleanupHome(amount(bin.map { it.entry }), OldFiles.entries.associateWith { amount(storage.old(it)) }, storage.volumes().first().let { it.total - it.free }, storage.system())
+                        CleanupHome(amount(bin.map { it.entry }), OldFiles.entries.associateWith { amount(fitting(storage.old(it))) }, storage.volumes().first().let { it.total - it.free }, storage.system())
                     }.also {
                         // il giro lungo riempie il resto della pagina quando finisce
                         cleanup = it
-                        space = long { progress -> SpaceScan.of(volumes.take(1).map { v -> v.root }, 6, progress, volumes.drop(1).map { v -> v.root }) }
+                        space = long { progress -> SpaceScan.of(volumes.take(1).map { v -> v.root }, 6, progress, volumes.drop(1).map { v -> v.root }) }.let { s -> if (visible == null) s else Space(s.kinds, s.folders.filter { (f) -> visible.reaches(f) }, s.largest) }
                         similarWaste = likenesses?.let { found -> withContext(Dispatchers.IO) { found.keeping(::unchanged).waste } }
                         waste = long { progress -> FileSearch.waste(volumes.map { v -> v.root }, read, READ_LIMIT, progress) }
                     }
-                    Place.Largest -> entries = long { FileSearch.largest(volumes.map { v -> v.root }, 100, it) }
-                    Place.Same -> groups = long { FileSearch.duplicates(volumes.map { v -> v.root }, it, read) }
+                    Place.Largest -> entries = fitting(long { FileSearch.largest(volumes.map { v -> v.root }, 100, it) })
+                    Place.Same -> groups = long { FileSearch.duplicates(volumes.map { v -> v.root }, it, read) }.let { all -> if (visible == null) all else all.map { Duplicates(it.sha256, fitting(it.files)) }.filter { it.files.size > 1 } }
                     Place.Similar -> showSimilar(long { progress ->
                         similarSearch(getApplication()).run(volumes.map { v -> v.root }, progress) { some ->
-                            viewModelScope.launch { if (finding === progress && looking != null) showSimilar(some.after(similar)) }
+                            viewModelScope.launch { if (finding === progress && looking != null) showSimilar(some.keeping(::sees).after(similar)) }
                         }
-                    }.after(similar))
+                    }.keeping(::sees).after(similar))
                     is Place.Search -> find(rootsOf(p))
                     Place.Downloads -> entries = emptyList()
-                    is Place.Remote -> try {
+                    is Place.Remote -> if (remote != null) try {
                         remote.load(p) { more ->
                             entries = fitting(remote.shown(order))
                             partial = more
@@ -601,12 +619,12 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
 
     private fun readHome(): PhoneHome {
         volumes = storage.volumes()
-        return PhoneHome(volumes, storage.shortcuts(), favorites.map(::File).filter { it.exists() }.map(FileEntry::of), storage.recent(), bin().count(::open))
+        return PhoneHome(volumes, storage.shortcuts().filter { visible?.reaches(it.folder) != false }, fitting(favorites.map(::File).filter { it.exists() }.map(FileEntry::of)), fitting(storage.recent()), bin().count(::open))
     }
 
     val trashDays get() = getApplication<CasadocApp>().settings.keepTrash
 
-    private fun bin() = (if (storage.granted()) volumes.flatMap { Trash(it.root).list() } + storage.trashed() else emptyList()) + getApplication<CasadocApp>().library.trashed().map { d ->
+    private fun bin() = (if (storage.granted()) volumes.flatMap { Trash(it.root).list() } + storage.trashed() else emptyList()).filter { t -> visible?.binned(t, volumes.map { it.root }) != false } + getApplication<CasadocApp>().library.run { trashed().filter { viewer == null || Visible.binned(this, it) } }.map { d ->
         val folder = d.documents != null
         val file = File(File(d.from), d.title.replace('/', '-') + if (folder || d.file) "" else ".casadoc")
         TrashItem(File("documents", d.id), file, file, d.deleted, document = d.id, entry = FileEntry(file, folder, d.size, d.deleted), documents = d.documents, locked = app.lock.isLocked(d.id), inside = d.document)
@@ -701,7 +719,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         var shown = 0L
         // oltre MAX_FOUND l'elenco non serve più a trovare niente
         val more = long { progress ->
-            FileSearch.find(roots, query, filter, hidden, MAX_FOUND, progress, { choice == null || choice.shows(it) }) {
+            FileSearch.find(roots, query, filter, hidden, MAX_FOUND, progress, { choice?.shows(it) != false && sees(it) }) {
                 found += it
                 val now = System.nanoTime()
                 if (now - shown > 300_000_000) {
@@ -750,6 +768,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
 
     /** Mostra i file nascosti solo nella cartella in cui ci si trova. */
     fun uncover() {
+        viewer?.let { return it.refused() }
         uncovered = (place as? Place.Folder)?.file
         load()
     }
@@ -762,6 +781,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     }
 
     fun toggleHidden() {
+        viewer?.let { return it.refused() }
         hidden = !hidden
         uncovered = null
         settings.edit().putBoolean("hidden", hidden).apply()
@@ -819,8 +839,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     private fun readPastePlaces() {
         viewModelScope.launch {
             pastePlaces = withContext(Dispatchers.IO) {
-                remote.read()
-                savePlaces(true, volumes.ifEmpty { storage.volumes() }, storage.primary, favorites, remote.list.value.orEmpty())
+                remote?.read()
+                savePlaces(true, volumes.ifEmpty { storage.volumes() }, storage.primary, favorites, remote?.list?.value.orEmpty())
             }
         }
     }
@@ -872,13 +892,13 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     private fun transfer(c: Clipboard, to: Place): Boolean {
         val folder = (to as? Place.Folder)?.file
         val move = c.mode == PasteMode.MOVE
-        val refused = if (jobs.state.value != null) R.string.files_busy
+        val refused = if (jobs.busy) R.string.files_busy
         else if (move && c.from == null && folder != null && c.files.all { it.parentFile == folder }) R.string.files_already_here else null
         if (refused != null) {
             jobs.say(UiText(refused))
             return false
         }
-        if (c.from != null || folder == null) remote.transfer(c, to)
+        if (c.from != null || folder == null) (remote ?: return false.also { viewer?.refused() }).transfer(c, to)
         else if (c.mode == PasteMode.EXTRACT) extract(c.files.first(), folder)
         else transfer(c, folder, move)
         return true
@@ -889,6 +909,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         val label = if (count == 1) UiText(if (move) R.string.files_job_moving_named else R.string.files_job_copying_named, c.files[0].name.take(40))
         else UiText.plural(if (move) R.plurals.files_job_moving_many else R.plurals.files_job_copying_many, count, count)
         jobs.start(label) { progress ->
+            visible?.free(c.files, progress)
+            visible?.reach(folder)
             val o = operations.transfer(c.files, folder, move, progress) { jobs.ask(it, c.files.size > 1 || it.folders || it.source.parentFile != c.files[0].parentFile) }
             storage.scan(o.changed)
             Notice(FileJobs.summary(o, if (move) R.plurals.files_items_moved else R.plurals.files_items_copied), o.changed.firstOrNull { it.parentFile == folder })
@@ -913,6 +935,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     fun newFolder(name: String) {
         val folder = (place as? Place.Folder)?.file ?: return
         quick {
+            visible?.run { named(name); reach(folder) }
             operations.newFolder(folder, name)
             null
         }
@@ -920,6 +943,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
 
     /** [then] riceve il file col nome nuovo. */
     fun rename(file: File, name: String, then: (File) -> Unit = {}) = quick {
+        visible?.run { named(name); free(listOf(file)) }
         val new = operations.rename(file, name)
         storage.scan(listOf(file, new))
         app.scope.launch {
@@ -975,7 +999,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     // pochi si fanno in un attimo, con tanti si vede a che punto si è e si può annullare
     private fun several(count: Int, label: UiText, secret: Boolean = false, block: (Progress) -> UiText?) {
         if (count <= FEW) return quick { block(Progress()) }
-        if (jobs.state.value == null) selected = emptySet()
+        if (!jobs.busy) selected = emptySet()
         jobs.start(label, secret) { progress -> block(progress)?.let(::Notice) }
     }
 
@@ -999,6 +1023,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     private fun trash(files: List<File>) = several(files.size, UiText.plural(R.plurals.files_job_trashing, files.size, files.size)) { progress ->
         val before = if (tidying) bin().map { it.id }.toSet() else null
         val all = FileOperations.topmost(files)
+        visible?.free(all, progress)
         val paths = all.map { it.path }.toSet()
         leaving += paths
         val result = try {
@@ -1061,6 +1086,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     fun deleteForever(items: List<TrashItem>) {
         selected = emptySet()
         jobs.start(if (items.size == 1) UiText(R.string.files_job_deleting_named, items[0].origin.name.take(40)) else UiText.plural(R.plurals.files_job_deleting_many, items.size, items.size), items.any { it.locked }) { progress ->
+            items.firstOrNull { it.document == null && visible?.holdsBackup(it.file, progress) == true }?.let { throw FileProblem(UiText(R.string.web_backup_inside, it.origin.name)) }
             try {
                 items.forEachIndexed { i, item ->
                     val step = { name: String -> progress.step(i.toLong(), if (items.size > 1) items.size.toLong() else 0, name) }
@@ -1095,7 +1121,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         val full = "$name.${format.extension}"
         FileNames.problem(full)?.let { return jobs.say(it) }
         jobs.start(UiText(R.string.files_creating, full.take(50))) { progress ->
-            val target = operations.create(folder, full, false) { Archives.create(FileOperations.topmost(files), it, format, password, progress, level) }
+            visible?.run { named(full); free(files, progress); reach(folder) }
+            val target = operations.create(folder, full, false) { Archives.create(FileOperations.topmost(files), it, format, password, progress, level) { f -> visible?.shown(f) != false } }
             storage.scan(listOf(target))
             Notice(UiText(R.string.files_created, target.name.take(50)), target)
         }
@@ -1107,6 +1134,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         locked = null
         val name = FileNames.split(archive.name, false).first
         jobs.start(UiText(R.string.files_extracting, archive.name.take(50))) { progress ->
+            visible?.run { open(archive); reach(folder) }
             try {
                 var partial = false
                 val target = operations.create(folder, name, true) { into ->

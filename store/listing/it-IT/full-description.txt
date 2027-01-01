@@ -1,4 +1,4 @@
-CasaDoc è un gestore di file con i visori dentro. Sfogli le cartelle del telefono, tocchi un file e lo apri lì, senza cercare un'altra app. Niente account e niente pubblicità.
+CasaDoc è un gestore di file con i visori dentro. Tocchi un file e lo apri lì, senza cercare un'altra app. Niente account e niente pubblicità.
 
 GESTORE DI FILE
 • Memoria interna e schede SD, preferiti, file recenti, categorie
@@ -10,8 +10,8 @@ GESTORE DI FILE
 • Converte documenti, foto, libri, tabelle, video, audio e archivi in altri formati
 
 APPLICAZIONI INSTALLATE
-• Permessi, ultimo uso e spazio di ogni app; trova quelle che non usi da tempo
-• Salva l'APK di un'app e mostra che cosa contiene un APK prima di installarlo
+• Permessi, ultimo uso e spazio di ogni app
+• Salva l'APK di un'app; mostra che cosa contiene prima di installarlo
 
 PDF
 • Scorrimento continuo, ricerca, stampa, lettura come solo testo
@@ -19,7 +19,7 @@ PDF
 • Aggiunge testo, spunte ed evidenziature; ruota, sposta ed elimina le pagine
 • Unisce, divide, comprime, mette o toglie la password
 • Salva sempre una copia: l'originale non si tocca
-• Riconosce sul telefono il testo delle scansioni: alfabeto latino, cinese, giapponese e coreano
+• Riconosce il testo delle scansioni: alfabeto latino, cinese, giapponese e coreano
 
 DOCUMENTI E LIBRI
 • DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP
@@ -34,6 +34,7 @@ FOTO, VIDEO E AUDIO
 • Fa un PDF da foto, scansioni e altri PDF
 • Video con velocità, sottotitoli, tracce audio e finestra piccola
 • Audio con capitoli, testi e timer, anche a schermo spento
+• Editor audio: tagli, velocità, volume, sottofondo
 
 EDITOR DI FOTO
 • Ritocco veloce, oppure editor avanzato con livelli, maschere e selezioni
@@ -53,7 +54,7 @@ MODELLI 3D
 
 LETTURA AD ALTA VOCE
 • Legge PDF, documenti, libri ed email con le voci installate sul telefono
-• Evidenzia la parola che sta leggendo; salva la lettura in un file audio
+• Evidenzia la parola letta; salva la lettura in un file audio
 
 I TUOI DOCUMENTI
 • Una libreria privata in cartelle, separata dal resto del telefono
@@ -64,15 +65,16 @@ I TUOI DOCUMENTI
 • Widget per la schermata iniziale
 
 COMPUTER E SERVER
-• I file del telefono nel browser del computer, sulla stessa rete, se lo accendi tu
+• Dal browser del computer, sulla stessa rete e se lo accendi tu: apri i file, carichi cartelle, modifichi foto, video e audio
+• Da un altro telefono o tablet, l'app intera nel browser
 • Cartelle di rete Windows e NAS (SMB), SFTP, WebDAV, Nextcloud e archivi S3
 
 PERMESSI, CHIESTI SOLO QUANDO SERVONO
-• Accesso a tutti i file: per il gestore di file. Senza, puoi comunque aprire i file da altre app e usare la tua libreria
-• App installate e dati di utilizzo: per la schermata Applicazioni e per calcolare lo spazio
-• Installazione di pacchetti: per installare un APK che apri tu
+• Accesso a tutti i file: per il gestore di file. Senza, apri comunque i file da altre app
+• App installate e dati di utilizzo: per la schermata Applicazioni e lo spazio
+• Installazione di pacchetti: per gli APK che apri tu
 • Fotocamera: solo mentre la sua schermata è aperta
 • Microfono: per quello che registri tu e per il livello dell'audio nella fotocamera
 • Notifiche: per i comandi dell'audio e l'avanzamento delle operazioni
 
-Niente di quello che apri, scrivi o registri arriva a noi. I file escono dal telefono solo se li condividi, li copi su un tuo server o fai entrare un computer.
+Niente di quello che apri, scrivi o registri arriva a noi. I file escono dal telefono solo se li condividi, li copi su un tuo server o fai entrare un dispositivo.

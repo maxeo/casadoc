@@ -148,7 +148,7 @@ internal fun PhotoRetouchScreen(model: AppViewModel, editing: PhotoEditing) = Ca
         asking = false
         model.retouching.savePhoto(place)
     }
-    if (saving) SavingDialog(stringResource(R.string.retouch_saving_photo), null)
+    if (saving) SavingDialog(model.jobs, stringResource(R.string.retouch_saving_photo), null)
     if (leaving) LeaveDialog({ leaving = false }) { model.retouching.close() }
 }
 

@@ -177,7 +177,7 @@ internal fun VideoTrimScreen(model: AppViewModel, editing: VideoEditing) = Casad
             }
         }
     }
-    if (saving) SavingDialog(stringResource(R.string.retouch_saving_video), stringResource(R.string.retouch_saving_hint))
+    if (saving) SavingDialog(model.jobs, stringResource(R.string.retouch_saving_video), stringResource(R.string.retouch_saving_hint))
     if (leaving) LeaveDialog({ leaving = false }) { model.retouching.close() }
 }
 

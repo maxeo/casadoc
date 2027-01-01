@@ -22,4 +22,10 @@
     <string name="screen_vault_close">Dort schließen und eintreten</string>
     <string name="screen_open_on">Die App ist auf %1$s geöffnet</string>
     <string name="screen_open_note">Solange das so ist, bleibt der Tresor geschlossen.</string>
+    <string name="screen_wish_title">„%1$s“ möchte die App verwenden</string>
+    <string name="screen_wish_text">Sie erscheint auf dem Bildschirm dort. Damit dort niemand den Tresor sehen kann, wird er hier geschlossen und bleibt es, solange die App dort geöffnet ist.</string>
+    <string name="screen_wish_allow">Tresor schließen</string>
+    <string name="screen_private_wait">Warte auf das Smartphone: Dort ist etwas Vertrauliches geöffnet, und wer es gerade benutzt, muss zustimmen.</string>
+    <string name="screen_private_no">Am Smartphone wurde abgelehnt: Dort ist etwas Vertrauliches geöffnet. Versuche es später noch einmal. Die Seite funktioniert wie gewohnt.</string>
+    <string name="screen_sound_taken">Das Smartphone spielt gerade etwas ab oder nimmt auf. Versuche es noch einmal, wenn es fertig ist.</string>
 </resources>

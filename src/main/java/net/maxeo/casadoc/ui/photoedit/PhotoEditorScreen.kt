@@ -231,7 +231,7 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
     }
     if (session.writing != null || session.rewriting) WordsDialog(editor, session, looking.of(project).zoom)
     if (editor.warn) LostDialog(session.info.lost) { editor.warn = false }
-    if (editor.saving) SavingDialog(stringResource(R.string.retouch_saving_photo), null, editor.finishing, editor::stop.takeIf { editor.finishing != null })
+    if (editor.saving) SavingDialog(model.jobs, stringResource(R.string.retouch_saving_photo), null, editor.finishing, editor::stop.takeIf { editor.finishing != null })
 }
 
 /** Sotto questa altezza, in dp, il pannello lasciato si chiude. */

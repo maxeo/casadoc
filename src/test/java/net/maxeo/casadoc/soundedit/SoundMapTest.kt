@@ -41,6 +41,9 @@ class SoundMapTest {
         val back = SoundMap.read(ByteArrayOutputStream().also(m::write).toByteArray().inputStream())
         assertEquals(m.frames, back.frames)
         assertArrayEquals(m.peaks, back.peaks)
+        assertEquals(1250, m.loud.size)
+        assertArrayEquals(m.loud, back.loud)
+        assertArrayEquals(m.voice, back.voice)
         assertArrayEquals(m.marks[1].sound, back.marks[1].sound)
     }
 

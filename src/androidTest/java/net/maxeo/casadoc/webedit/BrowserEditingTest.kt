@@ -429,6 +429,17 @@ class BrowserEditingTest : BrowserTest() {
         val last = p.act(id, """{"do":"paste","at":12000000}""")
         assertEquals(21_000_000L, last.number("length"))
         assertEquals("da togliere tutto no", 409, p.send("/api/edit/do", """{"id":"$id","orders":[{"do":"cut","from":0,"to":21000000}]}""").first)
+        // tutto l'audio: velocità, toni, volume, un silenzio
+        val more = listOf("""{"do":"speed","speed":1.25}""", """{"do":"tone","bass":4,"treble":-6}""", """{"do":"filters","level":true}""", """{"do":"fades","in":500000,"out":1500000}""", """{"do":"silence","at":3000000,"length":2000000}""")
+        assertEquals(18_800_000L, more.map { p.act(id, it) }.last().number("length"))
+        // e un sottofondo, che sul telefono ha un altro nome
+        val music = sound("prova fondo.wav", 7)
+        p.act(id, """{"do":"bed","files":[${Json.compact(JsonText(p.at("prova fondo.wav")))}]}""")
+        until("il sottofondo") { app.soundDesk.maps.known(music) != null }
+        val set = """{"do":"bed-set","at":1000000,"gain":-8,"repeat":true,"duck":true,"out":2000000}"""
+        assertEquals("prova fondo.wav", p.act(id, set).let { x -> ((x["files"] as JsonObject)[((x["project"] as JsonObject)["bed"] as JsonObject)["file"].text!!] as JsonObject)["name"].text })
+        assertEquals("nessuna pausa", "false 0", (Json.parse(String(p.get("/api/edit/pauses", "id" to id, "floor" to "-50", "least" to "1000000").second)) as JsonObject).let { "${it.yes("reading")} ${(it["spans"] as JsonArray).items.size}" })
+        assertEquals(409, p.send("/api/edit/do", """{"id":"$id","orders":[{"do":"pauses","floor":-50,"least":1000000}]}""").first)
         // l'originale è di un browser solo, e il telefono lo sa
         assertEquals("browser", (page().post("open", """{"at":${Json.compact(JsonText(p.at("prova voce.wav")))}}""")["held"] as JsonObject)["by"].text)
         val formats = Json.parse(String(p.get("/api/edit/formats", "id" to id).second)) as JsonObject
@@ -457,6 +468,12 @@ class BrowserEditingTest : BrowserTest() {
             run("""{"do":"cut","from":4000000,"to":9000000}""")
             run("""{"do":"copy","from":1000000,"to":2000000}""")
             run("""{"do":"paste","at":12000000}""")
+            more.forEach(::run)
+            run("""{"do":"bed","files":[${Json.compact(JsonText(music.path))}]}""")
+        }
+        until("il sottofondo nell'app") { model.soundEditor.session!!.run { project.bed != null && reading == null } }
+        main {
+            assertTrue(model.soundEditor.session!!.run(SoundCommands.read(Json.parse(set))))
             model.soundEditor.save(net.maxeo.casadoc.video.SaveFormat.WAV, "prova dall'app")
         }
         val here = File(folder, "prova dall'app.wav")
@@ -524,5 +541,33 @@ class BrowserEditingTest : BrowserTest() {
         assertFalse(again.yes("changed"))
         p.post("close", """{"id":"${again["id"].text}","discard":true}""")
         until("nessuna bozza") { app.soundDesk.drafts.all().keys.none { it.origin.path == f.path } }
+    }
+
+    /** L'elenco dei lavori a metà, nell'app e nel browser: si vedono, si riprendono e si buttano, ma non se li tiene qualcuno. */
+    @Test fun unfinishedAudiosAreListed() {
+        val files = listOf(sound("prova elenco.wav", 10), sound("prova elenco due.wav", 5))
+        val p = page()
+        fun left() = ((Json.parse(String(p.get("/api/edit/unfinished").second)) as JsonObject)["sounds"] as JsonArray).items.map { it as JsonObject }.filter { it["title"].text!!.startsWith("prova elenco") }
+        // «Nuovo» con due file: uno dietro l'altro
+        main { model.soundEditor.create(files) }
+        until("i due audio") { model.soundEditor.session?.project?.pieces?.size == 2 }
+        assertEquals(15_000_000L, main { model.soundEditor.session!!.project.length })
+        // si chiede da qui: sul thread principale Android non fa usare la rete
+        val end = System.currentTimeMillis() + 20_000
+        while (left().size != 1 && System.currentTimeMillis() < end) Thread.sleep(50)
+        val draft = left().single()["draft"].text!!
+        fun drop() = p.send("/api/edit/drop", "{\"draft\":\"$draft\"}").first
+        assertEquals("il telefono ce l'ha aperto", 409, drop())
+        main { model.soundEditor.close() }
+        Thread.sleep(300)
+        main { model.soundEditor.resume(app.soundDesk.drafts.load(draft)!!) }
+        until("ripreso") { model.soundEditor.session?.project?.pieces?.size == 2 }
+        main { model.soundEditor.close() }
+        Thread.sleep(300)
+        assertEquals(404, p.send("/api/edit/drop", "{\"draft\":\"../sound-edit/$draft\"}").first)
+        assertEquals(200, drop())
+        assertEquals(404, drop())
+        assertEquals(0, left().size)
+        assertTrue(files.all { it.isFile })
     }
 }

@@ -243,6 +243,10 @@ dialog::backdrop { background: #000a; }
 .end { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .choices .line .grow { overflow-wrap: anywhere; }
 #ask .choices { height: 40vh; border: 1px solid var(--line); border-radius: 12px; padding: 6px; }
+#ask .choices.works { height: auto; max-height: 40vh; overflow: auto; margin: 0; list-style: none; }
+#ask .line small { display: block; }
+.choices .mini { width: 32px; height: 32px; border-radius: 7px; object-fit: cover; flex: none; }
+.choices .line[aria-pressed=true] { background: var(--pick); color: var(--pick-text); }
 .keys { columns: 2; column-gap: 28px; }
 .keys .row { break-inside: avoid; padding: 4px 0; }
 

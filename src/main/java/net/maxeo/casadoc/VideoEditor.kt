@@ -381,7 +381,7 @@ class VideoEditor(private val model: AppViewModel) : MontageHost, Holder {
     /** [project] diventa un Video CasaDoc in Documenti, con dentro una copia dei suoi file; il progetto resta. */
     fun saveAsDocument(project: VideoProject) {
         val folder = model.folder.takeIf { !model.closed(it) }
-        app.files.start(UiText(R.string.videodoc_saving)) { progress ->
+        model.jobs.start(UiText(R.string.videodoc_saving)) { progress ->
             val id = app.made.using { app.library.createVideo(project, project.name.ifBlank { tr(R.string.common_video) }, folder, take = false, progress, studio::cover) }
             app.changed()
             Notice(UiText(R.string.videodoc_saved), document = id)
@@ -520,8 +520,8 @@ class VideoEditor(private val model: AppViewModel) : MontageHost, Holder {
         lastChoice = choice
         val format = choice.format
         if (format == SaveFormat.CASADOC) return saveAsDocument(project)
-        if (app.files.state.value != null) return model.say(UiText(R.string.files_busy))
-        app.files.start(UiText(if (format.group == SaveGroup.VIDEO) R.string.studio_exporting else R.string.saveas_saving), secret = studio.projects.isDocument(project.id)) { progress ->
+        if (model.jobs.busy) return model.say(UiText(R.string.files_busy))
+        model.jobs.start(UiText(if (format.group == SaveGroup.VIDEO) R.string.studio_exporting else R.string.saveas_saving), secret = studio.projects.isDocument(project.id)) { progress ->
             val made = app.made.using {
                 if (format.group == SaveGroup.PROJECT) SaveEstimate.writeProject(app, project, format, progress)
                 else MontageExport(app, Sources(app), project, choice.light, format = format, codec = abilities.codec(choice)).run(progress)

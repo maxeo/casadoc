@@ -1,7 +1,7 @@
 // L'onda di un audio: quella grande coi suoi pezzi, da cui si sceglie, si segna e si taglia, e sopra una riga con tutto l'audio.
 import { t, el, call, query } from '/base.js'
 import { edit, live, run, locked, cancel } from './shell.js'
-import { deck, pieces, starts, pieceAt, length, chosen, seek } from './tape.js'
+import { deck, pieces, starts, long, pieceAt, length, chosen, seek } from './tape.js'
 
 const PEAKS = 100
 // fin dove si ingrandisce, in punti al secondo
@@ -39,14 +39,14 @@ export function fetchWaves(done) {
 function tall(peaks, p, from, to) {
   if (!peaks?.length) return 0.04
   const last = peaks.length - 1
-  const a = Math.min(last, Math.floor((p.start + from) * PEAKS / 1e6))
-  const b = Math.min(last, Math.max(a, Math.floor((p.start + to) * PEAKS / 1e6)))
+  const a = Math.min(last, Math.floor((p.start + from * p.speed) * PEAKS / 1e6))
+  const b = Math.min(last, Math.max(a, Math.floor((p.start + to * p.speed) * PEAKS / 1e6)))
   let top = 0
   for (let i = a; i <= b; i++) if (peaks[i] > top) top = peaks[i]
-  const long = p.end - p.start
   let level = top / 255 * 10 ** (p.gain / 20)
   if (from < p.in) level *= from / p.in
-  if (long - to < p.out) level *= Math.max(0, long - to) / p.out
+  const left = long(p) - to
+  if (left < p.out) level *= Math.max(0, left) / p.out
   // il parlato è quasi tutto piano: così si vede anche quello
   return Math.max(0.03, Math.min(1, level) ** 0.7)
 }
@@ -57,11 +57,11 @@ function bars(g, width, top, room, x, ink) {
     const [a, b] = [x(all[i]), x(all[i + 1])]
     if (b < 0 || a > width || b <= a) return
     const peaks = waves.get(p.file)
-    const each = (p.end - p.start) / ((b - a) / 3)
+    const each = long(p) / ((b - a) / 3)
     g.fillStyle = ink(p)
     // le barre stanno ferme rispetto al pezzo: scorrendo non tremano
     for (let n = Math.max(0, Math.floor(-a / 3)); a + n * 3 < Math.min(b, width); n++) {
-      const h = tall(peaks, p, n * each, Math.min((n + 1) * each, p.end - p.start)) * room
+      const h = tall(peaks, p, n * each, Math.min((n + 1) * each, long(p))) * room
       g.fillRect(a + n * 3, top + (room - h) / 2, Math.min(2, b - a), h)
     }
   })
@@ -144,6 +144,8 @@ export class Waves {
       const [g, w, h] = sheet(this.small)
       const x = at => at / Math.max(1, length()) * w
       bars(g, w, 3, h - 6, x, () => ink('dim'))
+      g.fillStyle = ink('warm')
+      for (const [a, b] of deck.gaps) g.fillRect(x(a), 0, Math.max(1, x(b) - x(a)), 3)
       g.fillStyle = ink('back')
       for (const at of all.slice(1, -1)) g.fillRect(x(at) - 1, 0, 2, h)
       const [a, b] = [x(sight.left), x(sight.left + room)]
@@ -181,8 +183,19 @@ export class Waves {
       const [a, b] = [Math.max(0, this.x(all[i])), this.x(all[i + 1])]
       if (b - a < 60 || a > w) return
       g.fillStyle = ink(p === mine ? 'pick-text' : 'dim')
-      g.fillText(t('piece', i + 1), a + 9, TOP + 11)
+      g.fillText(p.quiet ? t('quiet') : t('piece', i + 1), a + 9, TOP + 11)
     })
+    // quello che si sente sotto è una riga in fondo
+    g.fillStyle = ink('warm')
+    const bed = edit.state.project.bed
+    if (bed && bed.at < length()) g.fillRect(this.x(bed.at), h - 4, this.x(bed.repeat ? length() : Math.min(length(), bed.at + bed.total - bed.skip)) - this.x(bed.at), 3)
+    for (const [a, b] of deck.gaps.map(s => s.map(this.x))) {
+      if (b < 0 || a > w) continue
+      g.globalAlpha = 0.25
+      g.fillRect(a, TOP, b - a, tall)
+      g.globalAlpha = 1
+      for (const x of [a, b]) g.fillRect(x - 0.5, TOP, 1, tall)
+    }
     const span = deck.span ?? (deck.from != null ? [Math.min(deck.from, deck.at), Math.max(deck.from, deck.at)] : null)
     if (span) {
       const [a, b] = span.map(this.x)
@@ -271,11 +284,12 @@ export class Waves {
         if (!moved && Math.abs(x - from) < 4) return
         moved = true
         if (edge) {
-          const by = (x - from) / this.zoom * 1e6
+          const by = (x - from) / this.zoom * 1e6 * piece.speed
+          const least = Math.min(SHORTEST * piece.speed, piece.end - piece.start)
           const now = chosen()
           if (!now) return this.#drop?.()
           // la pagina lo mostra subito; il telefono fa lo stesso conto
-          const at = Math.round(edge === 'start' ? Math.min(piece.end - SHORTEST, Math.max(0, piece.start + by)) : Math.max(piece.start + SHORTEST, Math.min(piece.total, piece.end + by)))
+          const at = Math.round(edge === 'start' ? Math.min(piece.end - least, Math.max(0, piece.start + by)) : Math.max(piece.start + least, Math.min(piece.total, piece.end + by)))
           now[edge] = at
           edit.state.length = starts().at(-1)
           live('trim', last = { piece: piece.id, [edge]: at })

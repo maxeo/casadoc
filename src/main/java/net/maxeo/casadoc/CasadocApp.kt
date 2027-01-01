@@ -40,6 +40,7 @@ import net.maxeo.casadoc.ocr.OcrEngine
 import net.maxeo.casadoc.ocr.OcrStore
 import net.maxeo.casadoc.photo.Thumbnails
 import net.maxeo.casadoc.ui.files.FileJobs
+import net.maxeo.casadoc.ui.files.PhoneStorage
 import net.maxeo.casadoc.ui.web.CodeReader
 import net.maxeo.casadoc.vault.Vault
 import net.maxeo.casadoc.updates.Updates
@@ -47,6 +48,7 @@ import net.maxeo.casadoc.vault.VaultContent
 import net.maxeo.casadoc.vault.VaultDisk
 import net.maxeo.casadoc.vault.VaultPlace
 import net.maxeo.casadoc.video.ProjectPlace
+import net.maxeo.casadoc.web.Visible
 import net.maxeo.casadoc.web.WebAccess
 import net.maxeo.casadoc.webedit.BrowserEditing
 import net.maxeo.casadoc.webedit.Editors
@@ -94,10 +96,16 @@ class CasadocApp : Application() {
         private set
 
     /** Lo scaffale, il libro aperto nel lettore e il suo ascolto. */
-    val books by lazy { net.maxeo.casadoc.books.Books(this) }
+    val books get() = sound.books
+
+    /** Quello che si ascolta dal telefono; chi guarda da un browser ha il suo. */
+    val sound = net.maxeo.casadoc.audio.WindowSound(this, null)
 
     /** Le operazioni lunghe sui file del telefono. */
     val files by lazy { FileJobs(this).also { widgets.follow(it.revision) } }
+
+    /** Che cosa dei file del telefono si vede anche da un altro dispositivo. */
+    val visible by lazy { PhoneStorage(this).let { s -> Visible({ if (s.granted()) s.volumes().map { it.root } else emptyList() }, Visible.ownFolders(this)) } }
 
     /** Il modello per scontornare le foto, e il suo scaricamento. */
     val cutout by lazy { CutoutDownload(noBackupFilesDir) { fetch -> (files.state.value == null).also { files.start(UiText(R.string.cutout_downloading), block = fetch) } } }
@@ -224,6 +232,7 @@ class CasadocApp : Application() {
                 library.tidyTrash(settings.keepTrash)
                 made.tidy()
             }
+            soundDesk.follow()
             recordings.recover()
         }
     }

@@ -133,8 +133,8 @@ private fun ProjectsScreen(model: AppViewModel) {
                 items(list.orEmpty(), key = { it.id }) { p -> ProjectRow(p, { studio.open = p.id }, { free(p) { renaming = p } }, { editor.saveAs(p.id) }, { duplicate(p) }, { free(p) { deleting = p } }) }
             }
             // l'esportazione in corso, da seguire e fermare anche da qui
-            val job by model.app.files.state.collectAsState()
-            if (studio.open == null) Box(Modifier.onSizeChanged { raised.value = with(density) { it.height.toDp() } }) { job?.let { JobCard(it, model.app.files::cancel, Modifier) } }
+            val job by model.jobs.state.collectAsState()
+            if (studio.open == null) Box(Modifier.onSizeChanged { raised.value = with(density) { it.height.toDp() } }) { job?.let { JobCard(it, model.jobs::cancel, Modifier) } }
         }
     }
     if (creating) ModalBottomSheet({ creating = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {

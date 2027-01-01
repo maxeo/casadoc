@@ -132,6 +132,7 @@ internal class WebKit(root: File, port: Int = 0, picture: (File, Int) -> ByteArr
     var entry = Entry.PASSWORD
     var password: String? = "cavallo-pila-graffetta"
     var held: (Set<String>) -> UiText? = { null }
+    var recording: String? = null
     var locked: Set<String> = emptySet()
     var leaves: (File) -> Leaves? = { null }
     val changed: MutableList<File> = Collections.synchronizedList(ArrayList())
@@ -155,7 +156,7 @@ internal class WebKit(root: File, port: Int = 0, picture: (File, Int) -> ByteArr
     init {
         lateinit var s: HttpServer
         site = WebSite({ s.host }, access, listOf(
-            DocumentShelf(library, { held(it) }, {}) { it in locked },
+            DocumentShelf(library, { held(it) }, {}, { it in locked }) { it == recording },
             PhoneShelf({ memories }, listOf(File(root, "app"), File(phone, "Android/media/net.maxeo.casadoc")), FileOperations(volumeOf), { Trashing(volumeOf, phone, null) }, { changed += it }),
         ), { entry }, { true }, { File("src/main/assets/web-access/$it").readBytes() }, ::webTexts, code, { f, side -> pictures += f; picture(f, side) }, time::get, uploads, Frames({ asset("viewer/$it") }, { asset("editor/$it") }, { asset("web-access/frame/$it")!! }), leaves = { leaves(it) }, screens = screens)
         s = HttpServer(HERE, port, framed = { it.startsWith(Openings.WAY) }, handle = site::handle)

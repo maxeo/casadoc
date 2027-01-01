@@ -69,8 +69,8 @@ data class Look(val size: Int, val theme: String)
  * Un libro aperto nel lettore: il file, quello che se ne ricorda e il punto a cui si è. Si apre con [open] fuori dal thread
  * principale; tutto il resto dal thread principale.
  */
-class BookSession(private val app: CasadocApp, val path: String, private val shelfKey: String?, val shownTitle: String) {
-    private val store get() = app.books.store
+class BookSession(private val app: CasadocApp, private val books: Books, val path: String, private val shelfKey: String?, val shownTitle: String) {
+    private val store get() = books.store
     private val main = Handler(Looper.getMainLooper())
 
     var info by mutableStateOf<BookInfo?>(null)
@@ -227,7 +227,7 @@ class BookSession(private val app: CasadocApp, val path: String, private val she
     internal fun read(part: Int, letter: Int, count: Int, to: Double, text: String) {
         placed = true
         // mentre si ascolta il segno, e il segnalibro, li dà quello che si sente
-        if (app.books.listening.active && app.books.listening.session === this) return
+        if (books.listening.active && books.listening.session === this) return
         seenTo = to
         seenText = text
         move(BookPlace(part, Fractions.of(letter, count)))
@@ -271,7 +271,7 @@ class BookSession(private val app: CasadocApp, val path: String, private val she
     fun setNarrator(n: Narrator) = change { it.copy(narrator = n) }
 
     /** Una frase toccata nella pagina: chi ascolta riparte da lì. */
-    internal fun tapped(part: Int, letter: Int, count: Int) = app.books.listening.tapped(this, BookPlace(part, Fractions.of(letter, count)))
+    internal fun tapped(part: Int, letter: Int, count: Int) = books.listening.tapped(this, BookPlace(part, Fractions.of(letter, count)))
 
     // ---------------------------------------------------------------- segnalibri
 
@@ -341,7 +341,7 @@ class BookSession(private val app: CasadocApp, val path: String, private val she
         val fromPage = legacy.takeIf { it.length > 2 }?.let { LegacyPlaces.fromPage(it, text::html) }
         // il punto della voce del telefono, che si riconosceva dal contenuto del file
         var said = ""
-        val voice = app.speech.bookmarks[text.key]?.takeIf { it.section < text.sections }?.let { mark ->
+        val voice = app.bookmarks[text.key]?.takeIf { it.section < text.sections }?.let { mark ->
             val chapter = runCatching { text.text(mark.section) }.getOrNull() ?: return@let null
             said = chapter.sentenceText(mark.place)
             chapter.letterOf(mark.place)?.let { BookPlace(mark.section, chapter.fraction(it)) } ?: BookPlace(mark.section)

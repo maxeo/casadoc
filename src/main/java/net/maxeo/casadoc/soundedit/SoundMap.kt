@@ -13,10 +13,17 @@ import kotlin.math.abs
  * Quello che si sa di un audio dopo averlo letto tutto: quanto dura davvero, i picchi dell'onda ([PEAKS] al secondo, da 0 a 255), e ogni tanto un segno, che è un
  * attimo di suono col suo posto. Spostandosi in un MP3 o in un AAC non si sa mai dove si è di preciso: ritrovando un segno sì.
  */
-class SoundMap(val rate: Int, val channels: Int, val frames: Long, val peaks: ByteArray, val marks: List<Mark>) {
+class SoundMap(
+    val rate: Int, val channels: Int, val frames: Long, val peaks: ByteArray, val marks: List<Mark>,
+    /** Quanto è forte ogni [SoundLevels.STEP], come lo sente un orecchio, e quanta voce c'è: valori di [SoundLevels]. */
+    val loud: ByteArray = ByteArray(0), val voice: ByteArray = ByteArray(0),
+) {
     class Mark(val frame: Long, val sound: ShortArray)
 
     val length get() = frames * 1_000_000 / rate
+
+    /** Il guadagno del volume uniforme, coi tempi del file. */
+    val leveling by lazy { SoundLevels.even(loud) }
 
     fun write(to: OutputStream) = DataOutputStream(to).run {
         writeInt(VERSION)
@@ -25,6 +32,10 @@ class SoundMap(val rate: Int, val channels: Int, val frames: Long, val peaks: By
         writeLong(frames)
         writeInt(peaks.size)
         write(peaks)
+        for (b in listOf(loud, voice)) {
+            writeInt(b.size)
+            write(b)
+        }
         writeInt(marks.size)
         for (m in marks) {
             writeLong(m.frame)
@@ -40,9 +51,11 @@ class SoundMap(val rate: Int, val channels: Int, val frames: Long, val peaks: By
         private var count = 0
         private var top = 0
         private val marks = ArrayList<Mark>()
+        private val levels = SoundLevels.Meter(rate, channels)
 
         fun add(b: ShortArray, size: Int) {
             val n = size / channels
+            levels.add(b, n)
             if (n >= MARK && frames >= (marks.lastOrNull()?.frame ?: 0) + EVERY * rate) {
                 val m = ShortArray(MARK) { b[it * channels] }
                 // nel silenzio un posto vale l'altro
@@ -64,7 +77,7 @@ class SoundMap(val rate: Int, val channels: Int, val frames: Long, val peaks: By
 
         fun end(): SoundMap {
             close()
-            return SoundMap(rate, channels, frames, peaks.copyOf(count), marks)
+            return SoundMap(rate, channels, frames, peaks.copyOf(count), marks, levels.loud(), levels.voice())
         }
     }
 
@@ -73,15 +86,16 @@ class SoundMap(val rate: Int, val channels: Int, val frames: Long, val peaks: By
         internal const val MARK = 128
         private const val EVERY = 10L
         private const val LOUD = 200
-        private const val VERSION = 1
+        private const val VERSION = 2
 
         /** Lancia se non è una mappa scritta da [write]. */
         fun read(from: InputStream): SoundMap = DataInputStream(from).run {
             require(readInt() == VERSION)
             val (rate, channels) = readInt() to readInt()
             val frames = readLong()
-            val peaks = ByteArray(readInt().also { require(it in 0..100_000_000) }).also(::readFully)
-            SoundMap(rate, channels, frames, peaks, List(readInt()) { Mark(readLong(), ShortArray(MARK) { readShort() }) })
+            fun bytes() = ByteArray(readInt().also { require(it in 0..100_000_000) }).also(::readFully)
+            val (peaks, loud, voice) = List(3) { bytes() }
+            SoundMap(rate, channels, frames, peaks, List(readInt()) { Mark(readLong(), ShortArray(MARK) { readShort() }) }, loud, voice)
         }
 
         /** Legge tutto [file]; [step] ha a che punto è, da 0 a 1, e può lanciare per smettere. Bloccante, e lungo. */
@@ -127,7 +141,7 @@ class SoundMap(val rate: Int, val channels: Int, val frames: Long, val peaks: By
  * I campioni di un file, da qualunque punto. Con la sua [map] si comincia da lì vicino e ci si mette a posto su un segno; dove non si riesce si legge dall'inizio, o
  * se non serve essere [exact] ci si fida dei tempi del file.
  */
-class FileSource(private val context: Context, private val file: File, private val map: SoundMap?, private val exact: Boolean) : SoundSource {
+class FileSource(private val context: Context, private val file: File, override val map: SoundMap?, private val exact: Boolean) : SoundSource {
     override val rate: Int
     override val channels: Int
 

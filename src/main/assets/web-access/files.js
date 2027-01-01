@@ -6,6 +6,8 @@ import { draggedTo } from './actions.js'
 /** La cartella aperta. [state]: `work` mentre si legge, `ready`, o `failed` col suo perché in [why]. */
 export const here = { at: 'docs', q: null, items: [], trail: [], more: false, state: 'work', why: '', locked: false }
 let spots = { docs: [], phone: [] }
+/** Strumenti che non partono da un file, che altri moduli aggiungono fra i posti: `{ at, sign, name, open }`. */
+export const extras = []
 let turn = 0
 
 // Le cartelle per cui si è passati. Nella cronologia va solo un numero a caso: i percorsi e quello che si è cercato stanno qui, e nella memoria della scheda.
@@ -110,6 +112,7 @@ function groups() {
     [null, [{ at: 'docs', name: nameOf('docs'), sign: 'Document' }, { at: 'phone', name: nameOf('phone'), sign: 'Phone' }, ...(memories.length > 1 ? memories.map(x => ({ ...x, sign: 'Folder', sub: true })) : [])]],
     [t('links'), quick.filter(x => !x.star).map(x => ({ ...x, sign: 'Folder' }))],
     [t('favorites'), quick.filter(x => x.star).map(x => ({ ...x, sign: 'Star' }))],
+    [t('tools'), my.sign ? extras : []],
     ['', [{ at: 'bin', name: nameOf('bin'), sign: 'Trash' }]],
   ].filter(([, all]) => all.length)
 }
@@ -123,8 +126,8 @@ function places() {
   const at = current()
   const focused = document.activeElement?.dataset?.spot
   $('places').replaceChildren(...groups().flatMap(([title, all]) => [title && el('h3', {}, title), title === '' && el('span', { class: 'gap' }), ...all.map(x => {
-    const b = el('button', { type: 'button', class: x.sub ? 'sub' : null, 'data-spot': x.at, 'aria-current': x.at === at ? 'page' : null, title: x.name, onclick: () => go(x.at) }, icon(x.sign), el('span', { class: 'cut' }, x.name))
-    if (x.at !== 'bin') draggedTo(b, () => x.at)
+    const b = el('button', { type: 'button', class: x.sub ? 'sub' : null, 'data-spot': x.at, 'aria-current': x.at === at ? 'page' : null, title: x.name, onclick: () => x.open ? x.open() : go(x.at) }, icon(x.sign), el('span', { class: 'cut' }, x.name))
+    if (x.at !== 'bin' && !x.open) draggedTo(b, () => x.at)
     return b
   })]).filter(Boolean), space())
   if (focused) $('places').querySelector(`[data-spot="${CSS.escape(focused)}"]`)?.focus()
@@ -139,7 +142,7 @@ function space() {
 }
 
 /** I posti in un menu, quando la colonna non ci sta. */
-const jump = e => menu(e.currentTarget, groups().flatMap(([title, all]) => [title != null && null, ...all.map(x => ({ sign: x.sign, label: x.name, on: x.at === current() || undefined, act: () => go(x.at) }))]).filter(x => x !== false))
+const jump = e => menu(e.currentTarget, groups().flatMap(([title, all]) => [title != null && null, ...all.map(x => ({ sign: x.sign, label: x.name, on: x.at === current() || undefined, act: () => x.open ? x.open() : go(x.at) }))]).filter(x => x !== false))
 
 function trail() {
   const all = here.q ? [...way().slice(0, 1), { name: hereName() }] : way()

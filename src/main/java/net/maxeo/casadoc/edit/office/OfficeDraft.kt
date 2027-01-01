@@ -32,6 +32,8 @@ class OfficeDraft(
     }
 
     companion object {
+        const val FILE = "draft.json"
+
         /** La bozza in [file], o null se non c'è o non si legge. */
         fun read(file: File): OfficeDraft? = runCatching {
             if (!file.isFile) return null

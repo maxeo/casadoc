@@ -22,4 +22,10 @@
     <string name="screen_vault_close">그쪽을 닫고 들어가기</string>
     <string name="screen_open_on">앱이 %1$s에서 열려 있습니다</string>
     <string name="screen_open_note">열려 있는 동안 금고는 닫힌 상태로 유지됩니다.</string>
+    <string name="screen_wish_title">“%1$s”에서 앱을 사용하려고 합니다</string>
+    <string name="screen_wish_text">앱이 그쪽 화면에 표시됩니다. 그곳에서 아무도 금고를 볼 수 없도록 여기서 금고가 닫히고, 그쪽에 앱이 열려 있는 동안 닫힌 상태로 유지됩니다.</string>
+    <string name="screen_wish_allow">금고 닫기</string>
+    <string name="screen_private_wait">휴대전화의 응답을 기다리는 중입니다. 비공개 항목이 열려 있어 사용 중인 사람이 허락해야 합니다.</string>
+    <string name="screen_private_no">휴대전화에서 거부했습니다. 비공개 항목이 열려 있습니다. 나중에 다시 시도하세요. 페이지는 평소처럼 작동합니다.</string>
+    <string name="screen_sound_taken">휴대전화에서 재생 또는 녹음 중입니다. 끝난 뒤에 다시 시도하세요.</string>
 </resources>

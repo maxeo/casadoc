@@ -9,7 +9,7 @@ The section of a version becomes the notes of its GitHub release.
 - From your computer: edit a photo with the tools of the app: layers, filters, adjustments, text, cutout and retouching. If you close the page, the draft stays on the phone
 - From your computer: edit a video on a timeline, with cuts, effects, text and audio. The export is made by the phone, and then you can download it
 - From another phone or a tablet, the browser now shows the whole app. The vault, the settings, the backups, the camera and the microphone stay only on the phone, and while the app is open there the vault is closed on the phone too
-- “Cut audio”, in the menu of an audio file and from the browser: split, keep or remove a part, move, volume and fades. The original is never changed
+- Audio editor, in the app and from the browser: cut and join, speed without changing the voice, even volume, bass and treble, pause removal, and background music that gets quieter under speech. On the phone you can also record a part. The original is never changed
 - Five new animated guides: use CasaDoc from your computer and from another phone, edit a photo or a video from your computer, cut an audio file
 - Fixed: in exported videos the sound could lag behind the picture, a little more after every cut
 - Fixed: title, cover and chapters could be lost in short M4A files

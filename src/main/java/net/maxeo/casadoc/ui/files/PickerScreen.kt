@@ -76,7 +76,7 @@ fun PickerScreen(files: FilesViewModel, choice: Choosing, onClose: () -> Unit, o
     BackHandler(inside || selecting) { if (inside) files.back() else clear() }
     val open: (FileEntry) -> Unit = { e ->
         when {
-            e.folder && place is Place.Remote -> files.remote.entriesOf(setOf(e.path)).firstOrNull()?.let { files.go(place.copy(steps = place.steps + Step(it.id, it.name))) } ?: Unit
+            e.folder && place is Place.Remote -> files.remote?.entriesOf(setOf(e.path))?.firstOrNull()?.let { files.go(place.copy(steps = place.steps + Step(it.id, it.name))) } ?: Unit
             e.folder -> files.go(Place.Folder(e.file))
             request.multiple && (kind.media || selecting || request.tool != null) -> files.toggle(e.path)
             else -> onDone(listOf(e.file))
@@ -126,7 +126,7 @@ fun PickerScreen(files: FilesViewModel, choice: Choosing, onClose: () -> Unit, o
     }
     if (creating) NameDialog(stringResource(R.string.common_new_folder), stringResource(R.string.common_name), stringResource(R.string.common_new_folder), stringResource(R.string.common_create), { creating = false }) { name ->
         when (place) {
-            is Place.Remote -> files.remote.newFolder(place, name)
+            is Place.Remote -> files.remote?.newFolder(place, name)
             else -> files.newFolder(name)
         }
     }
@@ -178,7 +178,7 @@ private fun RemoteContent(files: FilesViewModel, place: Place.Remote, open: (Fil
         problem != null -> Note(problem.toString())
         entries == null -> Loading()
         else -> {
-            val names = files.remote.shared
+            val names = files.remote?.shared.orEmpty()
             val title = stringResource(R.string.cloud_shared_drives)
             val top: (@Composable () -> Unit)? = if (names.isEmpty()) null else ({ SpecialFolderCard(Icons.People, title, names.joinToString(), Modifier, true) { files.go(place.copy(steps = place.steps + Step(RemoteStore.SHARED, title))) } })
             FileCollection(files, entries, stringResource(R.string.files_no_folders_here), where = false, top = top, onOpen = open)

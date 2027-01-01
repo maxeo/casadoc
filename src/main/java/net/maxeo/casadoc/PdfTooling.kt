@@ -162,7 +162,7 @@ class PdfTooling(private val model: AppViewModel, private val scope: CoroutineSc
             } catch (e: Exception) {
                 // non c'è niente da dividere o da comprimere
                 if (use === u) close()
-                app.files.say(FileJobs.explain(e))
+                model.jobs.say(FileJobs.explain(e))
             } finally {
                 u.checking = false
             }
@@ -265,10 +265,10 @@ class PdfTooling(private val model: AppViewModel, private val scope: CoroutineSc
 
     private fun run(label: UiText, place: PdfPlace, size: Long, block: (File, Progress) -> Notice) {
         // si resta dov'è, con quello che si è preparato
-        if (app.files.state.value != null) return app.files.say(UiText(R.string.files_busy))
+        if (model.jobs.busy) return model.jobs.say(UiText(R.string.files_busy))
         close()
         watching = true
-        app.files.start(label) { progress ->
+        model.jobs.start(label) { progress ->
             // i pezzi d'appoggio di pdfbox, e il risultato prima di andare al suo posto
             if (app.cacheDir.roomLeft() < size * 3 + FileOperations.RESERVE) throw FileProblem(FileOperations.NO_SPACE)
             ((place as? PdfPlace.Folder)?.place as? NewPlace.Phone)?.let { FileOperations({ _ -> it.volume }).requireSpace(it.folder, size) }
