@@ -14,6 +14,7 @@ import android.provider.Settings
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
 import android.webkit.WebView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.geometry.Offset
@@ -521,7 +522,7 @@ class ScreenTest {
         until("tutta chiusa") { text(R.string.screen_locked) in said() && said().none { "Fuori" in it } }
     }
 
-    /** Cassaforte aperta sul telefono: aprendo lo schermo si chiude, non si riapre da nessuna parte, e il telefono spiega perché. */
+    /** Cassaforte aperta sul telefono in uso: aprire lo schermo la chiude solo se lì si dice di sì; poi non si riapre da nessuna parte, e il telefono spiega perché. */
     @Test fun reservedPlacesStayShut() {
         shell("locksettings set-pin 1234")
         val scenario = ActivityScenario.launch(MainActivity::class.java)
@@ -535,8 +536,22 @@ class ScreenTest {
             }
             assertTrue("creata", pin("creata") { app.vault.create(it, "Prova", VaultLevel.RECOMMENDED, null, null) }?.getOrThrow() == true)
             assertNotNull("aperta sul telefono", ask { app.vault.open })
+            fun asked(who: Guest = guest) = (start(who = who)["private"] as? JsonText)?.value
+            // chi guarda chiede quante volte vuole: decide il telefono
+            repeat(3) { assertEquals("wait", asked()) }
+            assertTrue(ask { screens.shown == null && !ScreenBar.on && screens.wish === guest })
+            assertNotNull("resta aperta", ask { app.vault.open })
+            pressOnPhone(text(R.string.web_deny))
+            repeat(3) { assertEquals("no", asked()) }
+            assertEquals("nemmeno a un altro", "no", asked(other))
+            assertNotNull("resta aperta", ask { app.vault.open })
+            // chiusa e riaperta, si può chiedere di nuovo
+            ask { app.vault.close() }
+            assertTrue("riaperta", pin("riaperta") { app.vault.unlock(it, "Prova", null) }?.getOrThrow() == true)
+            assertEquals("wait", asked())
+            pressOnPhone(text(R.string.screen_wish_allow))
+            assertNull("col sì si chiude", ask { app.vault.open })
             open()
-            assertNull("aprendo lo schermo si chiude", ask { app.vault.open })
             pin("riaprirla dal telefono intanto") { app.vault.unlock(it, "Prova", null) }
             assertNull("resta chiusa", ask { app.vault.open })
             for ((name, go) in listOf<Pair<String, () -> Unit>>("impostazioni" to { model.settingsOpen = true }, "copie" to { model.backups.open = true }, "dal computer" to { model.webOpen = true },
@@ -559,6 +574,7 @@ class ScreenTest {
             assertNull(ask { screens.shown })
             assertFalse(ScreenBar.on)
             assertTrue(ask { flow.shown })
+            assertEquals("chi è stato chiuso non torna prima che si sia entrati", "no", asked())
         } finally {
             ask { screens.end(); app.vault.close() }
             File(app.filesDir, "vault").deleteRecursively()
@@ -567,6 +583,20 @@ class ScreenTest {
             shell("locksettings clear --old 1234")
             scenario.close()
         }
+    }
+
+    /** Un pulsante sullo schermo vero. */
+    private fun pressOnPhone(label: String) {
+        val end = System.currentTimeMillis() + 15_000
+        fun find(n: AccessibilityNodeInfo?): AccessibilityNodeInfo? = n?.let { x -> if (x.text?.toString() == label) x else (0 until x.childCount).firstNotNullOfOrNull { find(x.getChild(it)) } }
+        while (true) {
+            var at = find(instrumentation.uiAutomation.rootInActiveWindow)
+            while (at != null && !at.isClickable) at = at.parent
+            if (at?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) break
+            if (System.currentTimeMillis() > end) throw AssertionError("sul telefono non c'è «$label»")
+            Thread.sleep(200)
+        }
+        Thread.sleep(500)
     }
 
     private companion object { const val TAG = "ScreenTest" }

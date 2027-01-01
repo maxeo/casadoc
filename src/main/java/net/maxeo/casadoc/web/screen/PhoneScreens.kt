@@ -7,6 +7,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.Dispatchers
@@ -33,9 +36,11 @@ import net.maxeo.casadoc.ui.Viewer
 import net.maxeo.casadoc.ui.apps.AppsViewModel
 import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.lock.LockGate
+import net.maxeo.casadoc.vault.OpenVault
 import net.maxeo.casadoc.web.Guest
 import net.maxeo.casadoc.web.HttpProblem
 import net.maxeo.casadoc.web.Screens
+import net.maxeo.casadoc.webedit.BrowserEditing
 import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -209,10 +214,62 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
                 return@main JsonObject()
             }
             if (now != null && now.guest.inside && !take) return@main JsonObject("busy" to JsonText(now.guest.name))
+            answer(guest)?.let { return@main JsonObject("private" to JsonText(it)) }
             end(End.TAKEN)
             open(guest, width, height, dpi)
             JsonObject()
         }
+    }
+
+    /** Chi aspetta che dal telefono gli si lasci aprire l'app: farlo chiude la Cassaforte, che lì si sta usando. */
+    internal var wish by mutableStateOf<Guest?>(null)
+        private set
+    private var asked = 0L
+
+    // il no vale finché resta aperta quella a cui si è detto
+    private var denied: OpenVault? = null
+
+    // entrando dal telefono nella Cassaforte, aprirla chiede qualche secondo: chi è stato appena chiuso non torna prima
+    private var held = 0L
+
+    /** Che cosa dire a [guest] se prima deve rispondere il telefono: aspettare, o no; null se può aprire. Una Cassaforte lasciata aperta da chi è andato altrove si chiude e basta. */
+    private fun answer(guest: Guest): String? {
+        val vault = app.vault.open
+        val now = SystemClock.elapsedRealtime()
+        if (now < held) return "no"
+        if (vault == null || !BrowserEditing.onScreen()) {
+            denied = null
+            wish = null
+            return null
+        }
+        if (denied === vault) return "no"
+        // una domanda per volta
+        if (wish != null && wish !== guest) return "wait"
+        asked = now
+        if (wish == null) {
+            wish = guest
+            app.scope.launch {
+                // chi non lo richiede più se n'è andato
+                while (wish === guest) {
+                    delay(1_000)
+                    if (wish === guest && (!guest.inside || app.vault.open == null || SystemClock.elapsedRealtime() - asked > PATIENCE)) wish = null
+                }
+            }
+        }
+        return "wait"
+    }
+
+    /** La risposta del telefono a chi aspetta. */
+    internal fun reply(yes: Boolean) {
+        if (wish == null) return
+        wish = null
+        if (yes) app.vault.close() else denied = app.vault.open
+    }
+
+    /** Chiude l'app là per entrare nella Cassaforte qui. */
+    internal fun endForVault() {
+        end()
+        held = SystemClock.elapsedRealtime() + ENTERING
     }
 
     private fun open(guest: Guest, width: Int, height: Int, dpi: Int) {
@@ -251,7 +308,10 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
         }
     }
 
-    override fun stop(guest: Guest) = main { if (shown?.guest === guest) end(End.AWAY) }
+    override fun stop(guest: Guest) = main {
+        if (wish === guest) wish = null
+        if (shown?.guest === guest) end(End.AWAY)
+    }
 
     /** Lo si chiude dal telefono. Dal thread principale. */
     fun end() = end(End.PHONE)
@@ -272,6 +332,8 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
     /** «Dal computer» si spegne: non resta niente di nessuno. Dal thread principale. */
     fun clear() {
         end()
+        wish = null
+        held = 0
         left = null
     }
 
@@ -330,6 +392,10 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
         /** Immagini in viaggio non ancora viste dal browser: con due la rete lavora mentre lui disegna. */
         const val AHEAD = 2
         const val STILL = 200L
+
+        /** La pagina lo richiede ogni due secondi. */
+        const val PATIENCE = 8_000L
+        const val ENTERING = 60_000L
 
         /** Chi non risponde da tanto forse se n'è già andato: non lo si aspetta per una domanda. */
         const val QUIET = 12_000L

@@ -161,7 +161,7 @@ class VaultFlow(private val model: AppViewModel) {
 
     /** Chiude l'app là, ed entra. */
     fun enterAlone() {
-        app.webOrNull?.screens?.end()
+        app.webOrNull?.screens?.endForVault()
         enter()
     }
 

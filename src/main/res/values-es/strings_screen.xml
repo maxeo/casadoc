@@ -22,4 +22,9 @@
     <string name="screen_vault_close">Cerrar allí y entrar</string>
     <string name="screen_open_on">La app está abierta en %1$s</string>
     <string name="screen_open_note">Mientras lo esté, la Caja fuerte sigue cerrada.</string>
+    <string name="screen_wish_title">«%1$s» quiere usar la app</string>
+    <string name="screen_wish_text">La verá en su pantalla. Para que nadie pueda ver la Caja fuerte desde allí, aquí se cierra y sigue cerrada mientras la app esté abierta allí.</string>
+    <string name="screen_wish_allow">Cerrar la Caja fuerte</string>
+    <string name="screen_private_wait">Esperando al teléfono: allí hay algo reservado abierto y quien lo está usando tiene que aceptar.</string>
+    <string name="screen_private_no">El teléfono ha dicho que no: allí hay algo reservado abierto. Vuelve a intentarlo más tarde. La página funciona como siempre.</string>
 </resources>

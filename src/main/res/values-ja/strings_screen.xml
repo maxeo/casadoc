@@ -22,4 +22,9 @@
     <string name="screen_vault_close">向こうを閉じて入る</string>
     <string name="screen_open_on">アプリは%1$sで開いています</string>
     <string name="screen_open_note">開いている間、金庫は閉じたままです。</string>
+    <string name="screen_wish_title">「%1$s」がアプリを使おうとしています</string>
+    <string name="screen_wish_text">アプリはその画面に表示されます。そこから誰も金庫を見られないように、ここの金庫は閉じ、向こうでアプリが開いている間は閉じたままになります。</string>
+    <string name="screen_wish_allow">金庫を閉じる</string>
+    <string name="screen_private_wait">スマートフォンの応答を待っています。非公開のものが開いているため、使っている人の許可が必要です。</string>
+    <string name="screen_private_no">スマートフォンで拒否されました。非公開のものが開いています。あとでもう一度お試しください。ページはいつもどおり使えます。</string>
 </resources>

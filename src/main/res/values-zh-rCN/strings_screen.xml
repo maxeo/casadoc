@@ -22,4 +22,9 @@
     <string name="screen_vault_close">关闭那边并进入</string>
     <string name="screen_open_on">应用已在 %1$s 上打开</string>
     <string name="screen_open_note">在此期间，保险箱保持关闭。</string>
+    <string name="screen_wish_title">“%1$s”想使用应用</string>
+    <string name="screen_wish_text">应用会显示在对方的屏幕上。为了不让任何人从那里看到保险箱，这里的保险箱会关闭，并在应用于那边打开期间保持关闭。</string>
+    <string name="screen_wish_allow">关闭保险箱</string>
+    <string name="screen_private_wait">正在等待手机：那里打开着私密内容，需要正在使用手机的人同意。</string>
+    <string name="screen_private_no">手机拒绝了：那里打开着私密内容。请稍后再试。网页仍可照常使用。</string>
 </resources>
