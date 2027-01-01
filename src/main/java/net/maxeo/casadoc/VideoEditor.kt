@@ -268,7 +268,8 @@ class VideoEditor(private val model: AppViewModel) : MontageHost, Holder {
 
     override val browser: String? get() = model.viewer?.name
 
-    override fun holds(keys: Set<String>) = session?.work?.keys()?.any { it in keys } ?: listOfNotNull(studio.open, studio.camera?.id).any { "project:$it" in keys || "item:$it" in keys }
+    // quello appena toccato non è ancora suo: prima [follow] guarda se lo si sta modificando altrove
+    override fun holds(keys: Set<String>) = session?.work?.keys()?.any { it in keys } ?: listOfNotNull(studio.open.takeIf { opening }, adopted?.project?.id, studio.camera?.id).any { "project:$it" in keys || "item:$it" in keys }
 
     override suspend fun asked(by: String): Boolean = session?.let { model.hands(by, it.project.name) } == true
 
