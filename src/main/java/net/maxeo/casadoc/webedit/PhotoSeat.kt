@@ -58,6 +58,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.IntBuffer
 import java.util.Locale
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /** I nomi di un'immagine a livelli: la bozza, e il file da cui viene o che si riscrive. */
@@ -86,6 +87,9 @@ class PhotoSeat(
     private var side = STILL
     private var plain = false
     private var sharpening: Job? = null
+
+    // da qui in poi la lente non deve più toccare i punti
+    @Volatile private var left = false
 
     override fun changed() = moved()
 
@@ -151,21 +155,28 @@ class PhotoSeat(
     }
 
     override fun point(at: Spot): JsonObject {
-        val (layer, color) = now { work.project to work.colorAt(at) }.let { (p, c) -> work.store.hit(p, at.x, at.y) to c }
-        return JsonObject("layer" to layer?.let { JsonText(it.id) }, "color" to color?.let { JsonText("#%06x".format(Locale.ROOT, it)) })
+        val p = now { work.project }
+        if (at.x < 0 || at.y < 0 || at.x >= p.width || at.y >= p.height) return JsonObject()
+        val (x, y) = floor(at.x) to floor(at.y)
+        val c = drawn(p.copy(selection = null), Box(x, y, x + 1, y + 1), 64) { it.getPixel(0, 0) }
+        return JsonObject("layer" to work.store.hit(p, at.x, at.y)?.let { JsonText(it.id) }, "color" to c.takeIf { it ushr 24 > 0 }?.let { JsonText("#%06x".format(Locale.ROOT, it and 0xffffff)) })
     }
 
     override fun bars(layer: String): JsonObject? {
-        val b = now { work.base.takeIf { it.find(layer) != null }?.let { work.small(it.below(layer), COUNTED) } } ?: return null
-        val all = counts(IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) })
+        val p = now { work.base }
+        if (p.find(layer) == null) return null
+        val all = counts(drawn(p.below(layer).copy(selection = null), null, COUNTED) { b -> IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) } })
         return JsonObject("bars" to JsonArray(all.map { one -> JsonArray(one.map { JsonNumber(it.toLong()) }) }))
     }
 
     override fun sample(effects: Boolean, name: String?): ByteArray? {
         val a = if (name == null) null else (if (effects) Trick.entries.find { it.name == name }?.let { Style(it) } else Mood.entries.find { it.name == name }?.let { Filter(it) }) ?: return null
-        // un JPEG non ha trasparenza: sotto c'è il grigio degli scacchi
-        return packed(now { work.project.let { p -> work.small(p.under(p.tried(work.layer, effects)).trying(a), TRIAL, 0xa4a4a4) } }, Bitmap.CompressFormat.JPEG)
+        val p = now { work.project.let { it.under(it.tried(work.layer, effects)) } }
+        return drawn(p.trying(a), null, TRIAL) { lens.packed(it, 85) }
     }
+
+    private fun <T> drawn(p: PhotoProject, box: Box?, side: Int, use: (Bitmap) -> T): T =
+        lens.now(PhotoLens.Look(p, work.store, box, side, 0), { !left && gone == null }, use) ?: throw SeatGone(gone ?: UiText(R.string.edit_closed))
 
     private fun packed(b: Bitmap, how: Bitmap.CompressFormat) = ByteArrayOutputStream().also { b.compress(how, 85, it) }.toByteArray()
 
@@ -265,6 +276,7 @@ class PhotoSeat(
     private suspend fun rest() {
         work.unwatch(this)
         sharpening?.cancel()
+        left = true
         withContext(Dispatchers.IO) { lens.leave(this@PhotoSeat, work.store) }
         app.cutouts.rest()
     }
