@@ -116,7 +116,7 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
         "watch" to change { g, b -> watch(seat(b, g), g, b.time("at")) },
         "reached" to change { g, b -> seat(b, g).let { s -> there { s.reached(b.time("at")) } }.let { json(JsonObject()) } },
         "save" to change { g, b -> save(seat(b, g), g, b) },
-        "close" to change { g, b -> seat(b, g).let { s -> there { editing.close(s, keep = !b.yes("discard")) } }.let { json(JsonObject()) } },
+        "close" to change { g, b -> seat(b, g).let { s -> there { if (b.yes("leaving")) leave(s) else editing.close(s, keep = !b.yes("discard")) } }.let { json(JsonObject()) } },
     )
 
     override fun find(path: String): Route? = if (path.startsWith(ROOT)) ways[path.removePrefix(ROOT)] else null
@@ -144,6 +144,7 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
         if (s == null || s.guest !== g) throw SeatGone(UiText(R.string.edit_closed))
         alive(s)
         s.touched = clock()
+        s.leaving = false
         return s
     }
 
@@ -175,6 +176,14 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
         is Opening.Ready -> state(o.seat)
         is Opening.Held -> json(JsonObject("held" to JsonObject("by" to JsonText(if (o.browser == null) "phone" else "browser"), "name" to o.browser?.let(::JsonText))))
         is Opening.Unfinished -> json(JsonObject("unfinished" to JsonText(o.draft)))
+    }
+
+    /** Chiusa o ricaricata non si distingue: coi passi da annullare si resta pronti per un poco, e intanto chi chiede il comando lo ha subito. */
+    private fun leave(s: Seat) {
+        alive(s)
+        s.step("settle")
+        s.channel.left()
+        s.leaving = true
     }
 
     private fun state(s: Seat) = json(there { alive(s); s.state() }())

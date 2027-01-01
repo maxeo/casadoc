@@ -362,6 +362,12 @@ class PhoneShelf(
         return true
     }
 
+    override fun keep(at: String, bytes: ByteArray) {
+        val f = file(at)
+        operations.requireSpace(f.parentFile!!, bytes.size.toLong())
+        trashing().keep(f, bytes)
+    }
+
     override fun beside(at: String, bytes: ByteArray): Landed {
         val s = resolve(at)
         val f = file(at)

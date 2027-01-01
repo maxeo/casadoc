@@ -208,6 +208,22 @@ export const liked = {
   set: (name, value) => { try { localStorage.setItem(name, JSON.stringify(value)) } catch { /* resta come sempre */ } },
 }
 
+/**
+ * Quello che serve ricaricando la pagina, coi nomi dei file: sta nella memoria di questa scheda e non nella cronologia, che il browser conserva. Da
+ * fuori non se ne scrive, e uscendo non ne resta niente.
+ */
+export const tab = {
+  get(name) {
+    try { return JSON.parse(sessionStorage.getItem(name)) } catch { return null }
+  },
+  set(name, value) {
+    try { my.sign && value != null ? sessionStorage.setItem(name, JSON.stringify(value)) : sessionStorage.removeItem(name) } catch { /* ricaricando si ricomincia */ }
+  },
+  clear() {
+    try { sessionStorage.clear() } catch { /* non c'era niente */ }
+  },
+}
+
 export function download(href) {
   const a = el('a', { href, download: '' })
   document.body.append(a)

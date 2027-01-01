@@ -8,6 +8,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.ui.files.AppOutside
 import net.maxeo.casadoc.CasadocApp
@@ -40,6 +42,7 @@ import net.maxeo.casadoc.web.Missing
 import net.maxeo.casadoc.web.Shelf
 import java.io.File
 import java.util.UUID
+import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 
 /** Quello che si apre: una foto a metà, un montaggio, o un file di quelli che si vedono dal browser. */
@@ -133,7 +136,11 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         throw FileProblem(UiText(R.string.common_file_gone))
     }
 
-    override suspend fun open(guest: Guest, what: JsonObject, shelf: (String) -> Shelf): Opening = coming { open(guest, what, shelf, it) }
+    // ricaricando mentre si apre, la pagina nuova aspetta quello che la vecchia aveva chiesto: se no lo terrebbe lei stessa
+    private val turns = WeakHashMap<Guest, Mutex>()
+
+    override suspend fun open(guest: Guest, what: JsonObject, shelf: (String) -> Shelf): Opening =
+        turns.getOrPut(guest) { Mutex() }.withLock { coming { open(guest, what, shelf, it) } }
 
     private suspend fun open(guest: Guest, what: JsonObject, shelf: (String) -> Shelf, c: Coming): Opening {
         val reach = Reach(app, shelf)
@@ -247,7 +254,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
                 delay(EVERY)
                 for (s in seats.values.toList()) {
                     if (s.gone == null && lost(s)) s.forget(keep = true)
-                    val away = !s.channel.listening && SystemClock.elapsedRealtime() - s.touched > AWAY
+                    val away = !s.channel.listening && SystemClock.elapsedRealtime() - s.touched > if (s.leaving) SOON else AWAY
                     if (s.gone != null || !s.guest.inside || away) close(s, keep = true)
                 }
             }
@@ -281,6 +288,9 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
 
         /** Dopo quanto silenzio si pensa che il browser se ne sia andato. */
         const val AWAY = 60_000L
+
+        /** Lo stesso, se la pagina ha detto che se ne andava: quanto basta a ricaricarla. */
+        const val SOON = 10_000L
 
         /** Ogni quanto si guarda se c'è ancora, lui e i file che si usano. */
         private const val EVERY = 500L

@@ -107,12 +107,12 @@ export class Session {
 
   answer(n, give) { return send(ROOT + 'answer', { id: this.id, asks: n, give }) }
 
-  /** Chiude; quello che si è fatto resta da riprendere, o con [discard] si butta. Con [leaving] la pagina se ne sta andando. */
+  /** Chiude; quello che si è fatto resta da riprendere, o con [discard] si butta. Con [leaving] la pagina se ne sta andando: se è solo ricaricata, ritrova tutto. */
   async close(discard = false, leaving = false) {
     const id = this.id
     this.#end()
     if (!id) return
-    await send(ROOT + 'close', { id, discard }, { keepalive: leaving }).catch(e => { if (!e.off && e.status !== 410 && !(e instanceof Out)) throw e })
+    await send(ROOT + 'close', { id, discard, leaving }, { keepalive: leaving }).catch(e => { if (!e.off && e.status !== 410 && !(e instanceof Out)) throw e })
   }
 
   #end() {

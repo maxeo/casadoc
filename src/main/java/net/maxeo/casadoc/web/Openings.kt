@@ -145,15 +145,14 @@ class Openings(private val host: () -> String, private val frames: Frames, priva
         if (a.type != "text/html") return Drawn(a.status, if (path == "texts.js") "text/javascript; charset=utf-8" else a.type.takeIf { t -> t.all { it in ' '..'~' } } ?: "application/octet-stream", a.bytes, STILL)
         val html = a.bytes.decodeToString()
         if (path.startsWith("part/")) return Drawn(a.status, HTML, html.replace(SEALED, "sandbox=\"allow-scripts\"").toByteArray(), STILL)
-        val at = BASE.find(html) ?: return Drawn(a.status, HTML, a.bytes, STILL)
-        return foreign(html, at.range.last + 1, base)
+        val ours = BASE.find(html) ?: return Drawn(a.status, HTML, ForeignPage.closed(html).toByteArray(), STILL)
+        return foreign(html, ours.range, base)
     }
 
-    /** Una pagina scritta da altri: di script parte solo il nostro, che ha un numero suo, e nemmeno un `link` può cercare qualcosa in rete. */
-    private fun foreign(html: String, at: Int, base: String): Drawn {
+    /** Una pagina scritta da altri, in cui [ours] è nostro: di script parte solo quello che si aggiunge, che ha un numero suo, e niente cerca da solo qualcosa in rete. */
+    private fun foreign(html: String, ours: IntRange, base: String): Drawn {
         val nonce = UUID.randomUUID().toString()
-        val rest = LINK.replace(html.substring(at)) { m -> if (m.value.let { SHEET.containsMatchIn(it) && REL.findAll(it).count() == 1 }) m.value else "<x-link" + m.value.drop(5) }
-        val text = LINK.replace(html.substring(0, at)) { "<x-link" + it.value.drop(5) } + "<script nonce=\"$nonce\">" + frames.own("inner.js").decodeToString() + "</script>" + rest
+        val text = ForeignPage.closed(html.substring(0, ours.first)) + html.substring(ours) + "<script nonce=\"$nonce\">" + frames.own("inner.js").decodeToString() + "</script>" + ForeignPage.closed(html.substring(ours.last + 1))
         return Drawn(200, HTML, text.toByteArray(), mapOf("Content-Security-Policy" to "sandbox allow-scripts; default-src 'none'; script-src 'nonce-$nonce'; img-src $base data:; style-src $base 'unsafe-inline'; " +
             "font-src $base data:; media-src $base data:; base-uri $base; form-action 'none'"))
     }
@@ -172,9 +171,6 @@ class Openings(private val host: () -> String, private val frames: Frames, priva
 
         // lo mettono WebPage.prepare e le email, e quello che la pagina avesse di suo l'hanno già tolto
         private val BASE = Regex("<base (?:href=\"[^\"<>]*\" )?target=\"_top\">")
-        private val LINK = Regex("<link(?=[\\s>/])[^>]*", RegexOption.IGNORE_CASE)
-        private val REL = Regex("rel\\s*=", RegexOption.IGNORE_CASE)
-        private val SHEET = Regex("\\srel\\s*=\\s*(?:\"stylesheet\"|'stylesheet'|stylesheet(?=[\\s/]|$))", RegexOption.IGNORE_CASE)
 
         // quello che non è la pagina, aperto da solo, non fa niente
         private val STILL = mapOf("Content-Security-Policy" to "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:")

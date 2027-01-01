@@ -28,7 +28,10 @@ const top = () => stack.at(-1)
 export const unsaved = () => !!editing?.changed()
 
 /** Chiede prima di lasciare quello che si è scritto. */
-const leaving = async () => !unsaved() || await question(t('leave_title'), [el('p', {}, t('leave_text', top().x.name))], t('leave_anyway'), undefined, { bad: true, no: t('stay') })
+const leaving = async () => {
+  if (!unsaved() || await question(t('leave_title'), [el('p', {}, t('leave_text', top().x.name))], t('leave_anyway'), undefined, { bad: true, no: t('stay') })) return true
+  editing?.again()
+}
 
 async function back() {
   if (!await leaving()) return
