@@ -11,12 +11,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.Section
+import net.maxeo.casadoc.VaultTraces
 import net.maxeo.casadoc.archive.ArchiveFormat
 import net.maxeo.casadoc.audio.RecordingState
 import net.maxeo.casadoc.edit.Draft
 import net.maxeo.casadoc.edit.EditTarget
+import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.TextEncoding
+import net.maxeo.casadoc.format.JsonBool
 import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.smoke.Samples
 import net.maxeo.casadoc.ui.Notice
 import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.files.Place
@@ -180,6 +184,73 @@ class ScreenReachTest : ScreenKit() {
         }
     }
 
+    /** Quello che aveva aperto in modifica gli torna solo se il file è ancora quello: entrato in cassaforte, o cambiato, no. */
+    @Test fun aFileThatIsGoneDoesNotComeBack() {
+        fun there(name: String) = app.library.createFile("prima".byteInputStream(), name, null).also { documents += it }
+        fun session() = ask { model.editing.session }
+        fun left() = File(app.filesDir, "draft").walkTopDown().filter { it.isFile && "mai salvata" in it.readText() }.toList()
+        fun write(id: String, name: String) {
+            open()
+            ask { model.editing.open(EditTarget.LibraryFile(id), name) }
+            until("aperto") { model.editing.session?.live != null }
+            ask { model.editing.session!!.live!!.received("una frase mai salvata", 0, 0, 0) }
+            until("la bozza") { left().isNotEmpty() }
+        }
+        fun leave() {
+            screens.stop(guest)
+            until("chiuso") { screens.shown == null }
+        }
+        fun into(id: String) {
+            val files = app.library.home(id).walkTopDown().filter { it.isFile }.toList()
+            app.library.home(id).deleteRecursively()
+            VaultTraces(app).forget(files)
+            ask { }
+        }
+        val secret = there("Da nascondere.txt")
+        write(secret, "Da nascondere.txt")
+        leave()
+        open()
+        until("torna, se c'è ancora") { model.editing.session?.raw() == "una frase mai salvata" }
+        leave()
+        into(secret)
+        assertEquals("il testo sul disco", emptyList<File>(), left())
+        open()
+        Thread.sleep(2000)
+        assertNull("torna dalla cassaforte", session())
+        // cambiato, e nessuno ha avvisato
+        val changed = there("Cambiata.txt")
+        write(changed, "Cambiata.txt")
+        leave()
+        app.library.file(changed)!!.writeText("dopo")
+        open()
+        Thread.sleep(2000)
+        assertNull("torna un file cambiato", session())
+        // un Word aperto, anche senza cambi
+        val page = app.library.createFile(Samples.docx(File(app.cacheDir, "Da nascondere.docx")).inputStream(), "Da nascondere.docx", null).also { documents += it }
+        ask { model.office.open(EditTarget.LibraryFile(page), "Da nascondere.docx") }
+        until("il Word aperto") { model.office.session != null }
+        Thread.sleep(1000)
+        leave()
+        open()
+        until("il Word torna") { model.office.session != null }
+        leave()
+        into(page)
+        open()
+        Thread.sleep(2000)
+        assertNull("il Word torna dalla cassaforte", ask { model.office.session })
+    }
+
+    /** Il foglio di una nota nuova prende il fuoco quando è pronto, molto dopo l'ultimo tocco: la pagina di chi guarda lo deve sapere da sola. */
+    @Test fun aNewNoteIsWrittenAtOnce() {
+        open()
+        news.clear()
+        ask { model.create(NewFile.NOTES, "Nota da lontano") }
+        until("la pagina sa che si scrive") { news.any { (it["editing"] as? JsonBool)?.value == true } }
+        documents += ask { model.session!!.id }
+        type("Perché così è già più 😀")
+        until("il testo") { model.session?.editor?.text == "Perché così è già più 😀" }
+    }
+
     // ---------------------------------------------------------------- i posti chiusi
 
     @Test fun backupsAndHiddenFilesAreNotThere() {
@@ -193,7 +264,8 @@ class ScreenReachTest : ScreenKit() {
             open()
             ask { files.go(Place.Folder(folder)) }
             until("la cartella") { files.entries?.isNotEmpty() == true }
-            assertEquals(listOf("normale.txt"), ask { files.entries!!.map { it.name }.sorted() })
+            // come nella pagina: di una copia con un altro nome si vede il nome, e poi non se ne fa niente
+            assertEquals(listOf("normale.txt", "vacanze.jpg"), ask { files.entries!!.map { it.name }.sorted() })
             fun idle() { Thread.sleep(700); until("finito") { app.files.state.value == null } }
             trash(backup); idle()
             trash(named); idle()

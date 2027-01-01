@@ -71,7 +71,7 @@ class CollageSession(val photos: List<CollagePhoto>, val place: NewPlace, look: 
  */
 class CollageMaking(private val model: AppViewModel, private val saved: SavedStateHandle) {
     private val app = model.app
-    private val copies = model.drafts.file(FOLDER)
+    private val copies = model.drafts.file(WindowDrafts.COLLAGE)
 
     var session by mutableStateOf<CollageSession?>(null)
         private set
@@ -257,6 +257,5 @@ class CollageMaking(private val model: AppViewModel, private val saved: SavedSta
 
     private companion object {
         const val KEY = "collage"
-        const val FOLDER = "collage"
     }
 }

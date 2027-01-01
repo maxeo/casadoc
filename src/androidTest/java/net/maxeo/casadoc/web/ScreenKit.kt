@@ -99,7 +99,7 @@ abstract class ScreenKit {
         until("la schermata") { said().size > ready }
     }
 
-    protected fun send(vararg events: JsonObject) = screens.input(guest, JsonObject("events" to JsonArray(events.toList())))
+    protected open fun send(vararg events: JsonObject) = screens.input(guest, JsonObject("events" to JsonArray(events.toList())))
     protected fun event(kind: String, vararg more: Pair<String, JsonValue>) = JsonObject("t" to JsonText(kind), *more)
     protected fun type(text: String) = send(event("text", "text" to JsonText(text)))
     protected fun key(name: String, ctrl: Boolean = false, shift: Boolean = false) = send(event("key", "key" to JsonText(name), "ctrl" to JsonBool(ctrl), "shift" to JsonBool(shift)))

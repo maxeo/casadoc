@@ -50,7 +50,7 @@ class FileEditing(
         private set
 
     internal val store = EditStore(app)
-    private val draft = drafts.file("draft/draft.txt")
+    private val draft = drafts.file(WindowDrafts.TEXT)
     private val draftLock = Mutex()
     private var opening = false
 
@@ -132,7 +132,7 @@ class FileEditing(
     private suspend fun resume(d: Draft) {
         // quello che c'è nel file serve solo per sapere se la bozza è diversa; se intanto è cambiato lo si dirà salvando
         val now = withContext(Dispatchers.IO) { runCatching { store.read(d.target) }.getOrNull()?.takeIf { SafeFile.digest(it) == d.digest }?.let { runCatching { EditableText.read(it).text }.getOrNull() } }
-        if (now == null && !d.dirty) return forget()
+        if (now == null && !d.dirty || !withContext(Dispatchers.IO) { drafts.back(d.target, d.digest, EditableText.MAX_BYTES) }) return forget()
         val table = d.separator?.let { withContext(Dispatchers.Default) { CsvTable.parse(d.text, it) } }
         session = FileEditSession(d.target, d.name, d.type, d.encoding, d.digest, now, d.text, table, app.settings.markdownCode, scope, ::keep)
         saved[OPEN] = true

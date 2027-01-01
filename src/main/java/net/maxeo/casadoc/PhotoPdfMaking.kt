@@ -93,7 +93,7 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
     private val remembered = app.getSharedPreferences("pages_sheet", Context.MODE_PRIVATE)
 
     // sotto shots/, dove la fotocamera può scrivere e Android non fa pulizia
-    private val folder = drafts.file("shots/pages")
+    private val folder = drafts.file(WindowDrafts.PAGES)
 
     /** Le immagini ancora da copiare. */
     private val arriving = mutableListOf<DraftArrival>()

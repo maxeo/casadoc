@@ -1212,10 +1212,10 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         }
     }
 
-    /** Chi guarda da un browser apre solo quello che si vede anche dalla pagina, e mai una copia di sicurezza, neanche tirata fuori da un archivio. */
     /** Un file del telefono che da questa finestra si vede. */
     internal fun sees(file: File) = viewer == null || app.visible.shown(file)
 
+    /** Chi guarda da un browser apre solo quello che si vede anche dalla pagina, e mai una copia di sicurezza, neanche tirata fuori da un archivio. */
     private fun reachable(file: File) {
         if (namedBackup(file.name) || Visible.isBackup(file)) throw FileProblem(UiText(R.string.web_backup_inside, file.name))
         if (library.idOf(file) == null && !file.startsWith(app.cacheDir)) app.visible.reach(file)

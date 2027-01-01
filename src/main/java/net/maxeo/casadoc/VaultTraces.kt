@@ -6,6 +6,9 @@ import kotlinx.coroutines.launch
 import net.maxeo.casadoc.audio.SeekableAudio
 import net.maxeo.casadoc.books.NarratedBook
 import net.maxeo.casadoc.books.ShelfScan
+import net.maxeo.casadoc.edit.Draft
+import net.maxeo.casadoc.edit.EditTarget
+import net.maxeo.casadoc.edit.office.OfficeDraft
 import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.ocr.OcrStore
@@ -43,6 +46,7 @@ class VaultTraces(private val app: CasadocApp) {
         attempt { app.soundDesk.forget(files) }
         attempt { ShelfScan.forget(File(app.cacheDir, "books"), app.bookStore, files) }
         attempt { shared(files) }
+        attempt { drafts(moving) }
         attempt { app.recents.forget(files, files.mapNotNullTo(HashSet(), ::documentOf)) }
         // le copie di un'app morta a metà non dicono di chi sono: se ne vanno tutte, tranne quelle in uso
         attempt { WorkFiles.clear() }
@@ -52,6 +56,22 @@ class VaultTraces(private val app: CasadocApp) {
         // non si aspetta: qui si tiene ferma la libreria, e il thread principale può volerla
         app.scope.launch { attempt { app.forgetListening(paths) } }
         for (home in old) attempt { app.library.deleteTrashed(home.name) }
+    }
+
+    /** Le bozze dei file che non ci sono più, con dentro il loro testo. Finché l'originale c'è restano: lo spostamento può non riuscire. */
+    private fun drafts(moving: List<File>) {
+        val gone = moving.filterNot { it.exists() }.mapNotNullTo(HashSet(), ::documentOf)
+        if (gone.isEmpty()) return
+        fun left(t: EditTarget) = when (t) {
+            is EditTarget.LibraryFile -> t.id
+            is EditTarget.Attachment -> t.document
+            is EditTarget.Phone -> documentOf(File(t.path))
+            is EditTarget.Shared, is EditTarget.Remote -> null
+        } in gone
+        for (f in WindowDrafts.both(app, WindowDrafts.TEXT)) if (Draft.read(f)?.let { left(it.target) } == true) f.delete()
+        for (d in WindowDrafts.both(app, WindowDrafts.OFFICE)) if (OfficeDraft.read(File(d, OfficeDraft.FILE))?.let { left(it.target) } == true) d.deleteRecursively()
+        // le foto copiate per un PDF o un collage non dicono da dove vengono: quelle di chi guarda se ne vanno tutte
+        for (name in listOf(WindowDrafts.PAGES, WindowDrafts.COLLAGE)) WindowDrafts.afar(app, name).deleteRecursively()
     }
 
     /** Le copie già preparate per un'altra app: si buttano comunque al prossimo avvio. */

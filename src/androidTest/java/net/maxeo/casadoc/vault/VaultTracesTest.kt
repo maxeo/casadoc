@@ -26,6 +26,10 @@ import net.maxeo.casadoc.archive.Archives
 import net.maxeo.casadoc.audio.Mark
 import net.maxeo.casadoc.audio.Place
 import net.maxeo.casadoc.audio.SpokenPages
+import net.maxeo.casadoc.edit.Draft
+import net.maxeo.casadoc.edit.EditTarget
+import net.maxeo.casadoc.edit.TextEncoding
+import net.maxeo.casadoc.edit.office.OfficeDraft
 import net.maxeo.casadoc.format.DialogueVersion
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
@@ -232,6 +236,28 @@ class VaultTracesTest {
         } finally {
             folder.deleteRecursively()
             if (kept.exists()) kept.renameTo(folder)
+        }
+    }
+
+    /** Una bozza ha dentro il testo del file, sul telefono e per chi guarda da un browser; finché lo spostamento non è riuscito resta. */
+    @Test fun unsavedDrafts() {
+        val folder = File(app.filesDir, "draft").also { it.deleteRecursively() }
+        val (moved, other) = List(2) { app.library.idOf(file("bozza$it.txt", "prima".toByteArray()))!! }
+        fun text(at: String, target: EditTarget) = File(folder, at).also { Draft(target, "bozza.txt", "", "x", TextEncoding(Charsets.UTF_8, false), null, true, "mai salvata").write(it) }
+        fun office(at: String, target: EditTarget) = File(folder, at).also { it.mkdirs() }.also { OfficeDraft(target, "bozza.docx", "x", emptyList(), 0, 0, null).write(File(it, "draft.json")) }
+        val photo = File(folder, "screen/pages/foto.jpg").also { it.parentFile!!.mkdirs() }.also { it.writeText("foto") }
+        try {
+            val first = listOf(text("draft.txt", EditTarget.LibraryFile(moved)), office("screen/office", EditTarget.Attachment(moved, "uno")))
+            val second = listOf(text("screen/draft.txt", EditTarget.LibraryFile(other)), office("office", EditTarget.Phone(app.library.file(other)!!.path)))
+            VaultTraces(app).forget(listOf(app.library.file(moved)!!))
+            assertTrue("l'originale c'è ancora", (first + second + photo).all { it.exists() })
+            forget(app.library.home(moved))
+            assertEquals(emptyList<File>(), (first + photo).filter { it.exists() })
+            assertTrue("quelle di un altro restano", second.all { it.exists() })
+            forget(app.library.home(other))
+            assertEquals(emptyList<File>(), second.filter { it.exists() })
+        } finally {
+            folder.deleteRecursively()
         }
     }
 
