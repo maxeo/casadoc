@@ -391,7 +391,7 @@ class BrowserEditingTest : BrowserTest() {
         fun save(how: String) = (Json.parse(String(p.send("/api/edit/save", """{"id":"$id",$how}""").second).trim().lines().last()) as JsonObject).also { assertNotNull(Json.compact(it), it["at"]) }
         val made = save(""""format":"WAV"""")
         val there = File(folder, made["name"].text!!)
-        assertEquals("prova voce ${net.maxeo.casadoc.l10n.tr(net.maxeo.casadoc.R.string.sound_suffix)}.wav", there.name)
+        assertEquals("prova voce (${net.maxeo.casadoc.l10n.tr(net.maxeo.casadoc.R.string.sound_suffix)}).wav", there.name)
         assertEquals("prova diversa.m4a", save(""""format":"M4A","name":"prova diversa"""")["name"].text)
         assertTrue("fuori dalla cartella no", "error" in String(p.send("/api/edit/save", """{"id":"$id","format":"WAV","name":"../fuori"}""").second))
         assertTrue("si ascolta quello che si salva", there.readBytes().contentEquals(p.get("/api/edit/hear", "id" to id, "v" to "${state().number("sound")}").second))
