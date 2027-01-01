@@ -690,6 +690,33 @@ const tests = {
     await p.end();
   },
 
+  async "ricaricando si ritrova lo stesso montaggio, anche mentre va"() {
+    const p = await open({ film: true });
+    const { page, phone } = p;
+    await p.ready();
+    await p.choose("uno");
+    await p.does("mirror", () => p.click("mirror"));
+    const id = phone.id;
+    const again = async () => {
+      await page.reload();
+      await p.ready();
+      await page.waitForTimeout(300);
+      for (const where of ["#ask", "#banner"]) assert.equal(await page.locator(where).isVisible(), false, where);
+      assert.equal(phone.id, id);
+      assert.equal(await p.bench((b) => b.view.mode), "still");
+    };
+    await again();
+    await page.locator('[data-k="undo"]:not([disabled])').waitFor();
+    await page.keyboard.press("Space");
+    await p.until(async () => (await import("/edit/bench.js")).bench.view.mode === "playing");
+    await again();
+    // e di nuovo si guarda
+    await page.keyboard.press("Space");
+    await p.until(async () => (await import("/edit/bench.js")).bench.view.mode === "playing");
+    await page.keyboard.press("Space");
+    await p.end();
+  },
+
   async "senza il comando si guarda e basta"() {
     const p = await open();
     const { page, phone } = p;

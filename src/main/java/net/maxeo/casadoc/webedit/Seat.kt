@@ -43,6 +43,12 @@ abstract class Seat(val id: String, val guest: Guest, protected val scope: Corou
     /** La pagina ha detto che se ne va: se è solo ricaricata, torna subito. */
     @Volatile var leaving = false
 
+    /** Il browser ne ha avuto il nome, e l'ha usato. */
+    @Volatile var met = false
+
+    /** Il video da cui è nato il montaggio; null se c'era già. */
+    var from: File? = null
+
     /** Perché non c'è più; null finché c'è. Da qualunque thread. */
     @Volatile var gone: UiText? = null
         protected set

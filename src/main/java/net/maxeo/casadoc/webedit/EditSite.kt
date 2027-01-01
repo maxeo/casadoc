@@ -145,6 +145,7 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
         alive(s)
         s.touched = clock()
         s.leaving = false
+        s.met = true
         return s
     }
 

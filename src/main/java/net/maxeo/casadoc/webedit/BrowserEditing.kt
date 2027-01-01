@@ -148,6 +148,11 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         val fresh = (what["fresh"] as? JsonBool)?.value == true
         // ricaricando la pagina si ritrova la sessione di prima
         seats.values.firstOrNull { it.guest === guest && it.holds(w.keys) }?.let { return Opening.Ready(it) }
+        // da un video nasce un montaggio nuovo, ma non due se la pagina si è ricaricata prima di sapere del primo
+        if (w.video) seats.values.firstOrNull { it.guest === guest && !it.met && it.from == w.file && it.gone == null }?.let {
+            it.touched = SystemClock.elapsedRealtime()
+            return Opening.Ready(it)
+        }
         editors.holder(w.keys)?.let { return Opening.Held(it.browser) }
         if (w.file != null && !w.video) {
             val left = withContext(Dispatchers.IO) { drafts(reach) { it.on(w.place!!) } }.keys
@@ -164,6 +169,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         return editors.opening(w.keys, guest.name) {
             val seat = if (w.video || w.project != null) video(guest, w, reach) else photo(guest, w, reach)
             seat.origins = w.origins
+            if (w.video) seat.from = w.file
             Opening.Ready(sure(enter(seat), c, w))
         }
     }

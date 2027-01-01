@@ -23,6 +23,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -174,6 +175,25 @@ class BrowserEditingTest : BrowserTest() {
         p.post("close", """{"id":"$id","leaving":true}""")
         until("la sessione lasciata", 20) { app.browserEditing.seat(id) == null }
         assertEquals(1, app.photoDesk.drafts.all().count { it.value.first.title == "prova ricaricata" })
+    }
+
+    /** Ricaricando mentre un video si apre per la prima volta il montaggio resta uno; aprendolo apposta un'altra volta ne nasce un altro. */
+    @Test fun aReloadedVideoIsOneMontage() {
+        Samples.video(File(folder, "prova ricaricato.mp4"))
+        val p = page()
+        val at = p.at("prova ricaricato.mp4").let { """{"at":${Json.compact(JsonText(it))}}""" }
+        val both = java.util.Collections.synchronizedList(ArrayList<JsonObject>())
+        List(2) { thread { both += p.post("open", at) } }.forEach { it.join() }
+        val id = both.map { it["id"].text }.distinct().single()!!
+        fun made() = app.montageDesk.projects.list().filter { it.name == "prova ricaricato" }
+        val project = made().single()
+        p.act(id, """{"do":"mirror","piece":"${project.clips[0].id}"}""")
+        p.post("close", """{"id":"$id","leaving":true}""")
+        val again = p.post("open", """{"project":"${project.id}"}""")
+        assertEquals(id, again["id"].text)
+        assertTrue(again.yes("undo"))
+        assertNotEquals(id, p.post("open", at)["id"].text)
+        assertEquals(2, made().size)
     }
 
     /** Un posto solo per volta; passando di mano restano anche i passi da annullare. */
