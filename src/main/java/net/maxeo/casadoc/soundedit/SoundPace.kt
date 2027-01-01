@@ -161,7 +161,7 @@ internal class SoundPace(private val rate: Int, private val channels: Int, priva
             val bin = 1_000_000L / SoundMap.PEAKS
             val near = (at / bin).toInt()
             fun loud(i: Int) = (i until i + 3).sumOf { peaks[it].toInt() and 255 }
-            val best = (near - (AROUND / bin).toInt()..near + (AROUND / bin).toInt()).filter { it >= 0 && it + 3 <= peaks.size }.minWithOrNull(compareBy(::loud) { abs(it - near) })
+            val best = (near - (AROUND / bin).toInt()..near + (AROUND / bin).toInt()).filter { it >= 0 && it + 3 <= peaks.size }.minWithOrNull(compareBy(::loud).thenBy { abs(it - near) })
             return if (best == null) at else best * bin
         }
     }

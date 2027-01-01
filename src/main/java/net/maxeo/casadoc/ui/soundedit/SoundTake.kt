@@ -71,7 +71,10 @@ class SoundTake(private val app: CasadocApp, private val say: (UiText) -> Unit, 
             return refused()
         }
         phase = Phase.RECORDING
-        halted?.let { return stop(it) }
+        halted?.let {
+            stop(it)
+            return
+        }
         val from = SystemClock.elapsedRealtime()
         while (phase == Phase.RECORDING) {
             elapsed = (SystemClock.elapsedRealtime() - from) * 1000
