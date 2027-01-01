@@ -18,6 +18,9 @@ import java.security.MessageDigest
 object SeekableAudio {
     private const val HEAD = 64 * 1024
     private const val BETWEEN = "_"
+
+    // accanto alla copia, di che file è
+    private const val FROM = ".from"
     private val CUES = byteArrayOf(0x1c, 0x53, 0xbb.toByte(), 0x6b)
 
     /** True se è un WebM che non dice dove sta il suo indice. */
@@ -40,6 +43,15 @@ object SeekableAudio {
         folder.listFiles { f -> f.name.startsWith(own) }?.forEach { it.delete() }
     }
 
+    /** I file di cui c'è la copia. */
+    fun sources(folder: File): List<File> = folder.listFiles { f -> f.name.endsWith(FROM) }.orEmpty().map { File(it.readText()) }
+
+    /** Toglie le copie di [files], e quelle che non dicono di chi sono. */
+    fun drop(files: Set<File>, folder: File) {
+        for (f in files) forget(f, folder)
+        folder.listFiles { f -> !File(folder, f.name.substringBeforeLast('.') + FROM).isFile }?.forEach { it.delete() }
+    }
+
     /** Butta quella di prima della 0.4.14: dal nome non si sa di che documento è. */
     fun tidy(folder: File) {
         folder.listFiles { f -> BETWEEN !in f.name }?.forEach { it.delete() }
@@ -56,6 +68,7 @@ object SeekableAudio {
         if (folder.usableSpace < file.length() * 5 / 4 + 128L * 1024 * 1024) return@withContext null
         val partial = File(folder, "$name.part")
         try {
+            File(folder, name + FROM).writeText(file.path)
             val job = currentCoroutineContext()
             file.inputStream().buffered(256 * 1024).use { from ->
                 partial.outputStream().buffered(256 * 1024).use { to -> WebmOpus.toOgg(from, to) { job.ensureActive() } }

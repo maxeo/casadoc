@@ -28,6 +28,9 @@
     <string name="edit_cannot_save_here">「%1$s」を保存できません。ここへの書き込みは許可されていません。</string>
     <string name="edit_photo_failed">写真%1$dを読み込めません。取り除いてからもう一度お試しください。</string>
     <string name="edit_pdf_failed">PDFを書き込めません。端末の空き容量が足りない可能性があります。</string>
+    <plurals name="pages_vaulted">
+        <item quantity="other">%1$dページを取り除きました。ファイルを金庫に入れると、そのコピーも消えます。</item>
+    </plurals>
     <plurals name="edit_photos_lost">
         <item quantity="other">写真%1$d枚を読み込めません。</item>
     </plurals>

@@ -28,6 +28,11 @@
     <string name="edit_cannot_save_here">No se puede guardar «%1$s»: aquí no se puede escribir.</string>
     <string name="edit_photo_failed">No se puede leer la foto %1$d: quítala y vuelve a intentarlo.</string>
     <string name="edit_pdf_failed">No se puede escribir el PDF: quizá falte espacio en el teléfono.</string>
+    <plurals name="pages_vaulted">
+        <item quantity="one">Se ha quitado una página: cuando un archivo entra en la Caja fuerte, también desaparecen sus copias.</item>
+        <item quantity="many">Se han quitado %1$d páginas: cuando un archivo entra en la Caja fuerte, también desaparecen sus copias.</item>
+        <item quantity="other">Se han quitado %1$d páginas: cuando un archivo entra en la Caja fuerte, también desaparecen sus copias.</item>
+    </plurals>
     <plurals name="edit_photos_lost">
         <item quantity="one">No se puede leer una foto.</item>
         <item quantity="many">No se pueden leer %1$d fotos.</item>

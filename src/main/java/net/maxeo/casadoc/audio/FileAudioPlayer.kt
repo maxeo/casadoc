@@ -238,6 +238,7 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
         player = null
         if (away == null) context.stopService(Intent(context, FilePlaybackService::class.java))
         _state.value = FileAudioState(speed = _state.value.speed)
+        (context.applicationContext as CasadocApp).traces.released()
     }
 
     // solo i file lunghi si riprendono da dove si era: una canzone no

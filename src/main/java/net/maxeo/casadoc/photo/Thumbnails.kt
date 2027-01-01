@@ -21,6 +21,8 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.BuildConfig
+import net.maxeo.casadoc.CacheTraces
+import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.content.descriptor
@@ -29,7 +31,6 @@ import net.maxeo.casadoc.content.setContent
 import net.maxeo.casadoc.files.Unfinished
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
-import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.photo.decode.PsdPreview
 import java.io.Closeable
 import java.io.File
@@ -73,9 +74,16 @@ object Thumbnails {
             turns.withPermit {
                 ensureActive()
                 val saved = File(folder(context), key)
-                val found = read(saved) ?: first(context, file, key, side)?.also { write(it, saved) }
-                if (found == null) none.put(key, true) else memory.put(key, found)
-                found
+                read(saved)?.also { memory.put(key, it) } ?: first(context, file, key, side).also { made ->
+                    if (made == null) none.put(key, true) else {
+                        val traces = (context.applicationContext as? CasadocApp)?.traces
+                        traces?.keep(owner(key))
+                        write(made, saved)
+                        memory.put(key, made)
+                        // eliminato, o chiuso col lucchetto, mentre la si faceva: non ne deve restare niente
+                        if (traces?.stays(owner(key)) == false) forget(context, setOf(owner(key)))
+                    }
+                }
             }
         }
     }
@@ -83,18 +91,25 @@ object Thumbnails {
     /** Come si chiama [file] qui. Chi ha le miniature di quello che c'è dentro un archivio aggiunge in fondo la voce. */
     fun idOf(file: File) = "${owner(file)}|${hash(file.path)}|${file.lastModified()}|${file.length()}"
 
-    private fun owner(file: File) = hash(Library.ownerIn(file.path))
+    private fun owner(file: File) = CacheTraces.of(file)
+    private fun owner(key: String) = key.substringBefore(BETWEEN)
 
     /**
      * Toglie quelle di [file], che entra in cassaforte, e di quello che c'è dentro se è un archivio; di un documento tutte, anche quelle fatte
      * quando il file aveva un altro nome. Il file può non esserci già più.
      */
-    fun forget(context: Context, file: File) {
-        val own = owner(file) + BETWEEN
-        for (key in memory.snapshot().keys) if (key.startsWith(own)) memory.remove(key)
-        for (key in none.snapshot().keys) if (key.startsWith(own)) none.remove(key)
-        File(context.cacheDir, "thumbnails").listFiles { f -> f.name.startsWith(own) }?.forEach { it.delete() }
+    fun forget(context: Context, file: File) = forget(context, setOf(owner(file)))
+
+    /** Toglie quelle di [owners]. */
+    internal fun forget(context: Context, owners: Set<String>) {
+        if (owners.isEmpty()) return
+        for (key in memory.snapshot().keys) if (owner(key) in owners) memory.remove(key)
+        for (key in none.snapshot().keys) if (owner(key) in owners) none.remove(key)
+        File(context.cacheDir, "thumbnails").listFiles { f -> BETWEEN in f.name && owner(f.name) in owners }?.forEach { it.delete() }
     }
+
+    /** Di chi sono quelle che ci sono sul disco ([CacheTraces.of]). */
+    internal fun owners(context: Context): Set<String> = File(context.cacheDir, "thumbnails").list().orEmpty().filter { BETWEEN in it }.mapTo(HashSet(), ::owner)
 
     /** Butta quelle di prima della 0.4.14: dal nome non si sa di che documento sono, e non si potrebbero togliere con lui. */
     fun tidy(context: Context) {

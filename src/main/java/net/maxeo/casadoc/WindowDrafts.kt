@@ -1,11 +1,13 @@
 package net.maxeo.casadoc
 
 import android.content.SharedPreferences
+import android.net.Uri
 import net.maxeo.casadoc.edit.EditStore
 import net.maxeo.casadoc.edit.EditTarget
 import net.maxeo.casadoc.edit.SafeFile
 import net.maxeo.casadoc.ui.Viewer
 import java.io.File
+import java.util.UUID
 
 /**
  * Dove una finestra tiene quello che si sta facendo e non è ancora salvato. Chi guarda da un browser ha posti suoi: quello rimasto a metà sul
@@ -43,6 +45,19 @@ class WindowDrafts(private val app: CasadocApp, private val viewer: Viewer?) {
         const val PAGES = "shots/pages"
         const val COLLAGE = "collage"
         private const val SCREEN = "draft/screen"
+
+        /** Una copia di qualcosa che non è di Documenti, o nata qui: uno scatto, una foto del telefono. */
+        const val OUT = "out"
+        private val ID = Regex("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+
+        /** Da che documento viene [uri], o [OUT]. */
+        fun origin(app: CasadocApp, uri: Uri): String = ID.findAll(Uri.decode("$uri")).map { it.value }.firstOrNull { app.library.home(it).isDirectory } ?: OUT
+
+        /** Un nome nuovo per una copia che viene da [origin]: comincia da lì, per ritrovarla quando il documento entra in cassaforte. */
+        fun copyName(origin: String?, extension: String) = listOfNotNull(origin, UUID.randomUUID()).joinToString("_") + ".$extension"
+
+        /** Da dove viene [copy]; null per quelle di prima, che non lo dicono. */
+        fun originOf(copy: File): String? = copy.name.substringBefore('_', "").ifEmpty { null }
 
         /** Lo stesso posto sul telefono e per chi guarda. */
         fun both(app: CasadocApp, name: String): List<File> = listOf(app.filesDir.resolve(name), afar(app, name))

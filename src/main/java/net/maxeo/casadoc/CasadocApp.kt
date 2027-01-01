@@ -168,6 +168,9 @@ class CasadocApp : Application() {
     val montageDesk by lazy { MontageDesk(this) }
     val soundDesk by lazy { SoundDesk(this) }
 
+    /** Le miniature e gli ascolti preparati, che se ne vanno coi loro file. */
+    val traces by lazy { CacheTraces(this) }
+
     /** Chi sta modificando che cosa, fra il telefono e i browser. */
     val editors = Editors()
     private val browsing = lazy { BrowserEditing(this) }
@@ -233,6 +236,7 @@ class CasadocApp : Application() {
                 made.tidy()
             }
             soundDesk.follow()
+            traces.follow()
             recordings.recover()
         }
     }
