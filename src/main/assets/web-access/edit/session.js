@@ -88,7 +88,8 @@ export class Session {
     const s = this.state
     if (s?.draft) return { draft: s.draft }
     if (s?.project?.id) return { project: s.project.id }
-    return this.#what
+    // un audio che non si è ancora cambiato non ha una bozza
+    return s?.kind === 'audio' && s.at ? { at: s.at } : this.#what
   }
 
   /** «Chiedi il comando»: vero se è arrivato, e allora la sessione è già aperta. */

@@ -29,6 +29,8 @@ import net.maxeo.casadoc.photoedit.PhotoPlace
 import net.maxeo.casadoc.photoedit.PhotoWork
 import net.maxeo.casadoc.photoedit.PixelStore
 import net.maxeo.casadoc.photoedit.SaveFormat
+import net.maxeo.casadoc.soundedit.SoundMedia
+import net.maxeo.casadoc.soundedit.SoundWork
 import net.maxeo.casadoc.studio.MontageWork
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.video.ProjectPlace
@@ -45,8 +47,8 @@ import java.io.File
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-/** Quello che si apre: una foto a metà, un montaggio, o un file di quelli che si vedono dal browser. */
-internal class Wanted(val draft: String? = null, val project: String? = null, val file: File? = null, val place: PhotoPlace? = null, val title: String = "", val origins: List<File> = emptyList(), val video: Boolean = false) {
+/** Quello che si apre: una foto o un audio a metà, un montaggio, o un file di quelli che si vedono dal browser. */
+internal class Wanted(val draft: String? = null, val project: String? = null, val file: File? = null, val place: PhotoPlace? = null, val title: String = "", val origins: List<File> = emptyList(), val video: Boolean = false, val sound: Boolean = false) {
     val keys get() = setOfNotNull(draft?.let { "draft:$it" }, project?.let { "project:$it" }, place?.key())
 }
 
@@ -83,7 +85,9 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         if (listOfNotNull(at, draft, project).size != 1) throw HttpProblem(400)
         if (draft != null) {
             // solo una che c'è: il nome non diventa un percorso prima
-            val info = drafts()[draft]?.first ?: throw Missing()
+            val info = drafts()[draft]?.first ?: return sounds().keys.find { it.id == draft }?.let {
+                Wanted(draft, place = it.origin, title = it.title, origins = listOfNotNull(it.origin.path?.let(::File), (it.origin.document ?: it.origin.item)?.let(app.library::home)), sound = true)
+            } ?: throw Missing()
             return Wanted(draft, place = info.origin, title = info.title, origins = listOfNotNull(info.origin.path?.let(::File), info.origin.item?.takeIf { info.origin.document == null }?.let(app.library::home)))
         }
         if (project != null) {
@@ -108,6 +112,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         val place = if (own != null) PhotoPlace(null, item = own) else if (inner != null) PhotoPlace(null, document = inner.substringBefore('/'), item = inner.substringAfter('/')) else PhotoPlace(file.path, AppOutside(app).volumeOf(file).path)
         return when {
             kind == FileKind.PHOTO || SaveFormat.ofLayers(file) != null -> Wanted(file = file, place = place, title = title, origins = served.origins)
+            kind == FileKind.AUDIO && SoundMedia.cuts(file) -> Wanted(file = file, place = place, title = title, origins = served.origins, sound = true)
             kind == FileKind.VIDEO -> Wanted(file = file, title = title, origins = served.origins, video = true)
             else -> throw FileProblem(UiText(R.string.edit_not_here))
         }
@@ -133,7 +138,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
             else -> p.item?.let { "${DocumentShelf.TOP}:i/$it" }
         }
         // passa dagli stessi controlli di quando lo si chiede
-        at?.takeIf { runCatching { shelf(it).serve(it).source == app.photoDesk.fileOf(p) }.getOrDefault(false) }
+        at?.takeIf { runCatching { shelf(it).serve(it).source == app.soundDesk.fileOf(p) }.getOrDefault(false) }
     }
 
     override suspend fun open(guest: Guest, what: JsonObject, shelf: (String) -> Shelf): Opening {
@@ -143,22 +148,36 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         seats.values.firstOrNull { it.guest === guest && it.holds(w.keys) }?.let { return Opening.Ready(it) }
         editors.holder(w.keys)?.let { return Opening.Held(it.browser) }
         if (w.file != null && !w.video) {
-            val left = withContext(Dispatchers.IO) { drafts() }.filter { (_, d) -> (d.first.origin.key() == w.place!!.key() || d.first.target?.key() == w.place.key()) }.keys
+            val left = withContext(Dispatchers.IO) { left(w) }
             for (id in left) {
                 editors.holder(setOf("draft:$id"))?.let { return Opening.Held(it.browser) }
                 if (!fresh) return Opening.Unfinished(id)
             }
             // si ricomincia da capo, e quello che c'era si butta: l'ha chiesto chi sta al browser
-            left.forEach(app.photoDesk::delete)
+            left.forEach(if (w.sound) app.soundDesk::delete else app.photoDesk::delete)
             // mentre si leggevano le bozze può averla aperta un altro
             editors.holder(w.keys)?.let { return Opening.Held(it.browser) }
         }
         if (seats.values.count { it.gone == null } >= MOST) throw FileProblem(UiText(R.string.edit_too_many))
         return editors.opening(w.keys, guest.name) {
-            val seat = if (w.video || w.project != null) video(guest, w, shelf) else photo(guest, w, shelf)
+            val seat = if (w.sound) sound(guest, w, shelf) else if (w.video || w.project != null) video(guest, w, shelf) else photo(guest, w, shelf)
             seat.origins = w.origins
             Opening.Ready(enter(seat))
         }
+    }
+
+    /** Le modifiche a metà di quello che si apre. Bloccante. */
+    private fun left(w: Wanted): Set<String> = if (w.sound) sounds().keys.filter { it.origin.key() == w.place!!.key() }.mapTo(HashSet()) { it.id }
+        else drafts().filter { (_, d) -> (d.first.origin.key() == w.place!!.key() || d.first.target?.key() == w.place.key()) }.keys
+
+    /** Gli audio a metà che si possono riprendere da qui: quelli di cui c'è ancora tutto. Bloccante. */
+    private fun sounds() = app.soundDesk.unfinished()
+
+    private suspend fun sound(guest: Guest, w: Wanted, shelf: (String) -> Shelf): Seat {
+        val desk = app.soundDesk
+        if (w.draft != null) desk.flush()
+        val make = withContext(Dispatchers.IO) { if (w.draft != null) desk.resume(w.draft) else desk.fresh(w.file!!, w.title, w.place!!) }
+        return SoundSeat(app, newId(), guest, SystemClock::elapsedRealtime, fileAt(shelf), atOf(shelf), make)
     }
 
     private suspend fun photo(guest: Guest, w: Wanted, shelf: (String) -> Shelf): Seat {
@@ -206,7 +225,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
     /** [guest] chiede quello che dice [what] a chi lo sta modificando; se glielo passa, qui c'è già la sua sessione. */
     override suspend fun claim(guest: Guest, what: JsonObject, shelf: (String) -> Shelf): Boolean {
         val w = withContext(Dispatchers.IO) { wanted(what, shelf) }
-        val keys = w.keys + withContext(Dispatchers.IO) { if (w.place == null || w.draft != null) emptySet() else drafts().filter { (_, d) -> d.first.origin.key() == w.place.key() }.keys.map { "draft:$it" } }
+        val keys = w.keys + withContext(Dispatchers.IO) { if (w.place == null || w.draft != null) emptySet() else left(w).map { "draft:$it" } }
         if (seats.values.any { it.guest === guest && it.holds(keys) }) return true
         return when (val c = editors.claim(keys, guest.name)) {
             Editors.Claim.Free -> true
@@ -215,6 +234,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
                 val seat = when (val work = c.work) {
                     is PhotoWork -> PhotoSeat(app, newId(), guest, SystemClock::elapsedRealtime, lens, fileAt(shelf), atOf(shelf)) { work }
                     is MontageWork -> VideoSeat(app, newId(), guest, SystemClock::elapsedRealtime, fileAt(shelf), { atOf(shelf)(PhotoPlace(it.path, AppOutside(app).volumeOf(it).path)) }) { work }
+                    is SoundWork -> SoundSeat(app, newId(), guest, SystemClock::elapsedRealtime, fileAt(shelf), atOf(shelf)) { work }
                     else -> return false
                 }
                 seat.origins = w.origins
@@ -260,6 +280,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         val photos = drafts().entries.sortedByDescending { it.value.second }
         return JsonObject(
             "photos" to JsonArray(photos.map { (id, d) -> JsonObject("draft" to JsonText(id), "title" to JsonText(d.first.title), "changed" to JsonNumber(d.second)) }),
+            "sounds" to JsonArray(sounds().entries.sortedByDescending { it.value }.map { (d, at) -> JsonObject("draft" to JsonText(d.id), "title" to JsonText(d.title), "changed" to JsonNumber(at)) }),
             "projects" to JsonArray(app.montageDesk.projects.list().map { p -> JsonObject("project" to JsonText(p.id), "title" to JsonText(p.name), "changed" to JsonNumber(p.changed), "document" to JsonBool(false)) }),
         )
     }

@@ -18,3 +18,10 @@ function launch(page, x) {
 when('in', () => {
   if (!tools.some(x => x.edits === 'photo')) tools.push({ edits: 'photo', icon: 'Edit', get label() { return t('edit') }, fits: photo, open: x => launch('photo', x) })
 })
+
+// gli spartiti non hanno un suono da tagliare
+const SCORES = new Set(['mid', 'midi', 'imy', 'ota', 'xmf', 'mxmf', 'rtttl', 'rtx'])
+const audio = x => !x.folder && x.kind === 'audio' && !SCORES.has(extensionOf(x.name))
+when('in', () => {
+  if (!tools.some(x => x.edits === 'audio')) tools.push({ edits: 'audio', icon: 'Wave', get label() { return t('cut_audio') }, fits: audio, open: x => launch('audio', x) })
+})

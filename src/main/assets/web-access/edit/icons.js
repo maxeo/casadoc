@@ -48,6 +48,15 @@ const ICONS = {
   Colors: 'M4 7h9M19 7h1M4 17h1M11 17h9M19 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M11 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   FlipShape: 'M4 9h7v11H4zM14 13h6v7h-6M9 4h6q4 0 4 5m-2.5-2L19 9.5 21.5 7',
   Merge: 'M5 3v2q0 6 7 8M19 3v2q0 6-7 8M12 13v8m-4-4 4 4 4-4',
+  Split: 'M12 3v18M8 8l-4 4 4 4M16 8l4 4-4 4',
+  From: 'M6 4v16M20 12H10M14 8l-4 4 4 4',
+  To: 'M18 4v16M4 12h10M10 8l4 4-4 4',
+  Range: 'M6 4H4v16h2M18 4h2v16h-2M9 12h6',
+  Paste: 'M9 3h6v4H9zM7 5H5v16h14V5h-2M12 11v6m-3-2.5 3 3 3-3',
+  Previous: 'M6 5v14M19 5 9 12l10 7z',
+  Next: 'M18 5v14M5 5l10 7-10 7z',
+  Repeat: 'M17 3l3 3-3 3M20 6H8q-4 0-4 4v1M7 21l-3-3 3-3M4 18h12q4 0 4-4v-1',
+  Timer: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z',
   Two: 'M4 4h16v16H4zM12 12h5v5h-5z',
 }
 const SVG = 'http://www.w3.org/2000/svg'

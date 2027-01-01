@@ -53,6 +53,7 @@ export function photoCommands() {
 
 const numbers = (v, n) => Array.isArray(v) && (n == null || v.length === n) && v.every(Number.isFinite);
 const FITS = {
+  time: (v, f) => Number.isInteger(v) && v >= f.from && v <= f.to,
   flag: (v) => typeof v === "boolean", number: (v, f) => Number.isFinite(v) && v >= f.from && v <= f.to, whole: (v, f) => Number.isInteger(v) && v >= f.from && v <= f.to, text: (v, f) => typeof v === "string" && v.trim() && v.length <= f.most,
   id: (v) => typeof v === "string" && v.length > 0 && v.length <= 200, ids: (v, f) => Array.isArray(v) && v.length > 0 && v.length <= f.most && v.every((x) => typeof x === "string" && x), color: (v) => /^#[0-9a-f]{6}$/i.test(v), choice: (v, f) => f.of.includes(v),
   spot: (v) => numbers(v, 2), line: (v, f) => numbers(v) && v.length % 2 === 0 && v.length / 2 >= f.from && v.length / 2 <= f.to, box: (v) => numbers(v, 4) && v[2] > v[0] && v[3] > v[1], way: (v) => numbers(v, 6) && Math.abs(v[0] * v[4] - v[1] * v[3]) >= 1e-6,
@@ -183,6 +184,8 @@ export class Phone {
     if (q.method === "POST" && q.headers["x-casadoc"] !== "segno") return json({}, 403);
     const own = path.replace("/api/edit/", "");
     if ((b.id ?? v.id) && path.startsWith("/api/edit/") && (b.id ?? v.id) !== this.id) return json({ error: "La sessione è finita." }, 410);
+    // le strade che un altro editor ha in più, o fa a modo suo
+    if (this.also && await this.also(own, { v, b, q, r, json })) return;
     switch (own) {
       case "/api/state": return json({ inside: true, sign: "segno", texts: this.web });
       case "/api/list": return json(this.#list(v.at));
@@ -312,6 +315,7 @@ export class Phone {
   }
 
   #make(o) {
+    if (this.make) return this.make(o);
     const p = this.project;
     const l = every(p.layers).find((x) => x.id === o.layer);
     const near = (id) => every(p.layers).find((g) => g.group?.layers.some((x) => x.id === id))?.group.layers ?? p.layers;

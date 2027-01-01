@@ -5,10 +5,11 @@ import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.l10n.tr
 
-/** Le frasi della pagina che modifica [kind], `photo` o `video`, nella lingua del telefono; null se è altro. Si aggiungono a quelle di tutta la pagina. */
+/** Le frasi della pagina che modifica [kind], `photo`, `video` o `audio`, nella lingua del telefono; null se è altro. Si aggiungono a quelle di tutta la pagina. */
 fun editTexts(kind: String): JsonObject? = when (kind) {
     "photo" -> words(FRAME + PHOTO)
     "video" -> words(FRAME)
+    "audio" -> JsonObject(words(FRAME).fields + words(AUDIO).fields)
     else -> null
 }
 
