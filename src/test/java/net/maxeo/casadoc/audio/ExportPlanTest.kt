@@ -104,7 +104,7 @@ class ExportPlanTest {
     }
 
     @Test fun `in un file corto l'indice è in testa, e i capitoli ci vanno lo stesso`() {
-        val file = mp4("ftyp" to 16, "moov" to 40, "free" to 30, "mdat" to 100)
+        val file = mp4("ftyp" to 16, "moov" to 0, "free" to 30, "mdat" to 100)
         val before = file.readBytes()
         ChapterWriter.write(file, listOf(0.0 to "Uno", 2.5 to "Due"))
         assertEquals(listOf(0.0 to "Uno", 2.5 to "Due"), Mp4.chapters(file).map { it.start to it.title })
