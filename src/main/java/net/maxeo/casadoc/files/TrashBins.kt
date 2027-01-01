@@ -72,6 +72,9 @@ class Trashing(private val volumeOf: (File) -> File, private val primary: File, 
             internal set
     }
 
+    /** Mette nel cestino di Casadoc quello che c'era in [file] prima di riscriverlo: un file che resta dov'è, Android nel suo non lo può avere. */
+    fun keep(file: File, bytes: ByteArray) = Trash(volumeOf(file)).keep(file, bytes)
+
     fun put(files: List<File>, progress: Progress): Result {
         val result = Result()
         val quiet = HashMap<File, Boolean>()

@@ -43,6 +43,12 @@ class Channel(private val clock: () -> Long) {
         moved.signalAll()
     }
 
+    /** Chi legge se n'è andato: lo si sa prima di provare a scrivergli. */
+    fun left() = lock.withLock {
+        reader = null
+        moved.signalAll()
+    }
+
     /** Il browser ha mostrato l'immagine [number]. */
     fun seen(number: Long) = lock.withLock {
         seen = maxOf(seen ?: 0, minOf(number, sent))

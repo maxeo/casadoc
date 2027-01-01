@@ -203,6 +203,7 @@ class MontageExport(
                         .apply { shown?.let { setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(it.bitrate.toInt()).build()) } }.build()
                     transformer = Transformer.Builder(context)
                         .setLooper(thread.looper)
+                        .setAssetLoaderFactory(ExactSound.loaders(context))
                         .setVideoMimeType(codec.mime)
                         .setAudioMimeType(if (webm) MimeTypes.AUDIO_OPUS else MimeTypes.AUDIO_AAC)
                         // un MP4 dice da sé che il video va girato; negli altri non tutti lo leggono

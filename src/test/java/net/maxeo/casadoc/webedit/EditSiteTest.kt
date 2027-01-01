@@ -410,6 +410,23 @@ class EditSiteTest {
         assertEquals("chi l'ha passato non modifica più", 410, a.post("/api/edit/do", orders(id, """[{"do":"select-none"}]""")).status)
     }
 
+    /** Una pagina che se ne va può essere solo ricaricata: la sessione resta, ma non trattiene nessuno. */
+    @Test fun whoLeavesCanComeBack() {
+        val (a, b) = inside() to inside()
+        val id = id(a)
+        val seat = editing.seats[id] as FakeSeat
+        val reading = thread { seat.channel.write(ByteArrayOutputStream(), { true }) {} }
+        while (!seat.channel.listening) Thread.sleep(10)
+        assertEquals(200, a.post("/api/edit/close", JsonObject("id" to JsonText(id), "leaving" to JsonBool(true))).status)
+        reading.join(3_000)
+        assertFalse(reading.isAlive)
+        assertTrue(seat.leaving && seat.gone == null && editing.seats[id] === seat)
+        assertEquals(200, a.get("/api/edit/state?id=$id").status)
+        assertFalse("è tornata", seat.leaving)
+        a.post("/api/edit/close", JsonObject("id" to JsonText(id), "leaving" to JsonBool(true)))
+        assertEquals(true, (b.post("/api/edit/claim", JsonObject("at" to JsonText(at(b)))).json["given"] as JsonBool).value)
+    }
+
     // ---------------------------------------------------------------- il canale
 
     private class Message(val kind: Int, val about: JsonObject?, val data: ByteArray)

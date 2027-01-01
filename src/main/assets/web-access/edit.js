@@ -3,6 +3,9 @@
 import { t, el, button, post, say, question, Problem, Out } from './base.js'
 import { table } from './table.js'
 
+// i passi sulla tabella che il telefono fa in un salvataggio: se sono di più si salva in più volte
+const STEPS = 2000
+
 const FORMATS = [['bold', 'B'], ['italic', 'I'], ['h2', 'H'], ['bullet', '•'], ['task', '☑'], ['quote', '”'], ['link', '🔗']]
 const NAMES = { bold: 'bold', italic: 'italic', h2: 'heading', bullet: 'bullet', task: 'task', quote: 'quote', link: 'link_text' }
 
@@ -66,7 +69,7 @@ export async function editor(x, { stage, own, renamed, leave }) {
   }
 
   async function turn(asText) {
-    if (dirty && !await question(t('leave_title'), [el('p', {}, t('leave_text', x.name))], t('leave_anyway'), undefined, { bad: true, no: t('stay') })) return
+    if (dirty && !await question(t('leave_title'), [el('p', {}, t('leave_text', x.name))], t('leave_anyway'), undefined, { bad: true, no: t('stay') })) return enter()
     try {
       gone()
       d = { ...await post('/api/edit', { at: x.at, text: asText }), asText }
@@ -86,7 +89,7 @@ export async function editor(x, { stage, own, renamed, leave }) {
   async function keep(both) {
     if (!sheet) await latest()
     const at = version
-    const body = sheet ? { steps: sheet.steps(), separator: d.table.separator } : { text: text ?? '' }
+    const body = sheet ? { steps: sheet.steps().slice(0, STEPS), separator: d.table.separator } : { text: text ?? '' }
     if (!sheet && text == null) return {}
     const r = await post('/api/save', { at: x.at, digest: d.digest, ...body, ...(both && { both: true, base: d.base }) })
     if (r.conflict) return r
@@ -95,11 +98,14 @@ export async function editor(x, { stage, own, renamed, leave }) {
     // scritto ancora mentre si salvava
     touched(sheet ? sheet.steps().length > 0 : version !== at)
     if (r.at) renamed(x = { ...x, at: r.at, name: r.name })
+    if (body.steps?.length === STEPS && sheet?.steps().length) return { ...r, ...await keep(false) }
     return r
   }
 
   const made = {
     changed: () => dirty,
+    /** Chiusa una domanda si continua a scrivere: nella cornice non tutti i browser ci tornano da soli. */
+    again: enter,
     shown: () => sheet ? sheet.focus() : enter(),
     async save() {
       if (saving || !dirty) return
@@ -112,6 +118,7 @@ export async function editor(x, { stage, own, renamed, leave }) {
           touched(true)
           let kept = null
           if (await question(t('clash_title'), [el('p', {}, t('clash', x.name))], t('keep_two'), async () => { kept = await keep(true) }, { no: t('stay') })) say(t('kept', kept.name))
+          enter()
         } else if (!dirty) state.textContent = t('saved')
       } catch (e) {
         touched(true)

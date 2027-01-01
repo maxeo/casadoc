@@ -5,7 +5,8 @@ import { fromPhone, fromHere, rise } from './pick.js'
 
 const photos = x => x.kind === 'photos' && extensionOf(x.name) !== 'svg'
 
-async function lift(files) {
+/** I file del computer salgono nella cartella di quello che è aperto; dà i loro posti, o niente se si lascia perdere. */
+export async function lift(files) {
   // di una bozza non sempre si sa la cartella: la si sceglie una volta
   edit.folder ??= await fromPhone(t('edit_where'), { folder: true })
   return edit.folder && rise(files, edit.folder)

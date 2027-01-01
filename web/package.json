@@ -6,7 +6,7 @@
     "build": "node build.mjs",
     "check": "tsc --noEmit",
     "test": "node test.mjs",
-    "pages": "node pages/photo.test.mjs && node pages/audio.test.mjs"
+    "pages": "node pages/photo.test.mjs && node pages/video.test.mjs && node pages/audio.test.mjs"
   },
   "devDependencies": {
     "@codemirror/commands": "6.8.1",

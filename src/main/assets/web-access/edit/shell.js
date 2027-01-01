@@ -1,7 +1,7 @@
 // Il telaio degli editor: la barra in alto, le fasce, i tasti, la chiusura, il salvataggio. Che cosa c'è in mezzo lo dice la pagina, con [begin].
 import { $, my, t, el, menu, question, say, hush, guard, when, shut, download, query, read, Problem, Out } from '/base.js'
 import { start } from '/door.js'
-import { Session } from './session.js'
+import { Session, code } from './session.js'
 import { icon, button } from './icons.js'
 import { swap } from './controls.js'
 import { shortcuts, asking } from './shortcuts.js'
@@ -49,7 +49,7 @@ export function begin(what) {
   page.help = help
   when('in', () => edit.session ? back() : enter())
   addEventListener('pagehide', e => {
-    // la modifica resta sul telefono, e il comando si libera subito
+    // ricaricando si ritrova la stessa sessione; se non si torna, il telefono la chiude e tiene la modifica
     if (edit.session?.id) edit.session.close(false, true).catch(() => {})
     if (e.persisted) keep = true
   })
@@ -201,7 +201,7 @@ function head() {
   const s = edit.state
   const off = !s || locked()
   const title = s?.title || edit.name || 'CasaDoc'
-  document.title = title
+  // il titolo della pagina resta «CasaDoc»: il browser lo conserva nella cronologia, e i nomi dei file no
   const under = !s ? '' : edit.session.lost ? t('edit_draft_safe') : page.under(s)
   swap($('bar'), button(t('close'), leave, { sign: 'Back', bare: true, name: 'close' }), el('div', { class: 'name' }, el('strong', { class: 'cut', title }, title), el('small', {}, under)),
     s && button(t('undo_step'), undo, { sign: 'Undo', bare: true, key: 'Ctrl+Z', off: off || !s.undo, name: 'undo' }), s && button(t('redo'), redo, { sign: 'Redo', bare: true, key: 'Ctrl+Shift+Z', off: off || !s.redo, name: 'redo' }), ...(s ? page.bar(off) : []),
@@ -237,6 +237,8 @@ const leave = guard(async () => {
 /** Salva come dice [how], e alla fine offre di scaricare il file. Se va male le modifiche ci sono ancora, e si può riprovare. */
 export const save = guard(async how => {
   if (saving || locked()) return
+  const { revision } = edit.state
+  how = { ...how, once: how.once ?? code() }
   const stop = saving = new AbortController()
   const bar = el('progress', { max: 1, 'aria-label': t('saving') })
   say(t('saving'), { inside: bar, act: [t('cancel'), () => stop.abort()], stay: true })
@@ -256,7 +258,7 @@ export const save = guard(async how => {
     } else say(text)
   } catch (e) {
     if (e.name === 'AbortError') return say(t('edit_save_stopped'))
-    if (e instanceof Problem) return say(e.off ? t('edit_save_cut') : e.message, { bad: true, act: [t('retry'), () => save(how)], stay: true })
+    if (e instanceof Problem) return say(e.off ? t('edit_save_cut') : e.message, { bad: true, act: [t('retry'), () => save(e.off && edit.state?.revision === revision ? how : { ...how, once: null })], stay: true })
     throw e
   } finally {
     if (saving === stop) saving = null

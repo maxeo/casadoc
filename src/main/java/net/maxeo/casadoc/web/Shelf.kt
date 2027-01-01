@@ -22,6 +22,8 @@ class Item(
     val picture: File? = null,
     /** Un documento CasaDoc, di cui si legge il testo. */
     val document: Boolean = false,
+    /** Un documento che è un video montato: si apre nell'editor di video. */
+    val montage: Boolean = false,
 )
 
 /** Un posto a cui andare con un tocco; [star] è fra i preferiti dell'app, con [total] è una memoria intera, di cui [free] byte sono liberi. */
@@ -203,6 +205,9 @@ interface Shelf {
 
     /** Mette [bytes] al posto di quelli di impronta [expected]; falso, senza toccare niente, se intanto sono cambiati. */
     fun write(at: String, bytes: ByteArray, expected: String): Boolean
+
+    /** Mette nel Cestino [bytes], quello che c'è in [at] e che si sta per riscrivere. */
+    fun keep(at: String, bytes: ByteArray)
 
     /** Un altro come [at], accanto a lui e col nome suo o uno libero, con dentro [bytes]. */
     fun beside(at: String, bytes: ByteArray): Landed

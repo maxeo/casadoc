@@ -24,6 +24,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -150,6 +151,50 @@ class BrowserEditingTest : BrowserTest() {
         assertTrue(draft in String(q.get("/api/edit/unfinished").second))
         val again = q.post("open", """{"draft":"$draft"}""")
         assertTrue("0.25" in Json.compact(again["project"]!!))
+    }
+
+    /** Ricaricando la pagina si ritrova la stessa sessione, anche mentre si apre; chi non torna la lascia presto. */
+    @Test fun aReloadedPageFindsItsWork() {
+        photo("prova ricaricata.jpg", 900, 600)
+        val p = page()
+        val at = p.at("prova ricaricata.jpg").let { """{"at":${Json.compact(JsonText(it))}}""" }
+        val both = java.util.Collections.synchronizedList(ArrayList<JsonObject>())
+        List(2) { thread { both += p.post("open", at) } }.forEach { it.join() }
+        val id = both.map { it["id"].text }.distinct().single()!!
+        val s = Stream(p, id)
+        s.still()
+        p.act(id, """{"do":"opacity","layer":"${both[0].layer()}","value":0.5}""")
+        p.post("close", """{"id":"$id","leaving":true}""")
+        until("il canale lasciato", 5) { s.over }
+        val again = p.post("open", at)
+        assertEquals(id, again["id"].text)
+        assertTrue(again.yes("undo"))
+        val t = Stream(p, id)
+        t.still()
+        Thread.sleep(BrowserEditing.SOON + 2_000)
+        assertNotNull("chi è tornato resta", app.browserEditing.seat(id))
+        p.post("close", """{"id":"$id","leaving":true}""")
+        until("la sessione lasciata", 20) { app.browserEditing.seat(id) == null }
+        assertEquals(1, app.photoDesk.drafts.all().count { it.value.first.title == "prova ricaricata" })
+    }
+
+    /** Ricaricando mentre un video si apre per la prima volta il montaggio resta uno; aprendolo apposta un'altra volta ne nasce un altro. */
+    @Test fun aReloadedVideoIsOneMontage() {
+        Samples.video(File(folder, "prova ricaricato.mp4"))
+        val p = page()
+        val at = p.at("prova ricaricato.mp4").let { """{"at":${Json.compact(JsonText(it))}}""" }
+        val both = java.util.Collections.synchronizedList(ArrayList<JsonObject>())
+        List(2) { thread { both += p.post("open", at) } }.forEach { it.join() }
+        val id = both.map { it["id"].text }.distinct().single()!!
+        fun made() = app.montageDesk.projects.list().filter { it.name == "prova ricaricato" }
+        val project = made().single()
+        p.act(id, """{"do":"mirror","piece":"${project.clips[0].id}"}""")
+        p.post("close", """{"id":"$id","leaving":true}""")
+        val again = p.post("open", """{"project":"${project.id}"}""")
+        assertEquals(id, again["id"].text)
+        assertTrue(again.yes("undo"))
+        assertNotEquals(id, p.post("open", at)["id"].text)
+        assertEquals(2, made().size)
     }
 
     /** Un posto solo per volta; passando di mano restano anche i passi da annullare. */

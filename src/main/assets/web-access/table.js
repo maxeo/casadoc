@@ -1,9 +1,12 @@
 // Le caselle di un CSV. Di una tabella lunga ci sono sulla pagina solo le righe che si vedono, più qualcuna. Al telefono si mandano i passi fatti,
 // non la tabella: quello che non si è toccato nel file resta scritto com'era.
-import { t, el, button, menu } from './base.js'
+import { t, el, button, menu, say } from './base.js'
 
 const HEIGHT = 34
 const MORE = 15
+// quanto può crescere, per il telefono: una tabella più grande non si riaprirebbe a caselle
+const CELLS = 20_000
+const COLUMNS = 100
 
 /** [changed] a ogni passo, [steps] dice se si può annullare e ripetere. */
 export function table({ rows: read }, { changed, steps: can }) {
@@ -34,6 +37,8 @@ export function table({ rows: read }, { changed, steps: can }) {
     }
   }
   function act(...s) {
+    const [r, c] = [rows.length + (s[0] === 'row'), columns() + (s[0] === 'column')]
+    if ((s[0] === 'row' || s[0] === 'column') && (c > COLUMNS || r * c > CELLS)) return say(t('table_full'), { bad: true })
     done.push(s)
     undone = []
     apply(rows, s)

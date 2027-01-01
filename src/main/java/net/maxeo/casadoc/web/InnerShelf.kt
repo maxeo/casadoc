@@ -80,6 +80,7 @@ class InnerShelf(private val clock: () -> Long) : Shelf {
     override fun drop(part: File) = throw Missing()
     override fun read(at: String, limit: Int) = throw Missing()
     override fun write(at: String, bytes: ByteArray, expected: String) = throw Missing()
+    override fun keep(at: String, bytes: ByteArray) = throw Missing()
     override fun beside(at: String, bytes: ByteArray) = throw Missing()
 
     companion object {

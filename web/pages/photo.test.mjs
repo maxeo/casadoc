@@ -2,9 +2,7 @@
 //   CHROME=http://127.0.0.1:9377 npm run pages [parola]   usa un Chrome già aperto, e fa solo le prove che hanno quella parola nel nome
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
-import { Phone } from "./phone.mjs";
-import { SOUND } from "./sound.mjs";
+import { Phone, modules } from "./phone.mjs";
 
 // come una pagina vera: da un indirizzo che per il browser non è sicuro
 const browser = process.env.CHROME ? await chromium.connectOverCDP(process.env.CHROME) : await chromium.launch({ channel: "chrome", args: ["--host-resolver-rules=MAP phone.test 127.0.0.1"] });
@@ -101,10 +99,25 @@ const layered = (phone) => phone.fresh((x) => {
 });
 
 const tests = {
+  async "il nome del file non resta nella cronologia"() {
+    const p = await open();
+    await p.ready();
+    await p.settled();
+    const kept = await p.page.evaluate(() => JSON.stringify(history.state) + document.title + location.href);
+    assert.ok(!/faro|phone:/.test(kept), kept);
+    // ricaricando si ritrova lo stesso, e tornando ai file si dimentica
+    await p.page.reload();
+    await p.ready();
+    assert.ok(await p.page.evaluate(() => JSON.stringify(Object.values(sessionStorage)).includes("faro.jpg")));
+    await p.click("close");
+    await p.page.waitForURL((u) => u.pathname === "/", { waitUntil: "commit" });
+    assert.equal(await p.page.evaluate(() => JSON.stringify(Object.values(sessionStorage)).includes("faro")), false);
+    await p.end();
+  },
+
   async "ogni testo scritto nei moduli c'è"() {
-    const folder = new URL("../../src/main/assets/web-access/edit/", import.meta.url);
     const known = new Phone();
-    const all = readdirSync(folder).filter((f) => f.endsWith(".js") && !SOUND.includes(f)).flatMap((f) => [...readFileSync(new URL(f, folder), "utf8").matchAll(/\bt\('(\w+)'|'(edit_\w+)'/g)].map((m) => m[1] ?? m[2]));
+    const all = [...modules("photo.js").values()].flatMap((code) => [...code.matchAll(/\bt\('(\w+)'|'(edit_\w+)'/g)].map((m) => m[1] ?? m[2]));
     assert.deepEqual([...new Set(all)].filter((k) => !(k in known.edit) && !(k in known.web)), []);
   },
 
@@ -442,6 +455,47 @@ const tests = {
     await p.page.locator("#ask .end button", { hasText: p.phone.edit.edit_discard }).click();
     await p.page.waitForURL(/\/$/, { waitUntil: "commit" });
     assert.equal(p.phone.closed.at(-1).discard, true);
+    await p.end();
+  },
+
+  async "ricaricando si ritrova lo stesso lavoro, coi passi da annullare"() {
+    const p = await open();
+    await p.ready();
+    await p.page.keyboard.press("t");
+    await p.does("add-empty", () => p.click("add-empty"));
+    await p.does("add-empty", () => p.click("add-empty"));
+    const id = p.phone.id;
+    const again = async () => {
+      await p.page.reload();
+      await p.ready();
+      await p.settled();
+      await p.page.waitForTimeout(300);
+      for (const where of ["#ask", "#banner"]) assert.equal(await p.page.locator(where).isVisible(), false, where);
+      assert.equal(await p.page.locator("[role=alert]").count(), 0);
+    };
+    await again();
+    assert.equal(p.phone.id, id);
+    assert.equal(p.phone.project.layers.length, 3);
+    await p.click("undo");
+    await p.page.locator('[data-k="redo"]:not([disabled])').waitFor();
+    assert.equal(p.phone.project.layers.length, 2);
+    await again();
+    await p.click("redo");
+    await p.page.locator('[data-k="redo"][disabled]').waitFor();
+    assert.equal(p.phone.project.layers.length, 3);
+    // tornando tardi la sessione è finita: si riprende la modifica, senza chiedere niente
+    await p.page.goto("about:blank");
+    p.phone.shut();
+    await p.page.goBack();
+    await p.ready();
+    await p.settled();
+    assert.notEqual(p.phone.id, id);
+    assert.equal(p.phone.project.layers.length, 3);
+    // se non c'è più, lo si dice
+    p.phone.gone = "Il file non c'è più.";
+    p.phone.shut();
+    await p.page.reload();
+    await p.page.locator("[role=alert]").getByText(p.phone.gone).waitFor();
     await p.end();
   },
 

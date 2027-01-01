@@ -115,6 +115,46 @@ class WebFilesTest {
         assertArrayEquals(bytes, phone("a.bin").readBytes())
     }
 
+    /** Uno solo non toglie il posto agli altri, e quello che lascia a metà non resta per sempre. */
+    @Test fun uploadsAreCountedForEach() {
+        fun begin(who: Browser, n: Int) = who.part(top, "x$n.txt", 10)
+        val ids = (1..Uploads.EACH).map { begin(b, it).json["id"].text!! }
+        begin(b, 0).let {
+            assertEquals(409, it.status)
+            assertNotNull(it.json["error"].text)
+        }
+        val other = kit.inside()
+        assertEquals(200, begin(other, 0).status)
+        b.post("/api/part/drop", of("id" to say(ids[0])))
+        assertEquals("finito uno ce n'è posto per un altro", 200, begin(b, 0).status)
+        // uscendo i suoi se ne vanno, quelli degli altri no
+        b.post("/api/leave")
+        assertEquals(404, other.get("/api/part", "id" to ids[1]).status)
+        assertEquals(1, leftovers.size)
+        // scollegato dal telefono: lo si aspetta un po', e rientrando riprende
+        fun out() = kit.access.guests.forEach(kit.access::disconnect)
+        val id = other.part(top, "a.bin", 4).json["id"].text!!
+        out()
+        kit.uploads.tidy()
+        kit.time.addAndGet(Uploads.AWAY - 60_000)
+        kit.uploads.tidy()
+        val again = kit.inside()
+        assertEquals(409, again.fill(id, 2, ByteArray(2)).status)
+        assertTrue(again.fill(id, 0, ByteArray(4)).json.yes("done"))
+        kit.time.addAndGet(120_000)
+        kit.uploads.tidy()
+        assertTrue(leftovers.toString(), leftovers.isEmpty())
+    }
+
+    /** Quelli di chi è uscito lasciano il posto anche prima. */
+    @Test fun abandonedUploadsMakeRoom() {
+        for (i in 1..5) kit.inside().let { g -> repeat(Uploads.EACH) { n -> assertEquals(200, g.part(top, "$i-$n.txt", 10).status) } }
+        assertEquals(429, b.part(top, "mio.txt", 10).status)
+        kit.access.guests.first { it.sign != b.sign }.let(kit.access::disconnect)
+        assertEquals(200, b.part(top, "mio.txt", 10).status)
+        assertEquals(100, leftovers.size)
+    }
+
     @Test fun moreThanSaidIsRefused() {
         val id = b.part(top, "a.bin", 10).json["id"].text!!
         assertEquals(400, b.fill(id, 0, ByteArray(20)).status)
@@ -434,6 +474,36 @@ class WebFilesTest {
         assertFalse("allow-same-origin" in rule)
     }
 
+    /** Un file ostile non apre nemmeno un collegamento in anticipo, che la regola della cornice non ferma, comunque lo scriva. */
+    @Test fun aHostilePageConnectsNowhere() {
+        val out = "http://evil.example"
+        val tricks = listOf("<link rel=preconnect href=$out>", "<link data-x=\" rel='stylesheet'>\" rel=preconnect href='$out'>", "<LINK/rel='dns-prefetch'/href='$out'>", "<link\nrel=stylesheet rel=preconnect href='$out' x='>'>",
+            "<link rel='stylesheet preconnect' href='$out'>", "<link rel=preconnect rel=stylesheet href='$out'>", "<p title=\"<link rel=stylesheet href='><link rel=preconnect href=$out>'>\">", "<!-- <link rel=stylesheet href='--><link rel=preconnect href=$out>'> -->",
+            "<iframe srcdoc=\"&lt;link rel=preconnect href='$out'&gt;\"></iframe>", "<IFRAME =x srcdoc='&#60;link rel=preconnect href=$out>'></iframe>", "<meta http-equiv=refresh content='0;url=$out'>", "<link http-equiv=refresh content='0;url=$out'>",
+            "<svg><link rel=preconnect href='$out'/></svg>", "<template shadowrootmode=open><link rel=preconnect href='$out'></template>", "<link rel=preconnect href='$out'")
+        for (where in listOf<(String) -> String>({ "<!doctype html><html><head>$it</head><body><p>Testo</p></body></html>" }, { "$it<html><head></head><body><p>Testo</p></body></html>" }, { "<p>Testo</p>$it" })) for (trick in tricks) {
+            phone("ostile.html").writeText(where(trick))
+            val id = open(top + "ostile.html").json["id"].text!!
+            b.framed(id, "open")
+            val text = b.framed(id, Regex("<iframe[^>]* src=\"([^\"]+)\"").find(b.framed(id, "part/0").text)!!.groupValues[1]).text
+            // un link è nostro o non c'è; una cornice ha già il suo contenuto, e un meta il suo ordine
+            for (m in Regex("<(link|iframe|meta)[\\s/>]", RegexOption.IGNORE_CASE).findAll(text)) assertTrue("$trick\n$text", listOf("<link rel=\"stylesheet\" href=\"", "<iframe srcdoc=&#32; ", "<meta http-equiv=x ").any { text.startsWith(it, m.range.first) })
+            for (m in Regex("<link rel=\"stylesheet\" href=\"([^\"]*)\"([^>]*)>").findAll(text)) assertTrue(trick, '<' !in m.groupValues[1] && '>' !in m.groupValues[1] && m.groupValues[2].isEmpty())
+            b.post("/api/close", of("id" to say(id)))
+        }
+    }
+
+    /** I fogli di stile restano, scritti da noi. */
+    @Test fun styleSheetsAreKept() {
+        assertEquals("<link rel=\"stylesheet\" href=\"m1?a=1&amp;b\" media=\"print\"><p>", ForeignPage.closed("<link type='text/css' media=print href='m1?a=1&amp;b' rel=StyleSheet /><p>"))
+        assertEquals("<link rel=\"stylesheet\" href=\"m1\">", ForeignPage.closed("<link rel=stylesheet href=m1 media='x\"onload'>"))
+        assertEquals("<p>a<b</p>", ForeignPage.closed("<p>a<b</p>"))
+        // tanti tag mai chiusi non devono costare
+        val since = System.nanoTime()
+        for (tag in listOf("<link a ", "<link a=", "<link a='", "<link a=\"", "<link a='<link b=\"", "<link/")) ForeignPage.closed(tag.repeat(500_000))
+        assertTrue(System.nanoTime() - since < 20_000_000_000)
+    }
+
     @Test fun whatEntersTheVaultCloses() {
         val file = kit.library.createFile("riga".byteInputStream(), "a.txt", null)
         val id = open("docs:i/$file").json["id"].text!!
@@ -553,6 +623,73 @@ class WebFilesTest {
         for (bad in listOf(list(say("set"), number(9), number(0), say("x")), list(say("set"), number(0), number(500), say("x")), list(say("no_row"), number(-1)), list(say("boh")), list())) assertEquals(Json.compact(bad), 400, save(at, s["digest"].text!!, "steps" to list(bad), "separator" to say(";")).status)
         // come testo
         assertNotNull(edit(at, asText = true).json["id"].text)
+    }
+
+    /** Quello che non si apre in modifica non si riscrive nemmeno chiedendolo a mano. */
+    @Test fun onlyTextsAreSaved() {
+        val pdf = "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
+        phone("contratto.pdf").writeText(pdf)
+        val inside = "docs:i/" + kit.library.createFile(pdf.byteInputStream(), "contratto.pdf", null)
+        for (at in listOf(top + "contratto.pdf", inside)) {
+            assertEquals(409, edit(at).status)
+            for (more in listOf(arrayOf(), arrayOf("both" to JsonBool(true), "base" to say(pdf)))) assertEquals(409, save(at, digest(pdf.toByteArray()), "text" to say("perso"), *more).status)
+            assertEquals(pdf, b.get("/api/file", "at" to at).text)
+        }
+        assertEquals(1, b.list(top).keys.count { "contratto" in it })
+        assertTrue(bin("phone").isEmpty() && bin("docs").isEmpty())
+    }
+
+    /** Quello che c'era prima si ritrova nel Cestino: una volta sola, finché a riscriverlo è chi l'ha scritto. */
+    @Test fun whatIsRewrittenGoesToTheBin() {
+        val note = "docs:i/" + kit.library.create("Spesa").also { kit.library.saveText(it, "prima") }
+        val file = "docs:i/" + kit.library.createFile("prima".byteInputStream(), "foglio.txt", null)
+        phone("Foto/riga.txt").writeText("prima")
+        for (at in listOf(top + "Foto/riga.txt", note, file)) {
+            val side = at.substringBefore(':')
+            val before = bin(side).size
+            var s = save(at, edit(at).json["digest"].text!!, "text" to say("uno")).json
+            s = save(at, s["digest"].text!!, "text" to say("due")).json
+            assertEquals(at, before + 1, bin(side).size)
+            // l'ha cambiato qualcun altro: anche la sua versione resta
+            when (at) {
+                note -> kit.library.saveText(at.drop(7), "telefono")
+                file -> kit.library.replaceFile(at.drop(7), "telefono".toByteArray()) { true }
+                else -> phone("Foto/riga.txt").writeText("telefono")
+            }
+            save(at, digest("telefono".toByteArray()), "text" to say("tre"))
+            assertEquals("tre", b.get("/api/text", "at" to at).text)
+            val all = bin(side)
+            assertEquals(at, before + 2, all.size)
+            // ripristinati stanno accanto a quello di adesso
+            val folder = if (side == "docs") "docs" else top + "Foto"
+            b.post("/api/restore", ats(*all.map { it["at"].text!! }.toTypedArray()))
+            val texts = (b.get("/api/list", "at" to folder).json["items"] as JsonArray).items.map { it as JsonObject }.filter { !it.yes("folder") }.map { b.get("/api/text", "at" to it["at"].text!!).text }
+            assertTrue("$at $texts", texts.containsAll(listOf("prima", "telefono", "tre")))
+        }
+        assertTrue(leftovers.toString(), leftovers.isEmpty())
+    }
+
+    /** I passi sulla tabella sono contati, e così quanto può crescere: una richiesta piccola non dà ore di lavoro. */
+    @Test fun tableStepsHaveALimit() {
+        val at = top + "a.csv"
+        phone("a.csv").writeText("a;b\n")
+        val digest = edit(at).json["digest"].text!!
+        fun ask(steps: List<JsonValue>) = save(at, digest, "steps" to JsonArray(steps), "separator" to say(";"))
+        val pair = listOf(list(say("column"), number(0)), list(say("no_column"), number(0)))
+        ask(List(2_501) { pair }.flatten()).let {
+            assertEquals(409, it.status)
+            assertNotNull(it.json["error"].text)
+        }
+        // 4000 righe di 2 caselle ci stanno, di 6 no
+        ask(List(4_000) { list(say("row"), number(0)) } + List(4) { list(say("column"), number(0)) }).let {
+            assertEquals(409, it.status)
+            assertNotNull(it.json["error"].text)
+        }
+        assertEquals("a;b\n", phone("a.csv").readText())
+        // il peggio che si può chiedere, e quello che fa chi lavora tanto
+        val since = System.nanoTime()
+        assertEquals(200, ask(List(4_990) { list(say("row"), number(0)) } + List(5) { pair }.flatten()).status)
+        assertTrue(System.nanoTime() - since < 20_000_000_000)
     }
 
     @Test fun onlyTextsAreEdited() {

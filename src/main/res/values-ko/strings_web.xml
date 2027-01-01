@@ -74,6 +74,8 @@
     <string name="web_page_cannot_show">브라우저에서 이 파일을 표시할 수 없습니다. 다운로드하세요.</string>
     <string name="web_only_copy">문서와 휴대전화 파일 사이에서는 복사만 할 수 있습니다.</string>
     <string name="web_nothing_to_undo">실행 취소할 작업이 없습니다.</string>
+    <string name="web_too_many_steps">한 번에 변경한 내용이 너무 많습니다. 조금씩 나누어 저장하세요.</string>
+    <string name="web_too_many_uploads">완료되지 않은 업로드가 너무 많습니다. 일부를 완료하거나 취소하세요.</string>
     <string name="web_page_bin_locked">잠금으로 보호된 항목은 휴대전화에서만 복원할 수 있습니다.</string>
     <string name="web_page_places">위치</string>
     <string name="web_page_links">바로가기</string>

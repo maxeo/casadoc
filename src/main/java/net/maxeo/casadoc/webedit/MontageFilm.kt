@@ -3,7 +3,6 @@
 package net.maxeo.casadoc.webedit
 
 import android.content.Context
-import android.media.MediaFormat
 import android.os.Handler
 import android.os.HandlerThread
 import androidx.media3.common.C
@@ -26,9 +25,10 @@ import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
-import net.maxeo.casadoc.retouch.VideoSource
+import net.maxeo.casadoc.studio.AAC_SILENCE
 import net.maxeo.casadoc.studio.ClipSoundProcessor
 import net.maxeo.casadoc.studio.DuckCurves
+import net.maxeo.casadoc.studio.ExactSound
 import net.maxeo.casadoc.studio.Montage
 import net.maxeo.casadoc.studio.MontageExport
 import net.maxeo.casadoc.studio.SoftMixer
@@ -97,7 +97,6 @@ internal class MontageFilm(
             // la misura è quella del montaggio intero, da qualunque punto si guardi
             val plan = ExportPlan.of(shown.copy(clips = shown.clips.filter { it.file != blank }.ifEmpty { shown.clips }), sources::info, light = true) ?: throw FileProblem(UiText(R.string.studio_export_failed))
             val curves = curves(::check)
-            val delay = delay(shown)
             check()
             // chi ferma da qui in poi trova il thread
             synchronized(lock) {
@@ -105,7 +104,7 @@ internal class MontageFilm(
                 val t = HandlerThread("web-film").apply { start() }
                 thread = t
                 Handler(t.looper).also { handler = it }
-            }.post { attempt(rest.project.without(missing, blank), plan, curves, delay, MontageExport.ways(shown, plan.losesHdr)) }
+            }.post { attempt(rest.project.without(missing, blank), plan, curves, MontageExport.ways(shown, plan.losesHdr)) }
             while (type == null && problem == null && chunks.isEmpty()) {
                 check()
                 Thread.sleep(20)
@@ -121,26 +120,15 @@ internal class MontageFilm(
         }
     }
 
-    /** Il silenzio con cui comincia il suono compresso delle riprese: Transformer non lo toglie, e tutto quello che si sente arriva dopo. Conta quello del primo pezzo che suona. */
-    private fun delay(p: VideoProject): Long {
-        val starts = p.starts
-        val c = p.clips.withIndex().firstOrNull { (i, c) -> starts[i] + c.length > from && !c.still && !c.sound.muted && !p.mutedFirst && sources.audio(c.file) }?.value ?: return 0
-        return runCatching {
-            VideoSource.read(context, c.file) { x -> (0 until x.trackCount).map(x::getTrackFormat) }.first { MimeTypes.isAudio(it.getString(MediaFormat.KEY_MIME)) }.let { f ->
-                if (f.containsKey(MediaFormat.KEY_ENCODER_DELAY)) (f.getInteger(MediaFormat.KEY_ENCODER_DELAY) * 1_000_000L / f.getInteger(MediaFormat.KEY_SAMPLE_RATE) / c.speed).toLong() else 0
-            }
-        }.getOrDefault(0).coerceIn(0, LEAD / 2)
-    }
-
     // sul thread di Transformer
-    private fun attempt(p: VideoProject, plan: ExportPlan, curves: DuckCurves, delay: Long, ways: List<Pair<Int, Int>>) {
+    private fun attempt(p: VideoProject, plan: ExportPlan, curves: DuckCurves, ways: List<Pair<Int, Int>>) {
         if (over) return end(null)
         val (toneMap, hardware) = ways.first()
         fun failed(e: Exception) {
             // finché non è partito niente si può provare in un altro modo, come esportando
             if (!over && type == null && ways.size > 1) {
                 AppLog.info(TAG, LogEvent.TRIM, e)
-                attempt(p, plan, curves, delay, ways.drop(1))
+                attempt(p, plan, curves, ways.drop(1))
             } else end(e)
         }
         try {
@@ -151,9 +139,9 @@ internal class MontageFilm(
                 sources::audio, sources::frameAt, toneMap, hardware = hardware)
             val encoders = DefaultEncoderFactory.Builder(context).setEnableFallback(true)
                 .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(BITRATE).setiFrameIntervalSeconds(PIECE / 1000f).build()).build()
-            transformer = Transformer.Builder(context).setLooper(thread!!.looper).setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC)
+            transformer = Transformer.Builder(context).setLooper(thread!!.looper).setAssetLoaderFactory(ExactSound.loaders(context)).setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC)
                 .setPortraitEncodingEnabled(true)
-                .setEncoderFactory(encoders).setAudioMixerFactory(SoftMixer.Factory()).setMuxerFactory(Out(delay))
+                .setEncoderFactory(encoders).setAudioMixerFactory(SoftMixer.Factory()).setMuxerFactory(Out())
                 // fermo ad aspettare il browser non è bloccato
                 .setMaxDelayBetweenMuxerSamplesMs(C.TIME_UNSET)
                 .addListener(object : Transformer.Listener {
@@ -220,13 +208,13 @@ internal class MontageFilm(
         throw IOException("interrotto", problem)
     }
 
-    private inner class Out(private val delay: Long) : Muxer.Factory {
-        override fun create(path: String): Muxer = Pieces(delay)
+    private inner class Out : Muxer.Factory {
+        override fun create(path: String): Muxer = Pieces()
         override fun getSupportedSampleMimeTypes(trackType: Int): ImmutableList<String> =
             if (trackType == C.TRACK_TYPE_VIDEO) ImmutableList.of(MimeTypes.VIDEO_H264) else if (trackType == C.TRACK_TYPE_AUDIO) ImmutableList.of(MimeTypes.AUDIO_AAC) else ImmutableList.of()
     }
 
-    private inner class Pieces(private val delay: Long) : Muxer {
+    private inner class Pieces : Muxer {
         private val fragments = Fragments { b ->
             type = type ?: kind
             chunks += b
@@ -242,7 +230,7 @@ internal class MontageFilm(
             if (MimeTypes.isVideo(format.sampleMimeType)) {
                 picture = it
                 kind = "video/mp4; codecs=\"${avc(format.initializationData.first())}, mp4a.40.2\""
-            } else sound = LEAD - delay - SILENCE * 1_000_000L / format.sampleRate + format.encoderDelay * 1_000_000L / format.sampleRate
+            } else sound = LEAD - AAC_SILENCE * 1_000_000L / format.sampleRate + format.encoderDelay * 1_000_000L / format.sampleRate
         }
 
         override fun writeSampleData(trackId: Int, byteBuffer: ByteBuffer, bufferInfo: BufferInfo) {
@@ -282,9 +270,6 @@ internal class MontageFilm(
 
         /** Il suono compresso comincia con un silenzio, coi tempi sotto lo zero che MSE non accetta: tutto si sposta avanti di questo, e il browser torna indietro. */
         private const val LEAD = 200_000L
-
-        /** Quanto dura davvero quel silenzio col codificatore di Android, in campioni: ne dichiara 1600, ma misurando lampi e bip sono questi. */
-        private const val SILENCE = 2048
 
         private const val WAIT = 8L
         private const val LATE = 10_000L

@@ -1,7 +1,7 @@
 // La pagina di «Dal computer»: mette insieme i pezzi e ascolta i tasti.
 import { $, my, t, el, keys, question, shut } from './base.js'
 import { start } from './door.js'
-import { go, here, news, up } from './files.js'
+import { go, here, news, up, wayOf } from './files.js'
 import { how, inList, openChosen, pickAll, pickNone, set, step, toggle, chosen } from './list.js'
 import { acts, clipped, pasted, forgetClip } from './actions.js'
 import { backed, unsaved } from './look.js'
@@ -62,7 +62,7 @@ addEventListener('popstate', e => {
   if ($('ask').open) $('ask').close()
   if (backed()) return
   // chiudendo quello che si guardava si torna qui: la cartella è già questa
-  const [at, q] = [e.state?.at ?? 'docs', e.state?.q ?? null]
+  const { at, q } = wayOf(e.state)
   if (at !== here.at || q !== here.q) go(at, q, true)
 })
 addEventListener('beforeunload', e => {
