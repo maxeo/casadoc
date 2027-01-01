@@ -1,12 +1,12 @@
 # CasaDoc Privacy Policy
 
-Effective from 31 December 2026
+Effective from 1 January 2027
 
 This policy covers the Android app **CasaDoc**, published by **Maxeo**.
 
 ## In short
 
-CasaDoc does not send us any data. What you open, write or record stays on your phone unless you decide to move it elsewhere. The app connects only to the servers and cloud services you add, and it does so directly, without going through us; and to GitHub, if you ask to download the sample files or the file needed to cut out photos. Once a day it asks the Play Store or GitHub whether there is a new version: you can turn this off. If you turn on “From your computer”, the people you let in from your own network see your files in their browser. There are no CasaDoc accounts, ads, usage statistics or tracking tools.
+CasaDoc does not send us any data. What you open, write or record stays on your phone unless you decide to move it elsewhere. The app connects only to the servers and cloud services you add, and it does so directly, without going through us; and to GitHub, if you ask to download the sample files or the file needed to cut out photos. Once a day it asks the Play Store or GitHub whether there is a new version: you can turn this off. If you turn on “From your computer”, the people you let in from your own network can see and change your files in their browser, or use the app from another phone. There are no CasaDoc accounts, ads, usage statistics or tracking tools.
 
 ## What the app accesses, and why
 
@@ -46,7 +46,10 @@ The server or service you chose handles data under its own privacy policy.
 With “From your computer” your phone opens a page that can be seen in the browser of another device on the same local network. It is off until you turn it on; a notification reminds you that it is on, and you can stop it whenever you like. It stops by itself if you change network or if nobody uses it.
 
 - **Who gets in.** Only a browser whose code you scan, a device you approve, or someone who knows the password you chose. You see who is connected, with the type of browser and its address on the network, and you can disconnect them. This information stays in the phone's memory while the page is on and is not saved.
-- **What they can do.** View, download, upload, rename, move and delete the files on your phone and your documents, including those protected by the app lock. The vault, connections to servers and settings can't be reached. Backups can't be opened, downloaded or moved; if you renamed one, it shows in the list of the phone's files like any other file, but its contents don't come out.
+- **What they can do from the page.** Open, download, upload, rename, move and delete the files on your phone and your documents, including those protected by the app lock, and edit texts, tables, photos, videos and audio. The phone does the work, and drafts stay there. Connections to servers can't be reached from the page. Backups can't be opened, downloaded or moved; if you renamed one, it shows in the list of the phone's files like any other file, but its contents don't come out.
+- **The whole app.** The browser can also show the app as it is, to use it from another phone or a tablet: it receives the images of the screen, and touches and typed text go back to the phone. The connections to servers you added can be used from there too. What the app lock protects stays closed, and your phone's clipboard can't be read. One device at a time can use it.
+- **What stays only on the phone.** The vault, the settings, the camera and the microphone can never be reached, and backups can't be made or restored from there. While the app is open on another device, the vault stays closed on the phone too.
+- **What stays in the browser.** A cookie that keeps you signed in, removed when you leave, and one that lasts three minutes while waiting to be let in. The page's preferences, such as grid or list, stay until you clear the site's data. The name and location of the file you are editing and of unfinished uploads stay in the tab, and are erased when you leave or close it. The phone asks the browser not to keep the files it shows; those you download stay on that device. No cookie is used to track you.
 - **Where data travels.** Directly from your phone to the other device, without going through the internet or through us.
 - **Protection.** The connection is **not encrypted**: anyone on the same network can read what passes through, including the password. Use it only on a network you trust, never on public ones.
 - **The password** is stored only on your phone, encrypted with a key kept by Android.
@@ -98,7 +101,7 @@ If you report a problem from the app, it opens GitHub in your browser with the t
 - If you make a backup from the app, the file goes where you choose. You can protect it with a password, which we do not know and cannot recover.
 - If you turn on automatic backups, the app makes one by itself in the folder or connection you chose. The password is not saved: the phone keeps a key derived from it, encrypted with a key held by Android, and deletes it when you turn them off.
 - Widgets show titles and text on your home screen, only if you add them.
-- The app keeps its settings, your place in files and temporary copies, such as thumbnails, on your phone.
+- The app keeps its settings, your place in files, drafts of the photos, videos and audio you are editing, and temporary copies, such as thumbnails, on your phone.
 - What you delete from your phone goes to the trash and is erased after the time set in the settings (30 days unless you change it). You can empty it whenever you like. What you delete from a server follows that server's rules, and the app tells you beforehand whether it can be recovered.
 - The error log stays on your phone, is excluded from CasaDoc and Android backups and is shared only if you choose to share it.
 - Uninstalling the app erases everything in its private storage, including sign-in details. The files on your phone stay where they are, including those in the file trash. Android may ask whether to keep the app's data: if you do, the vault's encrypted files stay too, but only the recovery code opens them.
