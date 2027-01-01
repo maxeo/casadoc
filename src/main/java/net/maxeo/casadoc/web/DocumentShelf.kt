@@ -55,7 +55,7 @@ class DocumentShelf(
         true
     }
 
-    private fun item(d: DocumentSummary) = Item("$TOP:i/${d.id}", d.title, false, d.size, d.changed, d.file ?: d.cover, document = d.file == null)
+    private fun item(d: DocumentSummary) = Item("$TOP:i/${d.id}", d.title, false, d.size, d.changed, d.file ?: d.cover, document = d.file == null, montage = d.montage)
 
     private fun compare(a: String, b: String) = String.CASE_INSENSITIVE_ORDER.compare(a, b)
 

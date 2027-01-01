@@ -93,7 +93,8 @@ export function icon(name, kind = '') {
 /** Come si chiama un tasto sulle tastiere di chi legge: `Ctrl+Delete` → «Ctrl+Canc». */
 export const keys = combo => {
   const names = t('key_names').split('|')
-  return combo.split('+').map(k => names[['Ctrl', 'Shift', 'Delete', 'Enter', 'Space'].indexOf(k)] ?? k).join('+')
+  const arrows = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' }
+  return combo === '+' ? combo : combo.split('+').map(k => names[['Ctrl', 'Shift', 'Delete', 'Enter', 'Space'].indexOf(k)] ?? arrows[k] ?? k).join('+')
 }
 
 /** Un pulsante. [bare]: solo l'icona, e il nome lo dice il suggerimento; [key]: il tasto che fa lo stesso; [short]: su uno schermo medio resta l'icona. */

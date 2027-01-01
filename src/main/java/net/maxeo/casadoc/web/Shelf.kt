@@ -22,6 +22,8 @@ class Item(
     val picture: File? = null,
     /** Un documento CasaDoc, di cui si legge il testo. */
     val document: Boolean = false,
+    /** Un documento che è un video montato: si apre nell'editor di video. */
+    val montage: Boolean = false,
 )
 
 /** Un posto a cui andare con un tocco; [star] è fra i preferiti dell'app, con [total] è una memoria intera, di cui [free] byte sono liberi. */

@@ -349,7 +349,7 @@ class WebSite(
             x.document -> "document"
             else -> Category.of(x.name)?.name?.lowercase() ?: "other"
         }),
-        "view" to viewOf(x)?.let(::JsonText), "picture" to JsonBool(pictured(x)))
+        "montage" to JsonBool(true).takeIf { x.montage }, "view" to viewOf(x)?.let(::JsonText), "picture" to JsonBool(pictured(x)))
 
     private fun viewOf(x: Item): String? {
         val extension = FileTypes.extensionOf(x.name)

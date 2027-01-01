@@ -47,6 +47,6 @@ private val TEXTS = listOf(
     "bold" to R.string.document_bold, "italic" to R.string.document_italic, "heading" to R.string.document_heading, "bullet" to R.string.document_list, "task" to R.string.card_tasks, "quote" to R.string.document_quote, "link_text" to R.string.edit_link,
     "as_text" to R.string.common_text, "table" to R.string.edit_table, "table_empty" to R.string.edit_table_empty, "column" to R.string.edit_column, "row" to R.string.edit_row, "cell" to R.string.edit_cell,
     "row_above" to R.string.edit_row_above, "row_below" to R.string.edit_row_below, "row_delete" to R.string.edit_row_delete, "column_left" to R.string.edit_column_left, "column_right" to R.string.edit_column_right, "column_delete" to R.string.edit_column_delete,
-    "add_row" to R.string.edit_add_row,
+    "add_row" to R.string.edit_add_row, "montage_begun" to R.string.webedit_montage_begun, "montage_resume" to R.string.webedit_montage_resume, "montage_new" to R.string.webedit_montage_new,
     "cancel" to R.string.common_cancel, "close" to R.string.common_close, "failed" to R.string.files_failed,
 )
