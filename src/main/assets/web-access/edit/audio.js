@@ -120,7 +120,7 @@ function tools() {
   swap(parts.tools, sign('split', 'Split', 'split', split, { key: 'S', off }), sign('from', 'From', 'span_from', () => from(), { key: 'I', off, bare: true }), sign('to', 'To', 'span_to', () => to(), { key: 'O', off, bare: true }),
     deck.span && sign('keep', 'Range', 'keep_span', () => keep(), { off }), sign('copy', 'Copy', 'copy', () => copy(), { key: 'Ctrl+C', off }), sign('paste', 'Paste', 'paste', () => paste(), { key: 'Ctrl+V', off }),
     sign('remove', 'Trash', 'remove', () => remove(), { key: 'Delete', off }), some && sign('let-go', 'Close', 'let_go', () => letGo(), { key: 'Esc' }),
-    sign('add', 'Add', 'add_audio', e => addSounds(e.currentTarget), { off }), sign('quiet', 'Apart', 'quiet_add', e => quiet(e.currentTarget), { off, bare: true }), sign('pauses', 'Cut', 'pauses', () => pausing(), { off, bare: true, on: !!gaps }), sign('bed', 'Music', 'bed', e => bedding(e.currentTarget), { off, bare: true, on: !!edit.state.project.bed }),
+    sign('add', 'Add', 'add_audio', e => addSounds(e.currentTarget), { off }), sign('quiet', 'Apart', 'quiet_add', e => quiet(e.currentTarget), { off }), sign('pauses', 'Cut', 'pauses', () => pausing(), { off, on: !!gaps }), sign('bed', 'Music', 'bed', e => bedding(e.currentTarget), { off, on: !!edit.state.project.bed }),
     el('span', { class: 'grow' }), button(t('zoom_out'), () => waves.by(1 / 1.5), { sign: 'Minus', bare: true, key: '-', name: 'zoom-out' }), small('whole', t('whole'), () => waves.whole(), { kind: 'plain', key: '0' }), button(t('zoom_in'), () => waves.by(1.5), { sign: 'Add', bare: true, key: '+', name: 'zoom-in' }))
 }
 
