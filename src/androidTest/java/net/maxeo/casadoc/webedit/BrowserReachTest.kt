@@ -233,7 +233,7 @@ class BrowserReachTest : BrowserTest() {
         assertEquals(listOf(f.name), closed.list()!!.toList())
     }
 
-    /** Un file che il browser non raggiunge in un montaggio manca: niente immagine, né miniatura, né copia; il resto si vede. */
+    /** Un file che il browser non raggiunge in un montaggio manca: niente immagine, né nome, né copia; il resto si vede. */
     @Test fun aMontageKeepsItsHiddenFiles() {
         val f = photo("prova nascosta.jpg", 1280, 720).into(closed)
         photo("prova vista.jpg", 1280, 720)
@@ -241,8 +241,10 @@ class BrowserReachTest : BrowserTest() {
         val o = p.montage(montage(Clip("a", f, 0, 2_000_000, still = true), Clip("b", File(folder, "prova vista.jpg"), 0, 2_000_000, still = true)))
         val id = o["id"].text!!
         val files = (o["files"] as JsonObject).fields.entries.associate { (code, about) -> (about as JsonObject)["name"].text!! to (code to about) }
-        assertTrue(Json.compact(o), files.getValue(f.name).second.yes("missing") && !files.getValue("prova vista.jpg").second.yes("missing"))
-        assertEquals(404, p.get("/api/edit/frame", "id" to id, "file" to files.getValue(f.name).first).first)
+        val hidden = files.values.single { it.second.yes("missing") }.first
+        assertFalse(Json.compact(o), files.getValue("prova vista.jpg").second.yes("missing"))
+        assertFalse("nemmeno il nome: ${Json.compact(o)}", "nascosta" in Json.compact(o))
+        assertEquals(404, p.get("/api/edit/frame", "id" to id, "file" to hidden).first)
         assertEquals(200, p.get("/api/edit/frame", "id" to id, "file" to files.getValue("prova vista.jpg").first).first)
         val s = Stream(p, id)
         p.post("view", """{"id":"$id","at":1000000,"side":640}""")
