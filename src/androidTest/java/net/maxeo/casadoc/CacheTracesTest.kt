@@ -303,6 +303,46 @@ class CacheTracesTest {
         }
     }
 
+    /** Quelle di cui non si sa niente se ne andrebbero: lo si dice prima, e si può annullare. Di quelle che si conoscono non si dice niente. */
+    @Test fun unknownPhotosAreSaidBefore() {
+        val id = document("foto.png", picture(Color.RED))
+        val collage = app.filesDir.resolve("collage")
+        fun asked(model: AppViewModel): String {
+            ask { model.vaultItems.transfers.askMoveIn(setOf(id), emptyList()) }
+            told(tr(R.string.vault_items_traces))
+            return words(instrumentation.uiAutomation.rootInActiveWindow).first { tr(R.string.vault_items_traces) in it }
+        }
+        fun cancel(model: AppViewModel) {
+            fun find(n: AccessibilityNodeInfo?): AccessibilityNodeInfo? = n?.let { x -> if (x.text?.toString() == tr(R.string.common_cancel)) x else (0 until x.childCount).firstNotNullOfOrNull { find(x.getChild(it)) } }
+            var at = find(instrumentation.uiAutomation.rootInActiveWindow)
+            while (at != null && !at.isClickable) at = at.parent
+            at!!.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            until("annullato") { ask { model.vaultItems.ask == null } }
+        }
+        try {
+            inApp { model ->
+                pages(model, listOf(library.file(id)!!, onPhone("telefono.png", picture(Color.BLUE))))
+                collage.mkdirs()
+                File(collage, "out_a.jpg").writeText("foto")
+                assertEquals("una domanda in più", tr(R.string.vault_items_traces), asked(model))
+                cancel(model)
+                val page = File(pages, "${UUID.randomUUID()}.jpg").also { it.writeText("foto") }
+                asked(model).let { said -> assertTrue("il PDF: $said", "PDF" in said) }
+                cancel(model)
+                assertTrue("annullando resta", page.exists())
+                page.delete()
+                val photo = File(collage, "${UUID.randomUUID()}.jpg").also { it.writeText("foto") }
+                asked(model).let { said -> assertTrue("il collage: $said", "ollage" in said && "PDF" !in said) }
+                cancel(model)
+                assertTrue("annullando resta", photo.exists())
+                assertTrue(library.has(id))
+                ask { model.photoPdf.close() }
+            }
+        } finally {
+            collage.deleteRecursively()
+        }
+    }
+
     @Test fun copiesForACollage() {
         val ids = List(2) { document("foto$it.txt", "foto $it".toByteArray()) }
         val folder = app.filesDir.resolve("collage").also { it.mkdirs() }

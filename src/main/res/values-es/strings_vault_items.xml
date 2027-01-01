@@ -68,6 +68,8 @@
         <item quantity="other">¿Mover %1$d documentos a la caja fuerte?</item>
     </plurals>
     <string name="vault_items_traces">Los archivos que ya existían pueden haber dejado rastros en la memoria del teléfono, o copias en otras aplicaciones.</string>
+    <string name="vault_items_pages_lost">El PDF de fotos sin terminar perderá las fotos añadidas antes de actualizar la aplicación: no se sabe de dónde vienen. Para conservarlas, cancela y termínalo antes.</string>
+    <string name="vault_items_collage_lost">El collage sin terminar perderá las fotos añadidas antes de actualizar la aplicación: no se sabe de dónde vienen. Para conservarlas, cancela y termínalo antes.</string>
     <string name="vault_items_move_action">Mover</string>
     <string name="vault_items_moving">Moviendo %1$d de %2$d…</string>
     <plurals name="vault_items_moved_in">

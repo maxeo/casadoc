@@ -59,6 +59,9 @@ class WindowDrafts(private val app: CasadocApp, private val viewer: Viewer?) {
         /** Da dove viene [copy]; null per quelle di prima, che non lo dicono. */
         fun originOf(copy: File): String? = copy.name.substringBefore('_', "").ifEmpty { null }
 
+        /** Se in [name] ci sono copie di cui non si sa da dove vengono: se ne vanno appena qualcosa entra in cassaforte. */
+        fun unknownIn(app: CasadocApp, name: String) = both(app, name).any { d -> d.listFiles { f -> originOf(f) == null }?.isNotEmpty() == true }
+
         /** Lo stesso posto sul telefono e per chi guarda. */
         fun both(app: CasadocApp, name: String): List<File> = listOf(app.filesDir.resolve(name), afar(app, name))
 

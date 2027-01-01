@@ -68,6 +68,8 @@
         <item quantity="other">Déplacer %1$d documents dans le coffre-fort ?</item>
     </plurals>
     <string name="vault_items_traces">Les fichiers qui existaient déjà ont pu laisser des traces dans la mémoire du téléphone, ou des copies dans d\'autres applis.</string>
+    <string name="vault_items_pages_lost">Le PDF de photos inachevé perdra les photos ajoutées avant la mise à jour de l\'appli : on ne sait pas d\'où elles viennent. Pour les garder, annulez et terminez-le d\'abord.</string>
+    <string name="vault_items_collage_lost">Le collage inachevé perdra les photos ajoutées avant la mise à jour de l\'appli : on ne sait pas d\'où elles viennent. Pour les garder, annulez et terminez-le d\'abord.</string>
     <string name="vault_items_move_action">Déplacer</string>
     <string name="vault_items_moving">Déplacement %1$d sur %2$d…</string>
     <plurals name="vault_items_moved_in">

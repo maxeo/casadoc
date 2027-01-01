@@ -52,6 +52,8 @@
         <item quantity="other">将 %1$d 个文档移入保险箱？</item>
     </plurals>
     <string name="vault_items_traces">原有的文件可能已在手机存储中留下痕迹，或在其他应用中留有副本。</string>
+    <string name="vault_items_pages_lost">未完成的照片 PDF 会丢失应用更新前添加的照片，因为无法确定它们的来源。如需保留，请先取消并完成它。</string>
+    <string name="vault_items_collage_lost">未完成的拼图会丢失应用更新前添加的照片，因为无法确定它们的来源。如需保留，请先取消并完成它。</string>
     <string name="vault_items_move_action">移动</string>
     <string name="vault_items_moving">正在移动第 %1$d 个，共 %2$d 个…</string>
     <plurals name="vault_items_moved_in">

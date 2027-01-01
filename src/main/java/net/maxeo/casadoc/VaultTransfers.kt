@@ -55,7 +55,7 @@ class VaultTransfers(private val model: AppViewModel, private val items: VaultIt
     /** Chiede di spostare in cassaforte; se è chiusa la si apre dopo aver detto di sì. */
     fun askMoveIn(documents: Set<String>, folders: List<String>) {
         val all = documents + model.documentsIn(folders.toSet())
-        if (busy(all)) model.say(UiText(R.string.vault_items_busy)) else items.ask = VaultAsk.MoveIn(all.toList(), folders)
+        if (busy(all)) model.say(UiText(R.string.vault_items_busy)) else items.ask = VaultAsk.MoveIn(all.toList(), folders, WindowDrafts.unknownIn(app, WindowDrafts.PAGES), WindowDrafts.unknownIn(app, WindowDrafts.COLLAGE))
     }
 
     fun moveIn(ask: VaultAsk.MoveIn) = model.vault.ensureOpen {

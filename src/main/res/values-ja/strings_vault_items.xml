@@ -52,6 +52,8 @@
         <item quantity="other">%1$d件を金庫に移動しますか？</item>
     </plurals>
     <string name="vault_items_traces">以前からあるファイルは、スマートフォンのメモリに痕跡が残っていたり、ほかのアプリにコピーがあったりすることがあります。</string>
+    <string name="vault_items_pages_lost">作りかけの写真のPDFから、アプリの更新前に追加した写真が失われます。どこから来た写真か分からないためです。残すには、キャンセルして先に完成させてください。</string>
+    <string name="vault_items_collage_lost">作りかけのコラージュから、アプリの更新前に追加した写真が失われます。どこから来た写真か分からないためです。残すには、キャンセルして先に完成させてください。</string>
     <string name="vault_items_move_action">移動</string>
     <string name="vault_items_moving">移動中 %1$d / %2$d…</string>
     <plurals name="vault_items_moved_in">

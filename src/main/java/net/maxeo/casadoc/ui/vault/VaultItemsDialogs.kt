@@ -48,7 +48,9 @@ fun Reserved.VaultItemsDialogs(model: AppViewModel) {
     val close = { if (items.ask === ask) items.ask = null }
     when (ask) {
         is VaultAsk.MoveIn -> maxOf(1, ask.documents.size).let { n ->
-            Question(pluralStringResource(R.plurals.vault_items_move_in_title, n, n), stringResource(R.string.vault_items_traces), stringResource(R.string.vault_items_move_action), close) { items.transfers.moveIn(ask) }
+            Question(pluralStringResource(R.plurals.vault_items_move_in_title, n, n),
+                listOfNotNull(stringResource(R.string.vault_items_pages_lost).takeIf { ask.pages }, stringResource(R.string.vault_items_collage_lost).takeIf { ask.collage }, stringResource(R.string.vault_items_traces)).joinToString("\n\n"),
+                stringResource(R.string.vault_items_move_action), close) { items.transfers.moveIn(ask) }
         }
         is VaultAsk.TakeOut -> items.under(ask.documents, ask.folders).size.coerceAtLeast(1).let { n ->
             Question(pluralStringResource(R.plurals.vault_items_take_out_title, n, n), pluralStringResource(R.plurals.vault_items_take_out_text, n), stringResource(R.string.vault_items_take_out_action), close) { items.transfers.takeOut(ask) }

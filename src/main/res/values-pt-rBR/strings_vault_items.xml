@@ -68,6 +68,8 @@
         <item quantity="other">Mover %1$d documentos para o cofre?</item>
     </plurals>
     <string name="vault_items_traces">Arquivos que já existiam podem ter deixado rastros na memória do telefone, ou cópias em outros apps.</string>
+    <string name="vault_items_pages_lost">O PDF de fotos inacabado vai perder as fotos adicionadas antes da atualização do app: não se sabe de onde elas vêm. Para mantê-las, cancele e termine-o antes.</string>
+    <string name="vault_items_collage_lost">A colagem inacabada vai perder as fotos adicionadas antes da atualização do app: não se sabe de onde elas vêm. Para mantê-las, cancele e termine-a antes.</string>
     <string name="vault_items_move_action">Mover</string>
     <string name="vault_items_moving">Movendo %1$d de %2$d…</string>
     <plurals name="vault_items_moved_in">
