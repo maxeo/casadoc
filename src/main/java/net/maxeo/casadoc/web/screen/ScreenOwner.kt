@@ -2,9 +2,11 @@ package net.maxeo.casadoc.web.screen
 
 import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
+import android.os.LocaleList
+import android.view.ContextThemeWrapper
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.result.ActivityResultRegistry
@@ -29,6 +31,8 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.CasadocApp
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.l10n.AppLanguage
 import net.maxeo.casadoc.ui.ViewedContext
 import net.maxeo.casadoc.ui.Viewer
 import net.maxeo.casadoc.ui.apps.AppsViewModel
@@ -88,7 +92,15 @@ internal class ScreenOwner(private val app: CasadocApp, private val viewer: View
 }
 
 /** Il contesto delle schermate mandate al browser. È la strada da cui aprono altre finestre dell'app, altre app e la stampa, e qui è chiusa. */
-internal class ScreenContext(base: Context, override val viewer: Viewer) : ContextWrapper(base), ViewedContext {
+internal class ScreenContext(base: Context, app: Context, override val viewer: Viewer) : ContextThemeWrapper(base, R.style.Theme_Casadoc), ViewedContext {
+    init {
+        // un contesto fatto per un altro schermo torna alla lingua e ai colori del telefono, e perde quelli dell'app
+        applyOverrideConfiguration(Configuration().apply {
+            setLocales(LocaleList(*AppLanguage.used(app).toTypedArray()))
+            uiMode = app.resources.configuration.uiMode
+        })
+    }
+
     override fun startActivity(intent: Intent?) = viewer.refused()
     override fun startActivity(intent: Intent?, options: Bundle?) = viewer.refused()
     override fun startActivities(intents: Array<out Intent>?) = viewer.refused()

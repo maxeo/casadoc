@@ -248,6 +248,24 @@ class ScreenTest {
         until("uscita alla pagina") { news.any { it["left"] != null } }
     }
 
+    /** La lingua scelta per la sola app vale anche qui, e dopo una rotazione. */
+    @Test fun itSpeaksTheLanguageOfTheApp() {
+        assumeTrue(Build.VERSION.SDK_INT >= 33)
+        shell("cmd locale set-app-locales ${app.packageName} --user 0 --locales it")
+        try {
+            Thread.sleep(1500)
+            open()
+            until("in italiano") { "Strumenti" in said() && "Tools" !in said() }
+            start(2200, 1080)
+            until("girato") { windows().first().width == 2200 }
+            Thread.sleep(500)
+            assertTrue(ask { "Strumenti" in said() && "Tools" !in said() })
+        } finally {
+            shell("cmd locale set-app-locales ${app.packageName} --user 0 --locales \"\"")
+            Thread.sleep(500)
+        }
+    }
+
     @Test fun turningKeepsThePlace() {
         open()
         press(text(Section.TOOLS.label))

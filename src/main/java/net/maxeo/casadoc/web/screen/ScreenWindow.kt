@@ -63,7 +63,7 @@ internal class ScreenWindow(app: CasadocApp, private val owner: ScreenOwner, dis
         decor.setViewTreeViewModelStoreOwner(owner)
         decor.setViewTreeSavedStateRegistryOwner(owner)
         decor.setViewTreeOnBackPressedDispatcherOwner(owner)
-        val compose = ComposeView(ScreenContext(context, viewer)).apply {
+        val compose = ComposeView(ScreenContext(context, app, viewer)).apply {
             // con lo stesso nome una finestra rifatta ritrova quello che Compose ha salvato
             id = R.id.screen_content
             setContent {

@@ -1,6 +1,6 @@
 // L'app del telefono su questo schermo: le immagini arrivano una dietro l'altra, e tocchi, tasti e testo tornano indietro. Chi entra con un telefono
 // o un tablet la trova già aperta; da un computer trova la pagina. Si può sempre passare all'altra, e la scelta si ricorda.
-import { $, my, t, el, button, call, post, say, menu, question, shut, liked, when, pause, Out } from './base.js'
+import { $, my, t, el, button, call, post, say, hush, menu, question, shut, liked, when, pause, Out } from './base.js'
 
 const TOUCH = matchMedia('(hover: none) and (pointer: coarse)')
 const KEYS = ['Backspace', 'Delete', 'Enter', 'Tab', 'Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']
@@ -427,11 +427,13 @@ async function open() {
   }
 
   function more(from) {
+    hush()
     menu(from, [
       { label: t('app_paste'), sign: 'Edit', off: !editing, act: paste },
       document.fullscreenEnabled && { label: t('app_full'), sign: 'Panel', on: !!document.fullscreenElement, act: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}) },
       null,
-      { label: t('app_page'), small: t('app_sound'), sign: 'Folder', act: () => choose(false) },
+      { label: t('app_page'), sign: 'Folder', act: () => choose(false) },
+      { label: t('app_sound'), sign: 'Music', off: true },
     ])
   }
 }
