@@ -69,6 +69,7 @@ import net.maxeo.casadoc.lock.AppLock
 import net.maxeo.casadoc.lock.DeviceAuth
 import net.maxeo.casadoc.lock.LockScope
 import net.maxeo.casadoc.ui.Icons
+import net.maxeo.casadoc.ui.LocalReserved
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.SheetRow
 import net.maxeo.casadoc.ui.vault.VaultHost
