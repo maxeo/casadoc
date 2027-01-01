@@ -1,5 +1,5 @@
 // La cartella aperta: dove si è, i posti a sinistra, il percorso, e quello che intanto cambia sul telefono.
-import { $, my, t, el, icon, button, read, guard, pause, size, say, menu, letGo, when, question, post, Problem } from './base.js'
+import { $, my, t, el, icon, button, read, guard, pause, size, say, menu, letGo, when, question, post, tab, Problem } from './base.js'
 import { show, refresh, chosen, allow } from './list.js'
 import { draggedTo } from './actions.js'
 
@@ -7,6 +7,19 @@ import { draggedTo } from './actions.js'
 export const here = { at: 'docs', q: null, items: [], trail: [], more: false, state: 'work', why: '', locked: false }
 let spots = { docs: [], phone: [] }
 let turn = 0
+
+// Le cartelle per cui si è passati. Nella cronologia va solo un numero a caso: i percorsi e quello che si è cercato stanno qui, e nella memoria della scheda.
+const WAYS = 'ways'
+const PASSED = 200
+let ways = tab.get(WAYS) ?? {}
+const numbered = (at, q) => {
+  const n = Math.random().toString(36).slice(2)
+  ways = Object.fromEntries([...Object.entries(ways).slice(1 - PASSED), [`w${n}`, { at, q }]])
+  tab.set(WAYS, ways)
+  return { way: `w${n}` }
+}
+/** La cartella di una pagina della cronologia; quelle che non si ricordano più sono la prima. */
+export const wayOf = state => ways[state?.way] ?? { at: 'docs', q: null }
 
 export const TOPS = ['docs', 'phone']
 export const topOf = at => at.split(':')[0]
@@ -56,8 +69,9 @@ export const go = guard(async (at, q = null, stay = false, focus = null) => {
     clearTimeout(slow)
   }
   if (mine !== turn) return
-  if (stay) history.replaceState({ at, q }, '')
-  else history.pushState({ at, q }, '')
+  const was = ways[history.state?.way]
+  if (!stay) history.pushState(numbered(at, q), '')
+  else if (was?.at !== at || was.q !== q) history.replaceState(numbered(at, q), '')
   Object.assign(here, { locked: false }, r, { at, q, state: 'ready', why: '' })
   draw(focus)
 })
@@ -266,7 +280,9 @@ when('in', () => {
   lost = false
   $('lost').hidden = true
   allow()
-  go(history.state?.at ?? 'docs', history.state?.q ?? null, true)
+  tab.set(WAYS, ways)
+  const { at, q } = wayOf(history.state)
+  go(at, q, true)
   readSpots()
   news.start()
 })
@@ -282,6 +298,7 @@ const leave = guard(async () => {
     letGo('leave')
     return post('/api/leave')
   })) return
+  ways = {}
   history.replaceState(null, '')
   my.out(t('ended'))
 })

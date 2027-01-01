@@ -1,5 +1,5 @@
 // Entrare: il codice da inquadrare, la password o la richiesta al telefono. E uscire.
-import { $, my, t, el, button, read, post, pause, letGo } from './base.js'
+import { $, my, t, el, button, read, post, pause, letGo, tab } from './base.js'
 
 let doorRun = 0
 const visible = () => document.hidden ? new Promise(done => document.addEventListener('visibilitychange', done, { once: true })).then(visible) : null
@@ -7,6 +7,7 @@ const visible = () => document.hidden ? new Promise(done => document.addEventLis
 /** Non si è più dentro: di quello che si vedeva non resta niente, salvo quello che si stava scrivendo o caricando, che aspetta il rientro. */
 my.out = message => {
   my.sign = null
+  tab.clear()
   letGo('out')
   start(message)
 }
@@ -24,7 +25,11 @@ export async function start(message) {
   my.texts = state.texts
   document.documentElement.lang = my.texts.lang
   if (state.inside) enter(state.sign)
-  else door(run, state, message)
+  else {
+    // scollegati mentre la pagina era chiusa
+    tab.clear()
+    door(run, state, message)
+  }
 }
 
 function enter(sign) {

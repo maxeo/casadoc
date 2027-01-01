@@ -123,7 +123,7 @@ class EditSiteTest {
         override suspend fun claim(guest: Guest, what: JsonObject, shelf: (String) -> Shelf) = what["at"].text!!.let { at -> editors.claim(setOf("file:${shelf(at).serve(at).source.path}"), guest.name) } != Editors.Claim.Refused
         override suspend fun close(seat: Seat, keep: Boolean) { seat.close(keep); seats -= seat.id; editors.leave(seat) }
         override fun seat(id: String) = seats[id]
-        override fun unfinished() = JsonObject("photos" to JsonArray(emptyList()))
+        override fun unfinished(shelf: (String) -> Shelf) = JsonObject("photos" to JsonArray(emptyList()))
         override fun forget(files: Collection<File>) = seats.values.filter { s -> s.origins.any { it in files } }.forEach { it.forget() }
     }
 
@@ -368,6 +368,23 @@ class EditSiteTest {
         assertEquals(true, given)
         assertTrue("taken" in out.toString())
         assertEquals("chi l'ha passato non modifica più", 410, a.post("/api/edit/do", orders(id, """[{"do":"select-none"}]""")).status)
+    }
+
+    /** Una pagina che se ne va può essere solo ricaricata: la sessione resta, ma non trattiene nessuno. */
+    @Test fun whoLeavesCanComeBack() {
+        val (a, b) = inside() to inside()
+        val id = id(a)
+        val seat = editing.seats[id] as FakeSeat
+        val reading = thread { seat.channel.write(ByteArrayOutputStream(), { true }) {} }
+        while (!seat.channel.listening) Thread.sleep(10)
+        assertEquals(200, a.post("/api/edit/close", JsonObject("id" to JsonText(id), "leaving" to JsonBool(true))).status)
+        reading.join(3_000)
+        assertFalse(reading.isAlive)
+        assertTrue(seat.leaving && seat.gone == null && editing.seats[id] === seat)
+        assertEquals(200, a.get("/api/edit/state?id=$id").status)
+        assertFalse("è tornata", seat.leaving)
+        a.post("/api/edit/close", JsonObject("id" to JsonText(id), "leaving" to JsonBool(true)))
+        assertEquals(true, (b.post("/api/edit/claim", JsonObject("at" to JsonText(at(b)))).json["given"] as JsonBool).value)
     }
 
     // ---------------------------------------------------------------- il canale

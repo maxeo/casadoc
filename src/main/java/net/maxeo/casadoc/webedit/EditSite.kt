@@ -69,7 +69,7 @@ interface Editing {
     fun seat(id: String): Seat?
 
     /** Bloccante. */
-    fun unfinished(): JsonObject
+    fun unfinished(shelf: (String) -> Shelf): JsonObject
     fun forget(files: Collection<File>)
 }
 
@@ -84,7 +84,7 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
     private val ways = mapOf(
         "commands" to look { r, _ -> json(commands(r.query["kind"])) },
         "texts" to look { r, _ -> json(editTexts(r.query["kind"].orEmpty()) ?: throw HttpProblem(400)) },
-        "unfinished" to look { _, _ -> json(editing.unfinished()) },
+        "unfinished" to look { _, _ -> json(editing.unfinished(::shelf)) },
         "state" to look { r, g -> state(seat(r.query["id"], g)) },
         "picture" to look { r, g -> seat(r.query["id"], g).let { s -> image("image/png", s.picture(r.query["layer"] ?: throw HttpProblem(400))) } },
         "selection" to look { r, g -> seat(r.query["id"], g).let { s -> image("image/png", s.selection(box(r.query["box"]), (r.query["side"] ?: "1200").toIntOrNull() ?: throw HttpProblem(400))) } },
@@ -96,7 +96,7 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
         } },
         "frame" to look { r, g -> seat(r.query["id"], g).let { s ->
             val at = (r.query["at"] ?: "0").toLongOrNull()?.takeIf { it >= 0 } ?: throw HttpProblem(400)
-            image("image/jpeg", s.frame(r.query["file"] ?: throw HttpProblem(400), at, (r.query["side"] ?: "160").toIntOrNull() ?: throw HttpProblem(400)))
+            image("image/jpeg", s.frame(r.query["file"] ?: throw HttpProblem(400), at, (r.query["side"] ?: "160").toIntOrNull() ?: throw HttpProblem(400), r.query["piece"]))
         } },
         "formats" to look { r, g -> seat(r.query["id"], g).let { s -> json(s.formats(r.query["light"] == "1", r.query["compact"] == "1") ?: throw HttpProblem(404)) } },
         "stream" to Route(change = false, quiet = true) { r, g, _ -> answered { stream(seat(r.query["id"], g), g) } },
@@ -116,7 +116,7 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
         "watch" to change { g, b -> watch(seat(b, g), g, b.time("at")) },
         "reached" to change { g, b -> seat(b, g).let { s -> there { s.reached(b.time("at")) } }.let { json(JsonObject()) } },
         "save" to change { g, b -> save(seat(b, g), g, b) },
-        "close" to change { g, b -> seat(b, g).let { s -> there { editing.close(s, keep = !b.yes("discard")) } }.let { json(JsonObject()) } },
+        "close" to change { g, b -> seat(b, g).let { s -> there { if (b.yes("leaving")) leave(s) else editing.close(s, keep = !b.yes("discard")) } }.let { json(JsonObject()) } },
     )
 
     override fun find(path: String): Route? = if (path.startsWith(ROOT)) ways[path.removePrefix(ROOT)] else null
@@ -144,6 +144,8 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
         if (s == null || s.guest !== g) throw SeatGone(UiText(R.string.edit_closed))
         alive(s)
         s.touched = clock()
+        s.leaving = false
+        s.met = true
         return s
     }
 
@@ -175,6 +177,14 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
         is Opening.Ready -> state(o.seat)
         is Opening.Held -> json(JsonObject("held" to JsonObject("by" to JsonText(if (o.browser == null) "phone" else "browser"), "name" to o.browser?.let(::JsonText))))
         is Opening.Unfinished -> json(JsonObject("unfinished" to JsonText(o.draft)))
+    }
+
+    /** Chiusa o ricaricata non si distingue: coi passi da annullare si resta pronti per un poco, e intanto chi chiede il comando lo ha subito. */
+    private fun leave(s: Seat) {
+        alive(s)
+        s.step("settle")
+        s.channel.left()
+        s.leaving = true
     }
 
     private fun state(s: Seat) = json(there { alive(s); s.state() }())

@@ -74,6 +74,8 @@
     <string name="web_page_cannot_show">ブラウザではこのファイルを表示できません。ダウンロードしてください。</string>
     <string name="web_only_copy">ドキュメントとスマートフォンのファイルの間では、コピーのみできます。</string>
     <string name="web_nothing_to_undo">元に戻す操作はありません。</string>
+    <string name="web_too_many_steps">一度の変更が多すぎます。少しずつ保存してください。</string>
+    <string name="web_too_many_uploads">未完了のアップロードが多すぎます。いくつか完了するか、キャンセルしてください。</string>
     <string name="web_page_bin_locked">ロックで保護された項目は、スマートフォンからのみ復元できます。</string>
     <string name="web_page_places">場所</string>
     <string name="web_page_links">ショートカット</string>

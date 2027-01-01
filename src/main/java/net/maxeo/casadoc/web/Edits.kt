@@ -34,10 +34,14 @@ internal object Edits {
         val note = shelf.note(at)
         val name = note?.let { it.title + ".md" } ?: shelf.serve(at).name
         val bytes = shelf.read(at, EditableText.MAX_BYTES)
-        if (note == null && !can(name, FileTypes.kindOf(bytes.copyOf(minOf(bytes.size, FileTypes.HEAD)), name), bytes.size.toLong())) throw FileProblem(UiText(R.string.edit_not_text))
+        if (note == null) check(name, bytes)
         val raw = EditableText.read(bytes).text
         val separator = if (asText || note != null || !TextFiles.isTable(name)) null else CsvTable.separatorOf(shelf.serve(at).source, FileTypes.extensionOf(name))
         return Draft(name, raw, digest(bytes), separator?.let { CsvTable.parse(raw, it) })
+    }
+
+    private fun check(name: String, bytes: ByteArray) {
+        if (!can(name, FileTypes.kindOf(bytes.copyOf(minOf(bytes.size, FileTypes.HEAD)), name), bytes.size.toLong())) throw FileProblem(UiText(R.string.edit_not_text))
     }
 
     /** Quello che vuole l'editor per cominciare (web/src/editor.ts). */
@@ -53,12 +57,14 @@ internal object Edits {
 
     /**
      * Salva quello che dice [b]: il testo, o i passi fatti sulla tabella. Con `both` lo mette in un file nuovo accanto; se no scrive solo se il file è
-     * ancora quello di `digest`, e altrimenti risponde `conflict` senza toccare niente.
+     * ancora quello di `digest`, e altrimenti risponde `conflict` senza toccare niente. Quello che si riscrive va nel Cestino, se non è già di chi salva:
+     * [written] sono le impronte di quello che ha scritto lui.
      */
-    fun save(shelf: Shelf, at: String, b: JsonObject): JsonObject {
+    fun save(shelf: Shelf, at: String, b: JsonObject, written: MutableSet<String>, passage: Passage): JsonObject {
         val expected = b["digest"].text ?: throw HttpProblem(400)
         val both = (b["both"] as? JsonBool)?.value == true
         val now = shelf.read(at, EditableText.MAX_BYTES)
+        if (shelf.note(at) == null) check(shelf.serve(at).name, now)
         val same = digest(now) == expected
         if (!same && !both) return JsonObject("conflict" to JsonBool(true))
         val current = EditableText.read(now)
@@ -67,12 +73,20 @@ internal object Edits {
         val steps = b["steps"] as? JsonArray
         val text = if (steps == null) LineEndings.restore(base, b["text"].text ?: throw HttpProblem(400)) else {
             val table = CsvTable.parse(base, b["separator"].text?.singleOrNull() ?: throw HttpProblem(400)) ?: throw HttpProblem(400)
-            steps.items.fold(table) { t, s -> step(t, (s as? JsonArray)?.items ?: throw HttpProblem(400)) }.text()
+            if (steps.items.size > MAX_STEPS) throw FileProblem(UiText(R.string.web_too_many_steps))
+            steps.items.fold(table) { t, s ->
+                passage.check()
+                step(t, (s as? JsonArray)?.items ?: throw HttpProblem(400))
+            }.text()
         }
         val (bytes, _) = current.encoding.encode(text)
         if (bytes.size > EditableText.MAX_BYTES) throw FileProblem(EditableText.TOO_LONG)
-        if (both) return shelf.beside(at, bytes).let { JsonObject("name" to JsonText(it.name), "at" to JsonText(it.at), "digest" to JsonText(digest(bytes)), "base" to JsonText(text)) }
-        return if (shelf.write(at, bytes, expected)) JsonObject("digest" to JsonText(digest(bytes)), "base" to JsonText(text)) else JsonObject("conflict" to JsonBool(true))
+        val mark = digest(bytes)
+        if (both) return shelf.beside(at, bytes).also { written += "${it.at} $mark" }.let { JsonObject("name" to JsonText(it.name), "at" to JsonText(it.at), "digest" to JsonText(mark), "base" to JsonText(text)) }
+        if (mark != expected && "$at $expected" !in written) shelf.keep(at, now)
+        if (!shelf.write(at, bytes, expected)) return JsonObject("conflict" to JsonBool(true))
+        written += "$at $mark"
+        return JsonObject("digest" to JsonText(mark), "base" to JsonText(text))
     }
 
     private fun step(t: CsvTable, s: List<JsonValue>): CsvTable {
@@ -85,7 +99,11 @@ internal object Edits {
             "no_column" -> t.deleteColumn(number(1, t.columnCount))
             else -> throw HttpProblem(400)
         }
-        if (new.columnCount > CsvTable.MAX_COLUMNS || new.rowCount > CsvTable.MAX_CELLS) throw FileProblem(EditableText.TOO_LONG)
+        // ogni passo copia la tabella: senza un limite anche qui pochi byte darebbero ore di lavoro
+        if (new.columnCount > CsvTable.MAX_COLUMNS || new.cellCount > CsvTable.MAX_CELLS) throw FileProblem(UiText(R.string.edit_table_too_large))
         return new
     }
+
+    /** I passi sulla tabella in un salvataggio solo: la pagina, se ne ha di più, li manda in più volte. */
+    private const val MAX_STEPS = 5_000
 }

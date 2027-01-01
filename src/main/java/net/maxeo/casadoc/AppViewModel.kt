@@ -231,18 +231,29 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         }
     }
 
+    /** Da questa finestra [files] si possono vedere: il telefono può averne messi di una cartella chiusa a chi guarda da lontano. Bloccante. */
+    internal fun shows(files: Collection<File>) = viewer == null || !lock.on || files.none(app.lock::isLocked)
+
     private fun claim(h: Holder, keys: Set<String>, viewer: Viewer, open: (Any?) -> Unit) {
         lateinit var t: Taking
         t = Taking(h.browser) {
             if (t.job == null) t.job = task {
                 try {
+                    // prima di disturbare chi ce l'ha
+                    val using = h.using
+                    if (!withContext(Dispatchers.IO) { shows(using) }) return@task say(UiText(R.string.screen_locked))
                     when (val c = app.editors.claim(keys, viewer.name)) {
                         Editors.Claim.Free -> open(null)
                         Editors.Claim.Refused -> say(UiText(R.string.webedit_refused))
-                        is Editors.Claim.Given -> if (currentCoroutineContext().isActive) {
-                            open(c.work)
-                            say(UiText(R.string.webedit_yours))
-                        } else drop(c.work)
+                        is Editors.Claim.Given -> {
+                            // intanto può averci messo altro
+                            val seen = app.editors.opening(keys, viewer.name) { withContext(NonCancellable + Dispatchers.IO) { shows(filesOf(c.work)) } }
+                            if (!seen) say(UiText(R.string.screen_locked))
+                            if (seen && currentCoroutineContext().isActive) {
+                                open(c.work)
+                                say(UiText(R.string.webedit_yours))
+                            } else drop(c.work)
+                        }
                     }
                 } finally {
                     if (taking === t) taking = null
@@ -252,7 +263,9 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         taking = t
     }
 
-    // arrivato quando qui non lo voleva più nessuno: sul disco c'è già
+    private fun filesOf(work: Any): Collection<File> = if (work is PhotoWork) app.photoDesk.using(work.info) else (work as? MontageWork)?.files.orEmpty()
+
+    // arrivato quando qui non lo voleva più nessuno, o non si può vedere: sul disco c'è già
     private fun drop(work: Any) {
         if (work is PhotoWork) app.photoDesk.leave(work, keep = true)
         if (work is MontageWork) work.open = false

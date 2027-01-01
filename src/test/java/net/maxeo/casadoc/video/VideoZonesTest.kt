@@ -199,6 +199,7 @@ class VideoZonesTest {
             "NaN" to { it.replace("\"x\":0.2", "\"x\":\"NaN\"") }, "troppo grande" to { it.replace("\"x\":0.2", "\"x\":1e99") }, "fuori" to { it.replace("\"x\":0.2", "\"x\":7") },
             "scala zero" to { it.replace("\"scale\":2.0", "\"scale\":0") }, "schiacciata" to { it.replace("\"points\":[0.1,0.2]", "\"points\":[0,0.2]") }, "un punto" to { it.replace("\"points\":[0.1,0.2]", "\"points\":[0.1]") },
             "stesso istante" to { it.replace("\"at\":3000000", "\"at\":1000000") }, "rovescia" to { it.replace("\"end\":4000000,\"kind\"", "\"end\":-1,\"kind\"") },
+            "senza punti" to { it.replace("\"points\":[0.1,0.2]", "\"points\":[]") }, "libera senza punti" to { it.replace("\"OVAL\"", "\"FREE\"").replace("\"points\":[0.1,0.2]", "\"points\":[]") },
             "non un elenco" to { it.replace("\"zones\":[", "\"zones\":3,\"x\":[") }, "non un oggetto" to { it.replace("\"zones\":[", "\"zones\":[7,") },
         )
         for ((name, change) in bad) {

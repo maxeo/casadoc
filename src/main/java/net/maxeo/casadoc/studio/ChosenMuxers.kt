@@ -24,7 +24,7 @@ import java.nio.ByteBuffer
 internal class ChosenMuxers(private val video: VideoCodec, private val webm: Boolean) : Muxer.Factory {
     private val real = InAppMp4Muxer.Factory()
 
-    override fun create(path: String): Muxer = if (webm) WebmOutput(File(path)) else real.create(path)
+    override fun create(path: String): Muxer = if (webm) WebmOutput(File(path)) else OnTime(real.create(path))
 
     override fun getSupportedSampleMimeTypes(trackType: Int): ImmutableList<String> = when (trackType) {
         C.TRACK_TYPE_VIDEO -> ImmutableList.of(video.mime)
@@ -33,6 +33,29 @@ internal class ChosenMuxers(private val video: VideoCodec, private val webm: Boo
     }
 
     override fun supportsWritingNegativeTimestampsInEditList() = !webm && real.supportsWritingNegativeTimestampsInEditList()
+}
+
+/** Quanto silenzio mette davvero all'inizio il codificatore AAC di Android, in campioni: Media3 ne dichiara 1600, ma misurando lampi e bip sono questi. */
+internal const val AAC_SILENCE = 2048
+
+/** Anticipa il suono del silenzio che Media3 non conta: gli altri codificatori non dichiarano niente, e restano come sono. */
+private class OnTime(private val real: Muxer) : Muxer {
+    private var sound = -1
+    private var early = 0L
+
+    override fun addTrack(format: Format) = real.addTrack(format).also {
+        if (format.sampleMimeType == MimeTypes.AUDIO_AAC && format.encoderDelay > 0) {
+            sound = it
+            early = (AAC_SILENCE - format.encoderDelay) * 1_000_000L / format.sampleRate
+        }
+    }
+
+    override fun writeSampleData(trackId: Int, byteBuffer: ByteBuffer, bufferInfo: BufferInfo) =
+        real.writeSampleData(trackId, byteBuffer, if (trackId == sound) BufferInfo(bufferInfo.presentationTimeUs - early, bufferInfo.size, bufferInfo.flags) else bufferInfo)
+
+    override fun addMetadataEntry(metadataEntry: Metadata.Entry) = real.addMetadataEntry(metadataEntry)
+
+    override fun close() = real.close()
 }
 
 /** Un WebM con [MatroskaWriter]: le tracce si sanno tutte prima del primo campione. */

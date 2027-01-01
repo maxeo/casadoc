@@ -74,6 +74,8 @@
     <string name="web_page_cannot_show">El navegador no puede mostrar este archivo: descárgalo.</string>
     <string name="web_only_copy">Entre los documentos y los archivos del teléfono solo se puede copiar.</string>
     <string name="web_nothing_to_undo">No hay nada que deshacer.</string>
+    <string name="web_too_many_steps">Demasiados cambios a la vez: guárdalos por partes.</string>
+    <string name="web_too_many_uploads">Ya tienes demasiadas subidas a medias: termina o cancela alguna.</string>
     <string name="web_page_bin_locked">Lo que está protegido por el bloqueo solo se restaura desde el teléfono.</string>
     <string name="web_page_places">Lugares</string>
     <string name="web_page_links">Accesos directos</string>

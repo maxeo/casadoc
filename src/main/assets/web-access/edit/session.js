@@ -6,7 +6,10 @@ import { messages, drain, lines, PICTURE, SOUND, NEWS } from './wire.js'
 const ROOT = '/api/edit/'
 // senza niente dal canale per così tanto, millisecondi, la rete è caduta anche se il browser non lo sa: il telefono scrive ogni 10 secondi
 const SILENT = 25_000
-const code = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('')
+/** Lo stesso per chi salva, che dà notizie di continuo. */
+const SILENCE = 5_000
+/** Il nome di una richiesta: rimandata con lo stesso, il telefono non la rifà se era già fatta. */
+export const code = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('')
 
 /** Un comando con un nome che il telefono non conosce, o senza un valore che gli serve: è un errore della pagina. */
 export class Wrong extends Error {}
@@ -104,12 +107,12 @@ export class Session {
 
   answer(n, give) { return send(ROOT + 'answer', { id: this.id, asks: n, give }) }
 
-  /** Chiude; quello che si è fatto resta da riprendere, o con [discard] si butta. Con [leaving] la pagina se ne sta andando. */
+  /** Chiude; quello che si è fatto resta da riprendere, o con [discard] si butta. Con [leaving] la pagina se ne sta andando: se è solo ricaricata, ritrova tutto. */
   async close(discard = false, leaving = false) {
     const id = this.id
     this.#end()
     if (!id) return
-    await send(ROOT + 'close', { id, discard }, { keepalive: leaving }).catch(e => { if (!e.off && e.status !== 410 && !(e instanceof Out)) throw e })
+    await send(ROOT + 'close', { id, discard, leaving }, { keepalive: leaving }).catch(e => { if (!e.off && e.status !== 410 && !(e instanceof Out)) throw e })
   }
 
   #end() {
@@ -423,15 +426,31 @@ export class Session {
   /** Salva come dice [how]; [each] riceve quanto è fatto. Dà `{ name, at }`; se non riesce lancia un [Problem] con le parole da mostrare. */
   async save(how, each, signal) {
     await this.#chain
-    const r = await send(ROOT + 'save', { ...how, id: this.id }, { signal })
+    const cut = new AbortController()
+    const stop = () => cut.abort()
+    signal.addEventListener('abort', stop)
+    // il telefono manda due righe al secondo: se tace il collegamento è caduto, anche se nessuno lo dice
+    let silence
+    const heard = () => {
+      clearTimeout(silence)
+      silence = setTimeout(stop, SILENCE)
+    }
     let last
     try {
-      last = await lines(r.body, x => x.total > 0 && each(x.done, x.total))
+      heard()
+      const r = await send(ROOT + 'save', { ...how, id: this.id }, { signal: cut.signal })
+      last = await lines(r.body, x => {
+        heard()
+        if (x.total > 0) each(x.done, x.total)
+      })
     } catch (e) {
-      if (e.name === 'AbortError') throw e
+      if (signal.aborted || e instanceof Problem) throw e
       this.#fell()
       this.#stop?.abort()
       throw Object.assign(new Problem(t('off')), { off: true })
+    } finally {
+      clearTimeout(silence)
+      signal.removeEventListener('abort', stop)
     }
     if (last?.error) throw new Problem(last.error)
     if (!last?.name) throw Object.assign(new Problem(t('off')), { off: true })

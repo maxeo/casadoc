@@ -416,7 +416,7 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost, Holder {
                 return@fromBrowser
             }
             opening = model.task {
-                val left = withContext(Dispatchers.IO) { drafts.all() }.entries.firstOrNull { (_, d) -> d.first.changed && d.first.origin.clip == null && (d.first.origin.key() == key || d.first.target?.key() == key) }?.key
+                val left = withContext(Dispatchers.IO) { drafts.all() }.entries.sortedByDescending { it.value.second }.firstOrNull { (_, d) -> d.first.changed && d.first.origin.clip == null && (d.first.origin.key() == key || d.first.target?.key() == key) }?.key
                 opening = null
                 coming = setOf(key)
                 if (left != null) unfinished = left to block else block()
@@ -432,6 +432,8 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost, Holder {
     override val browser: String? get() = model.viewer?.name
 
     override fun holds(keys: Set<String>) = session?.work?.keys()?.any { it in keys } ?: (opening?.isActive == true && coming.any { it in keys })
+
+    override val using get() = session?.let { desk.using(it.info) }.orEmpty()
 
     override suspend fun asked(by: String): Boolean {
         val s = session ?: return false
@@ -480,6 +482,7 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost, Holder {
             desk.flush()
             val found = withContext(Dispatchers.IO) { drafts.load(id) } ?: return@task forget(id).also { model.say(UiText(R.string.photo_damaged)) }
             if (found.second.origin.path == null && model.lock.engaged && !model.lock.ask()) return@task
+            if (!withContext(Dispatchers.IO) { model.shows(desk.using(found.second)) }) return@task model.say(UiText(R.string.screen_locked))
             back(id, found.first, found.second)
         }
     }
@@ -814,7 +817,10 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost, Holder {
         val uri = Uri.parse(name)
         val title = if (uri == shot) tr(R.string.photoedit_layer_photo) else model.describe(uri).first.substringBeforeLast('.')
         val own = uri.takeIf { it.scheme == "file" || it.authority == "${app.packageName}.files" }?.path?.let(::File)?.takeIf { it.isFile }
-        if (own != null) return use(own, title)
+        if (own != null) {
+            session?.let { desk.taking(it.work, own) }
+            return use(own, title)
+        }
         val copy = File(Retouching.folder().also { it.mkdirs() }, UUID.randomUUID().toString())
         try {
             (app.contentResolver.openInputStream(uri) ?: throw FileProblem(UiText(R.string.common_file_gone))).use { input -> copy.outputStream().use { input.copyTo(it, 1 shl 16) } }

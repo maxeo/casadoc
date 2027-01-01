@@ -253,6 +253,11 @@ class VideoEditor(private val model: AppViewModel) : MontageHost, Holder {
                 prefs.edit().remove(OPEN).apply()
                 return
             }
+            if (!withContext(Dispatchers.IO) { model.shows(p.files) }) {
+                studio.open = null
+                prefs.edit().remove(OPEN).apply()
+                return model.say(UiText(R.string.screen_locked))
+            }
             val at = if (prefs.getString(OPEN, null) == id) prefs.getLong(POSITION, 0) else 0
             prefs.edit().putString(OPEN, id).apply()
             session = EditorSession(this, MontageWork(this, p, document).also { it.names = names }, at).also(::selectRecorded)
@@ -270,6 +275,8 @@ class VideoEditor(private val model: AppViewModel) : MontageHost, Holder {
 
     // quello appena toccato non è ancora suo: prima [follow] guarda se lo si sta modificando altrove
     override fun holds(keys: Set<String>) = session?.work?.keys()?.any { it in keys } ?: listOfNotNull(studio.open.takeIf { opening }, adopted?.project?.id, studio.camera?.id).any { "project:$it" in keys || "item:$it" in keys }
+
+    override val using get() = session?.work?.files.orEmpty()
 
     override suspend fun asked(by: String): Boolean = session?.let { model.hands(by, it.project.name) } == true
 

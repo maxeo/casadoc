@@ -1,6 +1,6 @@
 // I caricamenti: file e cartelle intere, tre per volta. Se la rete cade si riprende da dove si era; ricaricando la pagina i file vanno scelti di
 // nuovo, perché il browser non li tiene, ma quello che è già arrivato resta sul telefono e non si rimanda.
-import { $, my, t, el, icon, button, read, post, pause, size, say, guard, query, when, Problem, Out } from './base.js'
+import { $, my, t, el, icon, button, read, post, pause, size, say, guard, query, when, tab, Problem, Out } from './base.js'
 import { here, takes, again, hereName, reached } from './files.js'
 
 const LANES = 3
@@ -282,24 +282,20 @@ function answer(j, how, alike) {
 
 // ---------------------------------------------------------------- ricaricando la pagina
 
-// i nomi restano solo in questa scheda, finché è aperta, e solo di quello che manca
+// solo di quello che manca
 function keep() {
   const all = jobs.filter(j => !over(j) && !j.make && j.state !== 'bad').slice(0, 1000).map(j => ({ id: j.id, at: j.at, name: j.name, size: j.size, modified: j.modified, how: j.how, path: j.path, batch: j.batch.id, sent: j.sent }))
-  try {
-    all.length ? sessionStorage.setItem(KEPT, JSON.stringify(all)) : sessionStorage.removeItem(KEPT)
-  } catch { /* si potrà ricominciare da capo */ }
+  tab.set(KEPT, all.length ? all : null)
 }
 function recall() {
-  let all = []
-  try {
-    all = JSON.parse(sessionStorage.getItem(KEPT)) ?? []
-  } catch { /* come se non ci fosse */ }
+  const all = tab.get(KEPT) ?? []
   const batches = {}
   jobs = all.map(j => ({ ...j, batch: batches[j.batch] ??= { id: j.batch, file: null, folder: null }, state: 'again' }))
 }
 
 when('in', () => {
   if (!jobs.length) recall()
+  keep()
   // chi si era fermato perché si è usciti
   for (const j of jobs) if (j.state === 'off') j.wake?.()
   $('files').setAttribute('aria-label', t('upload'))

@@ -1,24 +1,17 @@
 package net.maxeo.casadoc.webedit
 
+import android.content.ComponentName
 import android.content.Intent
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
-import android.os.Build
 import android.os.Debug
 import android.os.Environment
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ViewModelProvider
-import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import net.maxeo.casadoc.AppViewModel
-import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.RetouchTarget
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
-import net.maxeo.casadoc.format.JsonBool
 import net.maxeo.casadoc.format.JsonNumber
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
@@ -26,208 +19,22 @@ import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.photoedit.PhotoCommands
 import net.maxeo.casadoc.photoedit.SaveFormat
 import net.maxeo.casadoc.smoke.Samples
-import net.maxeo.casadoc.studio.VideoCommands
-import net.maxeo.casadoc.web.Access
-import net.maxeo.casadoc.web.Entry
-import net.maxeo.casadoc.web.Guest
-import net.maxeo.casadoc.web.LocalAddress
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.DataInputStream
 import java.io.File
-import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
-import java.nio.ByteBuffer
-import java.util.Collections
 import kotlin.concurrent.thread
 
-/** Gli editor dal browser e dallo schermo lontano, col sito acceso davvero: foto e montaggi che si aprono, si modificano, passano di mano e non si perdono. Solo sull'emulatore. */
+/** Gli editor dal browser col sito acceso davvero: foto e montaggi che si aprono, si modificano, passano di mano e non si perdono. Solo sull'emulatore. */
 @RunWith(AndroidJUnit4::class)
-class BrowserEditingTest {
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
-    private val app = instrumentation.targetContext.applicationContext as CasadocApp
-    private lateinit var scenario: ActivityScenario<MainActivity>
-    private lateinit var model: AppViewModel
-    private lateinit var base: String
-    private val folder = File(Environment.getExternalStorageDirectory(), "Prova editor")
-    private val streams = ArrayList<Stream>()
-
-    private fun shell(c: String) = android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(c)).use { String(it.readBytes()) }
-    private fun <T> main(block: () -> T): T {
-        var r: Result<T>? = null
-        instrumentation.runOnMainSync { r = runCatching(block) }
-        return r!!.getOrThrow()
-    }
-    private fun until(what: String, seconds: Int = 40, done: () -> Boolean) {
-        val end = System.currentTimeMillis() + seconds * 1000
-        while (!main(done)) {
-            assertTrue("non arriva: $what", System.currentTimeMillis() < end)
-            Thread.sleep(50)
-        }
-    }
-
-    @Before fun start() {
-        assumeTrue("solo sull'emulatore", Build.HARDWARE in listOf("ranchu", "goldfish"))
-        shell("appops set ${app.packageName} MANAGE_EXTERNAL_STORAGE allow")
-        app.settings.introSeen()
-        folder.mkdirs()
-        shell("svc wifi enable")
-        until("il Wi-Fi", 60) { LocalAddress.now(emptySet())?.link?.startsWith("wlan") == true }
-        launch()
-        main { app.web.choose(Entry.PASSWORD); app.web.start() }
-        until("acceso") { app.web.state.value.run { address != null || problem != null || proposed != null } }
-        base = app.web.state.value.run { address ?: error("$problem $proposed") }
-    }
-
-    private fun launch() {
-        scenario = ActivityScenario.launch(MainActivity::class.java)
-        scenario.onActivity { model = ViewModelProvider(it)[AppViewModel::class.java] }
-    }
-
-    @After fun clean() {
-        if (!::scenario.isInitialized) return
-        streams.forEach(Stream::close)
-        main { app.web.stop(); model.taking = null; model.photoEditor.later(); model.photoEditor.close(); model.videoEditor.close() }
-        until("tutto chiuso", 20) { app.browserEditing.documents().isEmpty() && model.videoEditor.session == null }
-        Thread.sleep(6_000)
-        scenario.close()
-        app.library.list().forEach { app.library.delete(it.id) }
-        app.montageDesk.projects.list().filter { it.name.startsWith("prova") }.forEach { app.montageDesk.projects.delete(it.id) }
-        app.photoDesk.drafts.all().filter { it.value.first.title.startsWith("prova") }.keys.forEach(app.photoDesk.drafts::delete)
-        folder.deleteRecursively()
-    }
-
-    // ---------------------------------------------------------------- un browser
-
-    private inner class Page {
-        var cookie = ""
-        var sign = ""
-        fun send(path: String, body: String? = null): Pair<Int, ByteArray> {
-            val c = URL(base + path).openConnection() as HttpURLConnection
-            c.readTimeout = 90_000
-            if (cookie.isNotEmpty()) c.setRequestProperty("Cookie", cookie)
-            if (body != null) {
-                c.setRequestProperty("Origin", base)
-                c.setRequestProperty("Content-Type", "application/json")
-                c.setRequestProperty("X-CasaDoc", sign)
-                c.doOutput = true
-                c.outputStream.use { it.write(body.toByteArray()) }
-            }
-            val status = c.responseCode
-            c.headerFields["Set-Cookie"]?.firstOrNull { it.startsWith("casadoc-in") }?.let { cookie = it.substringBefore(';') }
-            return status to ((if (status < 400) c.inputStream else c.errorStream)?.use { it.readBytes() } ?: ByteArray(0))
-        }
-        fun get(path: String, vararg q: Pair<String, String>) = send(path + q.joinToString("&", "?") { "${it.first}=${URLEncoder.encode(it.second, "UTF-8")}" })
-        fun post(way: String, body: String): JsonObject = send("/api/edit/$way", body).let { (s, b) -> assertEquals("$way: ${String(b)}", 200, s); Json.parse(String(b)) as JsonObject }
-        fun act(id: String, order: String, live: Boolean = false) = post("do", """{"id":"$id","live":$live,"orders":[$order]}""")
-        fun list(at: String) = ((Json.parse(String(get("/api/list", "at" to at).second)) as JsonObject)["items"] as JsonArray).items.associate { (it as JsonObject)["name"].text!! to it["at"].text!! }
-        fun at(name: String) = list(list("phone").getValue("Prova editor")).getValue(name)
-        fun open(name: String) = post("open", """{"at":${Json.compact(JsonText(at(name)))}}""")
-    }
-
-    private fun page() = Page().also { p ->
-        fun attempt() = String(p.send("/api/login", Json.compact(JsonObject("password" to JsonText(app.web.state.value.password!!)))).second)
-        Thread.sleep(Access.PAUSE)
-        var r = attempt()
-        if ("slow" in r) { Thread.sleep(Access.PAUSE); r = attempt() }
-        p.sign = (Json.parse(r) as JsonObject)["sign"].text ?: error(r)
-    }
-
-    private class Shown(val about: JsonObject, val bytes: ByteArray, val at: Long)
-
-    private inner class Stream(page: Page, id: String) {
-        val pictures: MutableList<Shown> = Collections.synchronizedList(ArrayList())
-        val news: MutableList<String> = Collections.synchronizedList(ArrayList())
-        private val c = (URL("$base/api/edit/stream?id=$id").openConnection() as HttpURLConnection).apply { setRequestProperty("Cookie", page.cookie); readTimeout = 60_000 }
-        @Volatile var over = false
-        private val t = thread {
-            runCatching {
-                DataInputStream(c.inputStream.buffered()).use { i ->
-                    while (true) {
-                        val kind = i.readByte().toInt()
-                        val (a, b) = i.readInt() to i.readInt()
-                        val about = ByteArray(a).also(i::readFully)
-                        val data = ByteArray(b).also(i::readFully)
-                        if (kind == Channel.PICTURE) pictures += Shown(Json.parse(String(about)) as JsonObject, data, System.nanoTime())
-                        if (kind == Channel.NEWS) news += String(about)
-                    }
-                }
-            }
-            over = true
-        }
-        init { streams += this }
-        fun close() = c.disconnect()
-        fun still(after: Long = 0): Shown {
-            val end = System.currentTimeMillis() + 40_000
-            while (System.currentTimeMillis() < end) {
-                pictures.toList().lastOrNull { (it.about["still"] as JsonBool).value && (it.about["revision"] as JsonNumber).raw.toLong() >= after }?.let { return it }
-                Thread.sleep(30)
-            }
-            error("nessuna immagine ferma: ${pictures.size}, $news")
-        }
-    }
-
-    private fun photo(name: String, w: Int = 3200, h: Int = 2400, color: Int = Samples.GREEN) = File(folder, name).also { f ->
-        val b = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565).also { it.eraseColor(color) }
-        f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-        b.recycle()
-    }
-    private fun JsonObject.number(name: String) = (this[name] as JsonNumber).raw.toLong()
-    private fun JsonObject.yes(name: String) = (this[name] as? JsonBool)?.value == true
-    private fun JsonObject.layer() = (((this["project"] as JsonObject)["layers"] as JsonArray).items.last() as JsonObject)["id"].text!!
-    private fun middle(s: Shown) = BitmapFactory.decodeByteArray(s.bytes, 0, s.bytes.size).let { it.getPixel(it.width / 2, it.height / 2) }
-    private fun near(what: String, wanted: Int, got: Int, far: Int = 12) {
-        for (s in listOf(16, 8, 0)) assertEquals("$what ${Integer.toHexString(got)}", (wanted shr s and 255).toFloat(), (got shr s and 255).toFloat(), far.toFloat())
-    }
-
-    // ---------------------------------------------------------------- lo schermo lontano
-
-    private val guest = Guest(1, "Tablet di prova", "10.0.2.2", "t", "s", 0)
-    private val screens get() = app.web.screens
-
-    /** L'app intera aperta da un altro telefono, che guarda e risponde finché [answers]; dà il suo modello. */
-    private fun screen(answers: Boolean = true): AppViewModel {
-        screens.start(guest, 1080, 2200, 420, false)
-        thread(isDaemon = true) {
-            runCatching { screens.frames(guest, object : OutputStream() {
-                override fun write(b: Int) = Unit
-                override fun write(b: ByteArray) {
-                    val n = (Json.parse(String(b, 8, ByteBuffer.wrap(b).getInt(0))) as JsonObject)["n"] as? JsonNumber ?: JsonNumber(0L)
-                    if (answers) thread { runCatching { screens.input(guest, JsonObject("seen" to n)) } }
-                }
-            }) }
-        }
-        until("lo schermo") { screens.shown?.input?.windows()?.isNotEmpty() == true }
-        return main { screens.shown!!.model }
-    }
-
-    /** [asker] chiede il comando dallo schermo lontano, e chi ce l'ha risponde con [answer]. */
-    private fun take(asker: AppViewModel, from: String?, answer: () -> Unit) {
-        until("la domanda da lontano") { asker.taking != null }
-        assertEquals(from, main { asker.taking!!.browser })
-        until("si vede là") { screens.shown!!.input.windows().size == 2 }
-        main { asker.taking!!.go() }
-        answer()
-        until("la risposta è arrivata") { asker.taking == null }
-    }
-
-    /** Chi tiene il comando su questo telefono, o su quello lontano, risponde a [by]. */
-    private fun reply(holder: AppViewModel, by: String?, yes: Boolean) {
-        until("la domanda a chi ce l'ha") { holder.handAsk != null }
-        if (by != null) assertEquals(by, main { holder.handAsk!!.browser })
-        main { holder.handAsk!!.answer(yes) }
-    }
-
+class BrowserEditingTest : BrowserTest() {
     // ---------------------------------------------------------------- foto
 
     @Test fun aPhotoIsEditedSeenAndSaved() {
@@ -345,6 +152,50 @@ class BrowserEditingTest {
         assertTrue("0.25" in Json.compact(again["project"]!!))
     }
 
+    /** Ricaricando la pagina si ritrova la stessa sessione, anche mentre si apre; chi non torna la lascia presto. */
+    @Test fun aReloadedPageFindsItsWork() {
+        photo("prova ricaricata.jpg", 900, 600)
+        val p = page()
+        val at = p.at("prova ricaricata.jpg").let { """{"at":${Json.compact(JsonText(it))}}""" }
+        val both = java.util.Collections.synchronizedList(ArrayList<JsonObject>())
+        List(2) { thread { both += p.post("open", at) } }.forEach { it.join() }
+        val id = both.map { it["id"].text }.distinct().single()!!
+        val s = Stream(p, id)
+        s.still()
+        p.act(id, """{"do":"opacity","layer":"${both[0].layer()}","value":0.5}""")
+        p.post("close", """{"id":"$id","leaving":true}""")
+        until("il canale lasciato", 5) { s.over }
+        val again = p.post("open", at)
+        assertEquals(id, again["id"].text)
+        assertTrue(again.yes("undo"))
+        val t = Stream(p, id)
+        t.still()
+        Thread.sleep(BrowserEditing.SOON + 2_000)
+        assertNotNull("chi è tornato resta", app.browserEditing.seat(id))
+        p.post("close", """{"id":"$id","leaving":true}""")
+        until("la sessione lasciata", 20) { app.browserEditing.seat(id) == null }
+        assertEquals(1, app.photoDesk.drafts.all().count { it.value.first.title == "prova ricaricata" })
+    }
+
+    /** Ricaricando mentre un video si apre per la prima volta il montaggio resta uno; aprendolo apposta un'altra volta ne nasce un altro. */
+    @Test fun aReloadedVideoIsOneMontage() {
+        Samples.video(File(folder, "prova ricaricato.mp4"))
+        val p = page()
+        val at = p.at("prova ricaricato.mp4").let { """{"at":${Json.compact(JsonText(it))}}""" }
+        val both = java.util.Collections.synchronizedList(ArrayList<JsonObject>())
+        List(2) { thread { both += p.post("open", at) } }.forEach { it.join() }
+        val id = both.map { it["id"].text }.distinct().single()!!
+        fun made() = app.montageDesk.projects.list().filter { it.name == "prova ricaricato" }
+        val project = made().single()
+        p.act(id, """{"do":"mirror","piece":"${project.clips[0].id}"}""")
+        p.post("close", """{"id":"$id","leaving":true}""")
+        val again = p.post("open", """{"project":"${project.id}"}""")
+        assertEquals(id, again["id"].text)
+        assertTrue(again.yes("undo"))
+        assertNotEquals(id, p.post("open", at)["id"].text)
+        assertEquals(2, made().size)
+    }
+
     /** Un posto solo per volta; passando di mano restano anche i passi da annullare. */
     @Test fun theHandPassesBothWays() {
         val f = photo("prova contesa.jpg", 900, 600)
@@ -393,101 +244,6 @@ class BrowserEditingTest {
         }
     }
 
-    /** Telefono, schermo lontano e browser: il comando gira fra i tre, uno per volta, e i passi da annullare lo seguono. */
-    @Test fun aPhotoPassesAmongThreePlaces() {
-        val f = photo("prova tre posti.jpg", 900, 600)
-        val target = RetouchTarget(f, model.itemOf(f), null, Environment.getExternalStorageDirectory())
-        fun AppViewModel.shade(v: Float, live: Boolean = false) = main { photoEditor.session!!.let { s -> s.run(PhotoCommands.opacity(PhotoCommands.LAYER of s.project.layers.first().id, PhotoCommands.VALUE of v), live) } }
-        fun AppViewModel.shade() = main { photoEditor.session?.project?.layers?.first()?.opacity }
-        fun AppViewModel.edit() = main { photoEditor.openAdding(target, emptyList()) }
-        val p = page()
-        val far = screen()
-        model.edit()
-        until("sul telefono") { model.photoEditor.session != null }
-        model.shade(.5f)
-
-        // da lontano la si chiede al telefono: prima no, poi sì
-        far.edit()
-        take(far, null) { reply(model, "Tablet di prova", false) }
-        assertEquals(.5f to null, model.shade() to far.shade())
-        far.edit()
-        take(far, null) { reply(model, "Tablet di prova", true) }
-        until("da lontano") { far.photoEditor.session != null }
-        assertEquals(null to .5f, model.shade() to far.shade())
-        far.shade(.7f)
-
-        // dal browser la si chiede a chi guarda da lontano
-        val at = """{"at":${Json.compact(JsonText(p.at("prova tre posti.jpg")))}}"""
-        assertEquals("Tablet di prova", (p.post("open", at)["held"] as JsonObject)["name"].text)
-        var given: Boolean? = null
-        val t = thread { given = p.post("claim", at).yes("given") }
-        reply(far, null, true)
-        t.join()
-        assertEquals(true, given)
-        assertNull(far.shade())
-        val o = p.post("open", at)
-        val id = o["id"].text!!
-        p.act(id, """{"do":"opacity","layer":"${o.layer()}","value":0.3}""")
-        val s = Stream(p, id)
-        s.still()
-
-        // e da lontano al browser
-        far.edit()
-        take(far, main { app.editors.browser("draft:${app.photoDesk.drafts.all().entries.single { it.value.first.title == "prova tre posti" }.key}")!!.browser }) {
-            until("la domanda nel browser") { s.news.toList().any { "\"asks\"" in it } }
-            val n = s.news.toList().firstNotNullOf { (Json.parse(it) as JsonObject)["asks"].text }
-            p.post("answer", """{"id":"$id","asks":"$n","give":true}""")
-        }
-        until("di nuovo da lontano") { far.photoEditor.session != null }
-        assertEquals(410, p.get("/api/edit/state", "id" to id).first)
-
-        // il telefono se la riprende senza aspettare, anche a metà di un gesto
-        far.shade(.2f, live = true)
-        model.edit()
-        until("la domanda sul telefono") { model.taking != null }
-        assertEquals("Tablet di prova", main { model.taking!!.browser })
-        main { model.taking!!.go() }
-        until("di nuovo sul telefono") { model.photoEditor.session != null }
-        assertNull(far.shade())
-        for (was in listOf(.2f, .3f, .7f, .5f, 1f)) {
-            assertEquals(was, model.shade())
-            main { model.photoEditor.session!!.undo() }
-        }
-        main { model.photoEditor.close() }
-    }
-
-    /** Chi guarda da lontano chiude, o non si fa più sentire: non trattiene niente, e quello che ha fatto si ritrova. */
-    @Test fun aScreenThatGoesKeepsNothing() {
-        val f = photo("prova lontana.jpg", 900, 600)
-        val target = RetouchTarget(f, model.itemOf(f), null, Environment.getExternalStorageDirectory())
-        fun AppViewModel.shade(v: Float, live: Boolean = false) = main { photoEditor.session!!.let { s -> s.run(PhotoCommands.opacity(PhotoCommands.LAYER of s.project.layers.first().id, PhotoCommands.VALUE of v), live) } }
-        var far = screen()
-        main { far.photoEditor.openAdding(target, emptyList()) }
-        until("da lontano") { far.photoEditor.session != null }
-        far.shade(.6f)
-        far.shade(.4f, live = true)
-        screens.stop(guest)
-        assertNull(main { app.editors.browser("file:${f.path}") })
-        main { model.photoEditor.openAdding(target, emptyList()) }
-        until("la modifica a metà") { model.photoEditor.unfinished != null }
-        main { model.photoEditor.resume() }
-        until("sul telefono") { model.photoEditor.session != null }
-        assertEquals(.4f, main { model.photoEditor.session!!.project.layers.first().opacity })
-        // la prende uno che guarda e poi smette di rispondere
-        far = screen(answers = false)
-        main { far.photoEditor.openAdding(target, emptyList()) }
-        take(far, null) { reply(model, "Tablet di prova", true) }
-        until("da lontano") { far.photoEditor.session != null }
-        Thread.sleep(14_000)
-        val p = page()
-        val at = """{"at":${Json.compact(JsonText(p.at("prova lontana.jpg")))}}"""
-        assertTrue("non risponde: passa da sé", p.post("claim", at).yes("given"))
-        assertNull(main { far.photoEditor.session })
-        val o = p.post("open", at)
-        assertTrue("0.4" in Json.compact(o["project"]!!))
-        p.post("close", """{"id":"${o["id"].text}","discard":true}""")
-    }
-
     /** Con l'app non davanti non c'è a chi chiedere: il comando passa subito. */
     @Test fun nobodyAtThePhoneNobodyToAsk() {
         photo("prova sola.jpg", 900, 600)
@@ -498,8 +254,8 @@ class BrowserEditingTest {
         shell("input keyevent KEYCODE_HOME")
         Thread.sleep(2_000)
         assertTrue(p.post("claim", """{"at":${Json.compact(JsonText(p.at("prova sola.jpg")))}}""").yes("given"))
-        app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
-        // si chiude solo un'app tornata davvero davanti
+        app.startActivity(Intent.makeMainActivity(ComponentName(app, MainActivity::class.java)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        // con lo stesso intent dell'avvio, se no la prova non riconosce più l'attività; e si chiude solo un'app tornata davvero davanti
         val end = System.currentTimeMillis() + 20_000
         while (runCatching { scenario.state }.getOrNull() != Lifecycle.State.RESUMED && System.currentTimeMillis() < end) Thread.sleep(100)
     }
@@ -562,59 +318,6 @@ class BrowserEditingTest {
         assertEquals(410, p.get("/api/edit/state", "id" to id).first)
         assertEquals("phone", (p.post("open", """{"project":"${video.id}"}""")["held"] as JsonObject)["by"].text)
         main { model.videoEditor.close(); model.videoEditor.listOpen = false }
-    }
-
-    /** Anche un montaggio gira fra telefono, schermo lontano e browser. */
-    @Test fun aMontagePassesAmongThreePlaces() {
-        photo("prova uno.jpg", 1280, 720, Samples.GREEN)
-        val video = app.montageDesk.projects.create("prova montaggio", listOf(net.maxeo.casadoc.video.Clip("a", File(folder, "prova uno.jpg"), 0, 3_000_000, still = true)))
-        fun AppViewModel.edit() = main { videoEditor.listOpen = true; studio.open = video.id }
-        fun AppViewModel.name(name: String) = main { videoEditor.session!!.run(VideoCommands.rename(VideoCommands.NAME of name)) }
-        fun AppViewModel.name() = main { videoEditor.session?.project?.name }
-        val p = page()
-        val far = screen()
-        model.edit()
-        until("sul telefono") { model.videoEditor.session != null }
-        model.name("prova telefono")
-        far.edit()
-        take(far, null) { reply(model, "Tablet di prova", false) }
-        assertEquals("prova telefono" to null, model.name() to far.name())
-        far.edit()
-        take(far, null) { reply(model, "Tablet di prova", true) }
-        until("da lontano") { far.videoEditor.session != null }
-        assertEquals(null to "prova telefono", model.name() to far.name())
-        far.name("prova lontana")
-        val what = """{"project":"${video.id}"}"""
-        assertEquals("Tablet di prova", (p.post("open", what)["held"] as JsonObject)["name"].text)
-        val t = thread { p.post("claim", what) }
-        reply(far, null, true)
-        t.join()
-        val id = p.post("open", what)["id"].text!!
-        p.act(id, """{"do":"rename","name":"prova browser"}""")
-        // il browser non ascolta: da lontano la si prende subito
-        far.edit()
-        take(far, main { app.editors.browser("project:${video.id}")!!.browser }) {}
-        until("di nuovo da lontano") { far.videoEditor.session != null }
-        assertEquals("prova browser", far.name())
-        // il telefono se lo riprende, coi passi di tutti
-        model.edit()
-        until("la domanda sul telefono") { model.taking != null }
-        main { model.taking!!.go() }
-        until("di nuovo sul telefono") { model.videoEditor.session != null }
-        assertNull(far.name())
-        for (was in listOf("prova browser", "prova lontana", "prova telefono", "prova montaggio")) {
-            assertEquals(was, model.name())
-            main { model.videoEditor.session!!.undo() }
-        }
-        // quello che si stava facendo da lontano resta anche se lo schermo si chiude
-        far.edit()
-        take(far, null) { reply(model, "Tablet di prova", true) }
-        until("da lontano") { far.videoEditor.session != null }
-        far.name("prova chiusa")
-        screens.stop(guest)
-        until("lasciato") { app.editors.browser("project:${video.id}") == null }
-        assertEquals("prova chiusa", app.montageDesk.projects.load(video.id)!!.name)
-        main { model.videoEditor.listOpen = false }
     }
 
     /** Il montaggio che va: arriva tutto, col tipo e gli scostamenti, e saltando quello di prima smette. */

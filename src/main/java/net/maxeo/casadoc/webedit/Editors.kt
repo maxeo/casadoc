@@ -4,6 +4,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import java.io.File
 
 /** Chi tiene aperto qualcosa: l'editor del telefono, quello dell'app mandata a un altro schermo, o una sessione del browser. Dal thread principale. */
 interface Holder {
@@ -12,6 +13,9 @@ interface Holder {
 
     /** Sta modificando una di [keys] (vedi [Editors]). */
     fun holds(keys: Set<String>): Boolean
+
+    /** I file che servono a quello che si sta modificando, passi da annullare compresi. */
+    val using: Collection<File> get() = emptyList()
 
     /** [by] vorrebbe continuare lui: sì o no. Si aspetta la risposta. */
     suspend fun asked(by: String): Boolean

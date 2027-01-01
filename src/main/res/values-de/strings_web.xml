@@ -74,6 +74,8 @@
     <string name="web_page_cannot_show">Der Browser kann diese Datei nicht anzeigen: Lade sie herunter.</string>
     <string name="web_only_copy">Zwischen Dokumenten und Dateien des Telefons kann man nur kopieren.</string>
     <string name="web_nothing_to_undo">Es gibt nichts rückgängig zu machen.</string>
+    <string name="web_too_many_steps">Zu viele Änderungen auf einmal: Speichere weniger pro Durchgang.</string>
+    <string name="web_too_many_uploads">Es gibt schon zu viele unfertige Uploads: Schließe einige ab oder brich sie ab.</string>
     <string name="web_page_bin_locked">Was die Sperre schützt, lässt sich nur am Telefon wiederherstellen.</string>
     <string name="web_page_places">Orte</string>
     <string name="web_page_links">Verknüpfungen</string>

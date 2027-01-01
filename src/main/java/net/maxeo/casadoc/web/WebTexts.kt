@@ -52,8 +52,8 @@ private val TEXTS = listOf(
     "leave_text" to R.string.edit_save_text, "stay" to R.string.edit_continue, "leave_anyway" to R.string.common_leave, "redo" to R.string.document_redo, "undo_step" to R.string.document_undo,
     "clash_title" to R.string.edit_clash_title, "clash" to R.string.web_page_clash, "keep_two" to R.string.web_page_keep_two, "kept" to R.string.web_page_kept,
     "bold" to R.string.document_bold, "italic" to R.string.document_italic, "heading" to R.string.document_heading, "bullet" to R.string.document_list, "task" to R.string.card_tasks, "quote" to R.string.document_quote, "link_text" to R.string.edit_link,
-    "as_text" to R.string.common_text, "table" to R.string.edit_table, "table_empty" to R.string.edit_table_empty, "column" to R.string.edit_column, "row" to R.string.edit_row, "cell" to R.string.edit_cell,
+    "as_text" to R.string.common_text, "table" to R.string.edit_table, "table_empty" to R.string.edit_table_empty, "table_full" to R.string.edit_table_too_large, "column" to R.string.edit_column, "row" to R.string.edit_row, "cell" to R.string.edit_cell,
     "row_above" to R.string.edit_row_above, "row_below" to R.string.edit_row_below, "row_delete" to R.string.edit_row_delete, "column_left" to R.string.edit_column_left, "column_right" to R.string.edit_column_right, "column_delete" to R.string.edit_column_delete,
-    "add_row" to R.string.edit_add_row,
+    "add_row" to R.string.edit_add_row, "montage_begun" to R.string.webedit_montage_begun, "montage_resume" to R.string.webedit_montage_resume, "montage_new" to R.string.webedit_montage_new,
     "cancel" to R.string.common_cancel, "close" to R.string.common_close, "failed" to R.string.files_failed,
 )

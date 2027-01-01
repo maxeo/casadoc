@@ -5,18 +5,19 @@ import { deflateSync, crc32 } from "node:zlib";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
+import { videoCommands, VIDEO_FITS, FILES, montage, make, total, formats } from "./montage.mjs";
 
 const root = fileURLToPath(new URL("../../src/main/", import.meta.url));
 const code = (path) => readFileSync(`${root}java/net/maxeo/casadoc/${path}`, "utf8");
 
 // ---------------------------------------------------------------- dai sorgenti
 
-/** Le parole di una pagina, nella lingua della cartella [values]. */
-export function words(path, values = "values-it") {
+/** Le parole di una pagina, nella lingua della cartella [values], meno l'elenco [not]. */
+export function words(path, values = "values-it", not = null) {
   const all = {};
   for (const f of readdirSync(`${root}res/${values}`)) for (const [, k, v] of readFileSync(`${root}res/${values}/${f}`, "utf8").matchAll(/<string name="(\w+)"[^>]*>([\s\S]*?)<\/string>/g))
     all[k] = v.replace(/\\(['"])/g, "$1").replaceAll("\\n", "\n").replaceAll("&lt;", "<").replaceAll("&amp;", "&");
-  return Object.fromEntries([...code(path).matchAll(/"(\w+)" to R\.string\.(\w+)/g)].map(([, k, id]) => {
+  return Object.fromEntries([...code(path).replace(not ?? "", "").matchAll(/"(\w+)" to R\.string\.(\w+)/g)].map(([, k, id]) => {
     if (!(id in all)) throw new Error(`testo che non c'è: ${id}`);
     return [k, path.includes("edit") ? all[id].replaceAll("%%", "%") : all[id]];
   }));
@@ -56,8 +57,20 @@ const FITS = {
   flag: (v) => typeof v === "boolean", number: (v, f) => Number.isFinite(v) && v >= f.from && v <= f.to, whole: (v, f) => Number.isInteger(v) && v >= f.from && v <= f.to, text: (v, f) => typeof v === "string" && v.trim() && v.length <= f.most,
   id: (v) => typeof v === "string" && v.length > 0 && v.length <= 200, ids: (v, f) => Array.isArray(v) && v.length > 0 && v.length <= f.most && v.every((x) => typeof x === "string" && x), color: (v) => /^#[0-9a-f]{6}$/i.test(v), choice: (v, f) => f.of.includes(v),
   spot: (v) => numbers(v, 2), line: (v, f) => numbers(v) && v.length % 2 === 0 && v.length / 2 >= f.from && v.length / 2 <= f.to, box: (v) => numbers(v, 4) && v[2] > v[0] && v[3] > v[1], way: (v) => numbers(v, 6) && Math.abs(v[0] * v[4] - v[1] * v[3]) >= 1e-6,
-  adjustment: (v) => typeof v?.kind === "string", art: (v) => v?.kind === "figure" || (v?.kind === "words" && v.text.trim() && v.text.length <= 5000),
+  ...VIDEO_FITS, adjustment: (v) => typeof v?.kind === "string", art: (v) => v?.kind === "figure" || (v?.kind === "words" && v.text.trim() && v.text.length <= 5000),
 };
+
+/** I moduli che la pagina [page] usa davvero, uno dall'altro. */
+export function modules(page) {
+  const all = new Map();
+  const read = (f) => {
+    if (all.has(f)) return;
+    all.set(f, readFileSync(`${root}assets/web-access/edit/${f}`, "utf8"));
+    for (const [, next] of all.get(f).matchAll(/(?:from|import)\s*\(?\s*'\.\/([a-z]+\.js)'/g)) read(next);
+  };
+  read(page);
+  return all;
+}
 
 // ---------------------------------------------------------------- immagini
 
@@ -110,11 +123,16 @@ export class Phone {
   lose = false;
   saves = [];
   closed = [];
+  /** La pagina se n'è andata, e non si sa se torna. */
+  left = false;
+  /** Resta cambiata anche senza passi da annullare: è stata ripresa. */
+  kept = false;
   looks = [];
 
-  constructor() {
-    this.commands = photoCommands();
-    this.edit = words("webedit/EditTexts.kt");
+  constructor(kind = "photo") {
+    this.kind = kind;
+    this.commands = kind === "video" ? videoCommands(entries) : photoCommands();
+    this.edit = words("webedit/EditTexts.kt", "values-it", kind === "video" ? /val PHOTO = listOf\([\s\S]*?\n\)/ : /val VIDEO = listOf\([\s\S]*?\n\)/);
     this.web = { ...words("web/WebTexts.kt"), scan_how: "…", shut: "…" };
     this.fresh();
   }
@@ -122,9 +140,15 @@ export class Phone {
   fresh(change) {
     const l = { id: "base", name: "Foto", picture: { pixels: pixels(this.width, this.height), place: STILL } };
     this.project = { version: 1, width: this.width, height: this.height, density: 72, layers: [l] };
+    if (this.kind === "video") {
+      this.project = montage();
+      this.files = copy(FILES);
+      this.copied = null;
+    }
     this.selected = "base";
     this.past = [];
     this.future = [];
+    this.kept = false;
     this.revision = 1;
     this.done = new Map();
     this.live = null;
@@ -142,6 +166,13 @@ export class Phone {
     this.port = this.server.address().port;
     return this;
   }
+  /** La sessione finisce: resta la modifica, e non i passi da annullare. */
+  shut() {
+    this.kept ||= this.past.length > 0;
+    this.past = [];
+    this.future = [];
+    this.id = null;
+  }
   /** La rete cade, o torna. */
   cut(on) {
     this.off = on;
@@ -153,7 +184,8 @@ export class Phone {
   }
 
   state() {
-    return { id: this.id, kind: "photo", draft: "bozza", title: "Faro al tramonto", revision: this.revision, undo: this.past.length > 0, redo: this.future.length > 0, busy: 0, changed: this.past.length > 0, over: false, selected: this.selected, at: "phone:prova/faro.jpg", cutout: this.cutout, project: this.project, ...this.more };
+    if (this.kind === "video") return { id: this.id, kind: "video", title: this.project.name, revision: this.revision, undo: this.past.length > 0, redo: this.future.length > 0, busy: 0, saved: true, document: false, length: total(this.project), project: this.project, files: this.files, ...this.more };
+    return { id: this.id, kind: "photo", draft: "bozza", title: "Faro al tramonto", revision: this.revision, undo: this.past.length > 0, redo: this.future.length > 0, busy: 0, changed: this.kept || this.past.length > 0, over: false, selected: this.selected, at: "phone:prova/faro.jpg", cutout: this.cutout, project: this.project, ...this.more };
   }
 
   /** Un messaggio sul canale. */
@@ -167,7 +199,10 @@ export class Phone {
     this.channel?.write(Buffer.concat([head, text, data]));
   }
   #number = 0;
-  #picture() { this.#write(1, { number: ++this.#number, revision: this.revision, still: true, box: [0, 0, this.project.width, this.project.height], width: 1600, height: 1200 }, this.jpeg); }
+  #picture() {
+    if (this.kind === "video") return this.#write(1, { number: ++this.#number, revision: this.revision, still: true, at: Math.min(this.looks.at(-1)?.at ?? 0, total(this.project) - 1), width: 1600, height: 900 }, this.jpeg);
+    this.#write(1, { number: ++this.#number, revision: this.revision, still: true, box: [0, 0, this.project.width, this.project.height], width: 1600, height: 1200 }, this.jpeg);
+  }
 
   async #answer(q, r) {
     if (this.off) return r.destroy();
@@ -192,7 +227,13 @@ export class Phone {
       case "texts": return json(this.edit);
       case "commands": return json(this.commands);
       case "open":
+        if (this.gone) return json({ error: this.gone }, 404);
         if (this.held) return json({ held: this.held });
+        // ricaricando si ritrova la stessa; la pagina aperta altrove di nuovo no
+        if (this.id && this.left) {
+          this.left = false;
+          return json(this.state());
+        }
         if (this.unfinished && !b.fresh && !b.draft) return json({ unfinished: this.unfinished });
         if (b.fresh) this.fresh();
         this.unfinished = null;
@@ -224,6 +265,23 @@ export class Phone {
         }
         return json(b.live ? { revision: this.revision } : this.state());
       }
+      case "frame":
+        this.frames = (this.frames ?? 0) + 1;
+        this.framed = v;
+        return this.files[v.file] ? r.writeHead(200, { "Content-Type": "image/jpeg" }).end(this.jpeg) : json({}, 404);
+      case "formats": return json(formats(this.project, v.light === "1"));
+      case "watch": {
+        this.watched = [...(this.watched ?? []), b.at];
+        if (this.refuse) return json({ error: this.refuse }, 409);
+        if (this.slow) await new Promise((ok) => setTimeout(ok, this.slow));
+        r.writeHead(200, { "Content-Type": this.film.type, "X-From": `${b.at}`, "X-Offset": `${b.at}`, "X-Revision": `${this.revision}` });
+        for (let i = 0; i < this.film.bytes.length && !r.destroyed; i += 20_000) {
+          r.write(this.film.bytes.subarray(i, i + 20_000));
+          await new Promise((ok) => setTimeout(ok, 5));
+        }
+        return r.end();
+      }
+      case "reached": (this.reached ??= []).push(b.at); return json({});
       case "picture": case "sample": return r.writeHead(200, { "Content-Type": "image/jpeg" }).end(this.jpeg);
       case "selection": {
         if (!this.project.selection) return json({}, 404);
@@ -237,12 +295,18 @@ export class Phone {
         r.writeHead(200, { "Content-Type": "application/x-ndjson" });
         for (let n = 0; n <= 10; n++) {
           if (this.off || r.destroyed) return r.destroy();
+          // appeso: il collegamento sembra ancora su, ma non arriva più niente
+          if (this.mute) return;
           r.write(`${JSON.stringify({ done: n, total: 10 })}\n`);
           await new Promise((ok) => setTimeout(ok, this.saving ?? 10));
         }
-        return r.end(`${JSON.stringify({ name: "Faro al tramonto.jpg", at: "phone:prova/Faro al tramonto.jpg" })}\n`);
+        return r.end(`${JSON.stringify(this.kind === "video" ? { name: "Gita al faro.mp4", at: "phone:prova/Gita al faro.mp4" } : { name: "Faro al tramonto.jpg", at: "phone:prova/Faro al tramonto.jpg" })}\n`);
       }
-      case "close": this.closed.push(b); this.id = null; return json({});
+      case "close":
+        this.closed.push(b);
+        if (b.leaving) this.left = true;
+        else this.shut();
+        return json({});
     }
     this.wrong.push(`strada: ${q.method} ${path}`);
     json({}, 404);
@@ -266,7 +330,7 @@ export class Phone {
   }
 
   #list(at) {
-    const files = ["prova.jpg", "altra.png", "aggiunta.png", "nota.txt"].map((name, i) => ({ at: `${at}/${name}`, name, folder: false, kind: i < 3 ? "photos" : "documents", size: 1e6 * (i + 1), modified: 1, picture: false }));
+    const files = ["prova.jpg", "altra.png", "aggiunta.png", "nota.txt", ...(this.kind === "video" ? ["mare.mp4", "onde.mp3", "parole.srt"] : [])].map((name, i) => ({ at: `${at}/${name}`, name, folder: false, kind: i < 3 ? "photos" : ["documents", "videos", "audio", "other"][i - 3], size: 1e6 * (i + 1), modified: 1, picture: false }));
     return at === "phone" ? { items: [{ at: "phone:prova", name: "Prova", folder: true }], trail: [] } : { items: files, trail: [{ at: "phone:prova", name: "Prova" }] };
   }
 
@@ -279,7 +343,7 @@ export class Phone {
         this.wrong.push(`comando: ${JSON.stringify(o).slice(0, 300)} (${field ?? ""})`);
         return { command: o.do, field };
       };
-      if (!c || (b.live && !c.live)) return no();
+      if (!c || c.phone || (b.live && !c.live)) return no();
       for (const k of Object.keys(o)) if (k !== "do" && c.fields.every((f) => f.name !== k)) return no(k);
       for (const f of c.fields) if (f.name in o ? !FITS[f.kind](o[f.name], f) : !f.optional) return no(f.name);
       this.sent.add(o.do);
@@ -312,6 +376,7 @@ export class Phone {
   }
 
   #make(o) {
+    if (this.kind === "video") return make(this, this.project, o);
     const p = this.project;
     const l = every(p.layers).find((x) => x.id === o.layer);
     const near = (id) => every(p.layers).find((g) => g.group?.layers.some((x) => x.id === id))?.group.layers ?? p.layers;

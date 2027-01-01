@@ -165,10 +165,12 @@ class ScreenTest {
     // ---------------------------------------------------------------- lavorarci
 
     @Test fun thePhoneKeepsItsFocus() {
-        app.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        // dalla shell: un'app appena mandata dietro, prima di Android 12 aspetta qualche secondo ad aprirne un'altra
+        shell("am start -W -a ${Settings.ACTION_SETTINGS}")
         Thread.sleep(2000)
         fun focus() = shell("dumpsys window").lines().filter { "mCurrentFocus" in it || "mTopFocusedDisplayId" in it }.map { it.trim() }.filter { "=null" !in it }.distinct()
         val before = focus()
+        assertTrue("$before", before.any { "settings" in it })
         open()
         press(text(Section.TOOLS.label))
         until("gli strumenti") { text(Tool.READ_CODE.label) in said() || said().size > 8 }
@@ -274,7 +276,8 @@ class ScreenTest {
         val before = ask { said() }
         for ((w, h) in listOf(2200 to 1080, 1080 to 2200, 1600 to 1000)) {
             start(w, h)
-            until("girato $w×$h") { windows().first().run { width == w && height == h } }
+            // prima di Android 12 la finestra si rifà, e per un attimo non c'è
+            until("girato $w×$h") { windows().firstOrNull()?.run { width == w && height == h } == true }
             until("le stesse voci") { said().count { it in before } >= 3 }
         }
     }
@@ -286,7 +289,9 @@ class ScreenTest {
         open()
         ask { model.openEntry(id) }
         press(text(R.string.common_edit))
-        until("l'editor", 30) { web() != null }
+        val old = text(R.string.common_webview_old)
+        until("l'editor", 30) { web() != null || old in said() }
+        assumeTrue("qui il WebView è troppo vecchio per l'editor", ask { old !in said() })
         Thread.sleep(2500)
         val page = ask { web()!! }
         val at = ask { IntArray(2).also(page::getLocationOnScreen).let { Offset(it[0] + page.width * .3f, it[1] + page.height * .4f) } }

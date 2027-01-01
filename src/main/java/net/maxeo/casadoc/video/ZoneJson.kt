@@ -58,7 +58,7 @@ internal object ZoneJson {
 
     private fun points(value: JsonValue?): List<PairPoint> {
         val all = items(value).map(::float)
-        if (all.size % 2 != 0) throw JsonException(FIELD)
+        if (all.isEmpty() || all.size % 2 != 0) throw JsonException(FIELD)
         return all.chunked(2) { (x, y) -> PairPoint(x, y) }
     }
 
