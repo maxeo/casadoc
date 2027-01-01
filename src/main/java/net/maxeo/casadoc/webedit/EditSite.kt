@@ -76,6 +76,11 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
             val effects = when (r.query["kind"]) { "filter" -> false; "style" -> true; else -> throw HttpProblem(400) }
             image("image/jpeg", s.sample(effects, r.query["name"]))
         } },
+        "frame" to look { r, g -> seat(r.query["id"], g).let { s ->
+            val at = (r.query["at"] ?: "0").toLongOrNull()?.takeIf { it >= 0 } ?: throw HttpProblem(400)
+            image("image/jpeg", s.frame(r.query["file"] ?: throw HttpProblem(400), at, (r.query["side"] ?: "160").toIntOrNull() ?: throw HttpProblem(400)))
+        } },
+        "formats" to look { r, g -> seat(r.query["id"], g).let { s -> json(s.formats(r.query["light"] == "1", r.query["compact"] == "1") ?: throw HttpProblem(404)) } },
         "stream" to Route(change = false, quiet = true) { r, g, _ -> answered { stream(seat(r.query["id"], g), g) } },
         "open" to change(::open),
         "claim" to change { g, b -> json(JsonObject("given" to JsonBool(there { editing.claim(g, b, ::shelf) }))) },
