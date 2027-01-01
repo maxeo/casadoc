@@ -48,7 +48,7 @@ private val SaveFormat.label get() = when (this) {
     else -> null
 }
 
-private val SaveFormat.detail get() = when (this) {
+internal val SaveFormat.detail get() = when (this) {
     SaveFormat.MP4 -> R.string.saveas_mp4_detail
     SaveFormat.MP4_SMALL -> R.string.saveas_mp4_small_detail
     SaveFormat.MKV -> R.string.saveas_mkv_detail

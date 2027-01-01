@@ -191,7 +191,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }) + inner.flatMap { x -> (listOf(x.file) + x.siblings).mapNotNull(library::idOf) } + converting.files.orEmpty().mapNotNull(library::idOf) +
         (pdfTools.merge?.pieces.orEmpty().map { it.file } + listOfNotNull(pdfTools.use?.file)).mapNotNull(library::idOf) +
         // il libro aperto nel lettore, se sta in Documenti
-        listOfNotNull(app.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id, photoEditor.session?.info?.origin?.let { it.document ?: it.item }) +
+        listOfNotNull(app.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id, photoEditor.session?.info?.origin?.let { it.document ?: it.item }, soundEditor.document) +
         collage.session?.photos.orEmpty().mapNotNull { library.idOf(it.file) } + ready.session?.files.orEmpty().mapNotNull(library::idOf)
 
     /** Quello che un browser sta modificando, e come continuarlo qui: si chiede. */
@@ -254,6 +254,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         inner.clear()
         if (videoEditor.session?.document == true) videoEditor.close()
         if (photoEditor.session?.info?.origin?.path == null) photoEditor.aside()
+        if (soundEditor.document != null) soundEditor.close()
         if (session != null) closeDocument()
     }
 
@@ -385,6 +386,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         app.inHand -= inHand
         app.editors.leave(photoEditor)
         app.editors.leave(videoEditor)
+        app.editors.leave(soundEditor)
+        soundEditor.close()
         session?.close()
         vaultItems.release()
         hiding.release()
@@ -545,6 +548,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val cutouts get() = app.cutouts
     val studio = VideoStudio(app)
     val videoEditor = VideoEditor(this)
+    val soundEditor = SoundEditor(this)
     val projectImporting = ProjectImporting(this)
     val widgets = WidgetRequests(this)
     val backups = Backups(this)
@@ -554,10 +558,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val samples = SampleFiles(this)
 
     /** Si sta modificando o preparando qualcosa che andando altrove si perderebbe. */
-    val busy get() = pdfEdit != null || pdfFill != null || editing.session != null || office.session != null || photoPdf.name != null || templates.place != null || converting.files != null || photoEditor.session != null || collage.session != null || ready.session != null
+    val busy get() = pdfEdit != null || pdfFill != null || editing.session != null || office.session != null || photoPdf.name != null || templates.place != null || converting.files != null || photoEditor.session != null || collage.session != null || ready.session != null || soundEditor.session != null
 
     /** Come [busy], ma una foto a livelli già salvata si può lasciare. */
-    val engaged get() = busy && !(photoEditor.session != null && !photoEditor.unsaved && pdfEdit == null && pdfFill == null && editing.session == null && office.session == null && photoPdf.name == null && templates.place == null && converting.files == null)
+    val engaged get() = busy && !(photoEditor.session != null && !photoEditor.unsaved && pdfEdit == null && pdfFill == null && editing.session == null && office.session == null && photoPdf.name == null && templates.place == null && converting.files == null && soundEditor.session == null)
 
     /** Una cosa nuova di tipo [kind], da scrivere, fotografare o preparare, nella cartella di Documenti che si guarda o in una del telefono. */
     fun create(kind: NewFile, name: String, place: NewPlace = NewPlace.Documents(folder)) {
@@ -629,6 +633,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (session != null) closeDocument()
         videoEditor.listOpen = false
         if (studio.open != null) videoEditor.close()
+        soundEditor.close()
     }
 
     /** Il documento a cui si sta andando: l'elenco lo porta in vista e lo sceglie, come fa «Telefono» coi suoi file. */
@@ -1295,6 +1300,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         app.inHand += inHand
         app.editors.enter(photoEditor)
         app.editors.enter(videoEditor)
+        app.editors.enter(soundEditor)
         val left = saved.get<String>(OPEN_FILE)
         restoring += viewModelScope.launch {
             // un file di Documenti lasciato aperto si ritrova, se Android intanto chiude l'app

@@ -90,7 +90,7 @@ internal fun EditorSheet(
 
 /** Il foglio ha una finestra sua: le icone di sistema sopra lo scuro dell'editor devono restare chiare anche lì. */
 @Composable
-private fun DarkSheetIcons() {
+internal fun DarkSheetIcons() {
     val view = LocalView.current
     SideEffect {
         val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
