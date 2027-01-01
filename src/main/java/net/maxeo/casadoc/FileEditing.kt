@@ -40,7 +40,7 @@ import java.io.File
  * casadoc, un'altra app). Ce n'è uno aperto per volta, [session].
  */
 class FileEditing(
-    private val app: CasadocApp, private val saved: SavedStateHandle, private val scope: CoroutineScope, private val say: (UiText) -> Unit,
+    private val app: CasadocApp, private val saved: SavedStateHandle, private val drafts: WindowDrafts, private val scope: CoroutineScope, private val say: (UiText) -> Unit,
 ) {
     var session by mutableStateOf<FileEditSession?>(null)
         private set
@@ -50,7 +50,7 @@ class FileEditing(
         private set
 
     internal val store = EditStore(app)
-    private val draft = File(app.filesDir, "draft/draft.txt")
+    private val draft = drafts.file("draft/draft.txt")
     private val draftLock = Mutex()
     private var opening = false
 
@@ -60,7 +60,7 @@ class FileEditing(
         scope.launch {
             try {
                 val left = withContext(Dispatchers.IO) { Draft.read(draft) }
-                if (left != null && (left.dirty || saved.get<Boolean>(OPEN) == true)) resume(left) else if (left != null) forget()
+                if (left != null && (left.dirty && drafts.kept || saved.get<Boolean>(OPEN) == true)) resume(left) else if (left != null) forget()
             } finally {
                 opening = false
             }

@@ -26,16 +26,16 @@ import java.io.File
 
 /** La correzione di Word ed Excel: apre, tiene la bozza e salva, come [FileEditing] fa coi testi. Ce n'è uno aperto per volta, [session]. */
 class OfficeEditing(
-    private val app: CasadocApp, private val saved: SavedStateHandle, private val scope: CoroutineScope, private val say: (UiText) -> Unit,
+    private val app: CasadocApp, private val saved: SavedStateHandle, drafts: WindowDrafts, private val scope: CoroutineScope, private val say: (UiText) -> Unit,
     private val files: FileEditing,
 ) {
     var session by mutableStateOf<OfficeEditSession?>(null)
         private set
 
     // la bozza: il file com'era aprendolo e i cambi fatti
-    private val home = File(app.filesDir, "draft/office")
+    private val home = drafts.file("draft/office")
     private val draft = File(home, "draft.json")
-    private val copies = WorkFiles.folder("office-edit")
+    private val copies = WorkFiles.folder(drafts.work("office-edit"))
     private val draftLock = Mutex()
     private var opening = true
 
@@ -43,7 +43,7 @@ class OfficeEditing(
         scope.launch {
             try {
                 val left = withContext(Dispatchers.IO) { OfficeDraft.read(draft) }
-                if (left != null && (left.position != left.saved || saved.get<Boolean>(OPEN) == true)) resume(left) else forget()
+                if (left != null && (left.position != left.saved && drafts.kept || saved.get<Boolean>(OPEN) == true)) resume(left) else forget()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

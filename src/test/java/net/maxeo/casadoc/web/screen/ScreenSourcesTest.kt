@@ -99,6 +99,14 @@ class ScreenSourcesTest {
             using("""\.remotes\b(?!\()"""))
     }
 
+    /** Quello che è a metà sul telefono da un browser non si riprende e non si butta: ogni finestra chiede il suo posto a WindowDrafts. */
+    @Test fun draftsBelongToTheirWindow() {
+        assertEquals(emptyList<String>(), using("""File\(app\.filesDir, "(draft|collage|shots/pages)"""))
+        for (file in listOf("FileEditing.kt", "OfficeEditing.kt", "PhotoPdfMaking.kt", "CollageMaking.kt")) assertTrue(file, "drafts.file(" in sources.getValue(file))
+        assertTrue("if (model.viewer == null) recover()" in sources.getValue("CameraMaking.kt"))
+        for (file in listOf("PhotoEditor.kt", "VideoEditor.kt")) assertTrue(file, Regex("""if \(model\.viewer == null\) "[\w-]+" else "[\w-]+-screen"""").containsMatchIn(sources.getValue(file)))
+    }
+
     /** Gli appunti del telefono: li scrive copyText, che per chi guarda non ci passa, e li sorveglia la cassaforte. */
     @Test fun theClipboardHasOneDoor() {
         assertEquals(listOf("ui/Viewer.kt", "ui/vault/VaultItemsScreen.kt", "ui/window/FlatWindows.kt", "web/screen/ScreenWindow.kt"), using("""\bClipboardManager\b|CLIPBOARD_SERVICE|\bLocalClipboard\b"""))

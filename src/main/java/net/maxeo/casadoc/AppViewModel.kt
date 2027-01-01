@@ -135,6 +135,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     private val library = app.library
 
     val lock = WindowLock(app.lock, viewer)
+    internal val drafts = WindowDrafts(app, viewer)
 
     // tutti, anche quelli bloccati, e quali lo sono: chi mostra qualcosa passa da [documents] e [folders]
     private var all by mutableStateOf<List<DocumentSummary>?>(null)
@@ -337,6 +338,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         private set
 
     private val settings = application.getSharedPreferences("library", android.content.Context.MODE_PRIVATE)
+    private val own = drafts.saved("library")
     /** Fino alla 0.4.1 si salvava solo se era per nome. */
     var sort by mutableStateOf(DocumentSort.entries.firstOrNull { it.name == settings.getString("sort", null) } ?: if (settings.getBoolean("byName", false)) DocumentSort.NAME else DocumentSort.CHANGED)
         private set
@@ -600,8 +602,8 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
 
     /** L'ultima nota creata. Si scrive sul disco: se l'app muore col foglio ancora bianco, lo si toglie alla prossima apertura. */
     private var newborn: NewNote?
-        get() = settings.getString(NEWBORN, null)?.split('\n', limit = 2)?.takeIf { it.size == 2 }?.let { (id, title) -> NewNote(id, title) }
-        set(x) = settings.edit().putString(NEWBORN, x?.let { "${it.id}\n${it.title}" }).apply()
+        get() = own.getString(NEWBORN, null)?.split('\n', limit = 2)?.takeIf { it.size == 2 }?.let { (id, title) -> NewNote(id, title) }
+        set(x) = own.edit().putString(NEWBORN, x?.let { "${it.id}\n${it.title}" }).apply()
 
     /** Un testo arrivato da un'altra app: diventa una nota nuova, che si apre. */
     fun addNote(note: SharedNote) = task {
@@ -623,9 +625,9 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     }
 
     /** I file di testo e le tabelle che si modificano. */
-    val editing = FileEditing(app, saved, viewModelScope, ::say)
-    val office = OfficeEditing(app, saved, viewModelScope, ::say, editing)
-    val photoPdf = PhotoPdfMaking(app, saved, viewModelScope, ::say)
+    val editing = FileEditing(app, saved, drafts, viewModelScope, ::say)
+    val office = OfficeEditing(app, saved, drafts, viewModelScope, ::say, editing)
+    val photoPdf = PhotoPdfMaking(app, saved, drafts, viewModelScope, ::say)
     val converting = ConvertMaking(app, saved)
     val camera = CameraMaking(this, saved)
     val templates = TemplateMaking(this, saved)

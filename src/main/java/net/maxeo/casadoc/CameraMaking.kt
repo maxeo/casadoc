@@ -76,7 +76,12 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     internal val pageLook get() = model.photoPdf.shotLook
     internal fun choosePageLook(look: Appearance) = model.photoPdf.chooseShotLook(look)
 
+    // da un browser non si riprende e non si scatta: quello che c'è è del telefono
     init {
+        if (model.viewer == null) recover()
+    }
+
+    private fun recover() {
         val kept = KeptCapture.find(work)
         if (kept != null && request.let { it == null || it.file == kept.request.file }) {
             saved[NAME] = kept.name
