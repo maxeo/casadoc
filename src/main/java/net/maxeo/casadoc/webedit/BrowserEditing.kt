@@ -58,8 +58,10 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         app.inHand += ::documents
     }
 
-    /** Le voci di Documenti aperte in un browser. */
-    fun documents(): List<String> = seats.values.filter { it.gone == null }.flatMap { s -> s.keys.filter { it.startsWith("item:") }.map { it.removePrefix("item:").substringBefore('/') } }
+    /** Le voci di Documenti aperte in un browser, o usate da un montaggio o da una foto che lo sono. */
+    fun documents(): List<String> = seats.values.filter { it.gone == null }.flatMap { s ->
+        s.keys.filter { it.startsWith("item:") }.map { it.removePrefix("item:").substringBefore('/') } + s.using.mapNotNull(app.library::ownerOf)
+    }.distinct()
 
     override fun seat(id: String) = seats[id]
 
@@ -108,7 +110,32 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         }
     }
 
-    override suspend fun open(guest: Guest, what: JsonObject, shelf: (String) -> Shelf): Opening {
+    /** Una sessione che sta nascendo: fra quando si controllano i suoi file e quando c'è passa del tempo, e intanto possono entrare in Cassaforte. */
+    private class Coming { val gone: MutableSet<File> = ConcurrentHashMap.newKeySet() }
+    private val coming: MutableSet<Coming> = ConcurrentHashMap.newKeySet()
+
+    private suspend fun <T> coming(block: suspend (Coming) -> T): T {
+        val c = Coming()
+        coming += c
+        try {
+            return block(c)
+        } finally {
+            coming -= c
+        }
+    }
+
+    /** [seat] è appena entrata: se intanto uno dei suoi file se n'è andato, o con [good] non poteva averli, si chiude subito. */
+    private suspend fun sure(seat: Seat, c: Coming, w: Wanted, good: () -> Boolean = { true }): Seat {
+        val vault = withContext(Dispatchers.IO) { c.gone.isNotEmpty() && seat.uses(c.gone) }
+        if (vault) seat.forget() else if (withContext(Dispatchers.IO) { !good() || w.file?.isFile == false || seat.lost() }) seat.forget(keep = true)
+        if (seat.gone == null) return seat
+        close(seat, keep = true)
+        throw FileProblem(UiText(R.string.common_file_gone))
+    }
+
+    override suspend fun open(guest: Guest, what: JsonObject, shelf: (String) -> Shelf): Opening = coming { open(guest, what, shelf, it) }
+
+    private suspend fun open(guest: Guest, what: JsonObject, shelf: (String) -> Shelf, c: Coming): Opening {
         val reach = Reach(app, shelf)
         val w = withContext(Dispatchers.IO) { wanted(what, shelf) }
         val fresh = (what["fresh"] as? JsonBool)?.value == true
@@ -130,7 +157,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         return editors.opening(w.keys, guest.name) {
             val seat = if (w.video || w.project != null) video(guest, w, reach) else photo(guest, w, reach)
             seat.origins = w.origins
-            Opening.Ready(enter(seat))
+            Opening.Ready(sure(enter(seat), c, w))
         }
     }
 
@@ -177,22 +204,24 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
     }
 
     /** [guest] chiede quello che dice [what] a chi lo sta modificando; se glielo passa, qui c'è già la sua sessione. */
-    override suspend fun claim(guest: Guest, what: JsonObject, shelf: (String) -> Shelf): Boolean {
+    override suspend fun claim(guest: Guest, what: JsonObject, shelf: (String) -> Shelf): Boolean = coming { coming ->
         val reach = Reach(app, shelf)
         val w = withContext(Dispatchers.IO) { wanted(what, shelf) }
         val keys = w.keys + withContext(Dispatchers.IO) { if (w.place == null || w.draft != null) emptySet() else drafts(reach) { it.on(w.place) }.keys.map { "draft:$it" } }
-        if (seats.values.any { it.guest === guest && it.holds(keys) }) return true
-        return when (val c = editors.claim(keys, guest.name)) {
+        if (seats.values.any { it.guest === guest && it.holds(keys) }) return@coming true
+        when (val c = editors.claim(keys, guest.name)) {
             Editors.Claim.Free -> true
             Editors.Claim.Refused -> false
-            is Editors.Claim.Given -> {
-                val seat = when (val work = c.work) {
+            is Editors.Claim.Given -> editors.opening(keys, guest.name) {
+                val work = c.work
+                val seat = when (work) {
                     is PhotoWork -> PhotoSeat(app, newId(), guest, SystemClock::elapsedRealtime, lens, reach) { work }
                     is MontageWork -> VideoSeat(app, newId(), guest, SystemClock::elapsedRealtime, reach) { work }
-                    else -> return false
+                    else -> return@opening false
                 }
                 seat.origins = w.origins
-                enter(seat)
+                // sul telefono poteva avere file che da qui non si vedono
+                sure(enter(seat), coming, w) { work !is PhotoWork || reach.live(work.info) }
                 true
             }
         }
@@ -217,6 +246,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
             while (seats.isNotEmpty()) {
                 delay(EVERY)
                 for (s in seats.values.toList()) {
+                    if (s.gone == null && lost(s)) s.forget(keep = true)
                     val away = !s.channel.listening && SystemClock.elapsedRealtime() - s.touched > AWAY
                     if (s.gone != null || !s.guest.inside || away) close(s, keep = true)
                 }
@@ -224,8 +254,15 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
         }
     }
 
+    // un file che si sta riscrivendo per un attimo può non esserci
+    private suspend fun lost(s: Seat) = withContext(Dispatchers.IO) { s.lost() } && withContext(Dispatchers.IO) {
+        delay(AGAIN)
+        s.lost()
+    }
+
     override fun forget(files: Collection<File>) {
-        for (s in seats.values) if (s.origins.any { o -> files.any { it.startsWith(o) || o.startsWith(it) } }) s.forget()
+        for (c in coming) c.gone += files
+        for (s in seats.values) if (s.uses(files)) s.forget()
     }
 
     // ---------------------------------------------------------------- quello che è rimasto a metà
@@ -244,7 +281,10 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
 
         /** Dopo quanto silenzio si pensa che il browser se ne sia andato. */
         const val AWAY = 60_000L
-        private const val EVERY = 5_000L
+
+        /** Ogni quanto si guarda se c'è ancora, lui e i file che si usano. */
+        private const val EVERY = 500L
+        private const val AGAIN = 200L
 
         /** Qualcuno sta guardando l'app: il servizio che tiene acceso il collegamento non conta. */
         fun onScreen(): Boolean = RunningAppProcessInfo().also(ActivityManager::getMyMemoryState).importance <= RunningAppProcessInfo.IMPORTANCE_FOREGROUND

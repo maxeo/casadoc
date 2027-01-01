@@ -68,11 +68,21 @@ class Reach(private val app: CasadocApp, private val shelf: (String) -> Shelf) {
         else -> false
     }
 
+    /** C'è ancora, dov'era: nascondere una cartella le cambia il nome. Svelto, perché si chiede di continuo. */
+    fun stays(f: File): Boolean = when (val s = spot(f)) {
+        is Spot.Document -> app.library.has(s.id)
+        is Spot.Phone -> f.isFile
+        else -> true
+    }
+
     /** Da dove viene un'immagine, e quello che ci è finito dentro, si vede da qui ed è ancora lo stesso: dentro la bozza ce ne sono i punti. */
     internal fun draft(i: DraftInfo): Boolean {
         val from = i.origin.takeIf { !it.nowhere && at(it) != null }?.let(app.photoDesk::fileOf) ?: return false
         return same(from, i.mark) && kept(i)
     }
+
+    /** Come [draft], per un'immagine aperta adesso sul telefono: può non avere un posto suo, ma solo il file in cui è stata salvata. */
+    internal fun live(i: DraftInfo) = if (i.origin.nowhere) i.target != null && kept(i) else draft(i)
 
     private fun kept(i: DraftInfo) = (i.target == null || at(i.target) != null) && i.added.all { has(it.file) && same(it.file, it.mark) }
 
@@ -87,6 +97,9 @@ class Reach(private val app: CasadocApp, private val shelf: (String) -> Shelf) {
 internal class Reached(private val reach: Reach) {
     private val known = ConcurrentHashMap<File, Boolean>()
     private fun has(f: File) = known.getOrPut(f) { reach.has(f) }
+
+    /** Uno che si poteva usare non c'è più. */
+    fun lost(files: Collection<File>) = files.any { has(it) && !reach.stays(it) }
 
     /**
      * I file di [p] che non si possono usare. Un'immagine fatta dall'editor si vede se si vede quello da cui viene: di una foto cambiata e di un ritocco si sa, di

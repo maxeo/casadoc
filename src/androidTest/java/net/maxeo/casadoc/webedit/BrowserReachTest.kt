@@ -5,7 +5,9 @@ import android.graphics.Color
 import android.os.Environment
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import net.maxeo.casadoc.RetouchTarget
+import net.maxeo.casadoc.VaultTraces
 import net.maxeo.casadoc.format.Json
+import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.text
@@ -42,6 +44,7 @@ class BrowserReachTest : BrowserTest() {
     private fun take(name: String) = Samples.video(File(folder, name))
     private fun montage(vararg clips: Clip) = app.montageDesk.projects.create("prova file", clips.toList()).id
     private fun Page.montage(project: String) = post("open", """{"project":"$project"}""")
+    private fun Page.state(id: String) = get("/api/edit/state", "id" to id).first
     private fun Page.unfinished() = String(get("/api/edit/unfinished").second)
     private fun last(b: ByteArray) = Json.parse(String(b).trim().lines().last()) as JsonObject
 
@@ -70,6 +73,123 @@ class BrowserReachTest : BrowserTest() {
         main { model.photoEditor.aside() }
         until("messa da parte") { model.photoEditor.session == null }
         return id
+    }
+
+    private inner class Film(p: Page, id: String) {
+        private val c = (URL("$base/api/edit/watch").openConnection() as HttpURLConnection).apply {
+            for ((k, v) in listOf("Cookie" to p.cookie, "Origin" to base, "Content-Type" to "application/json", "X-CasaDoc" to p.sign)) setRequestProperty(k, v)
+            readTimeout = 60_000
+            doOutput = true
+            outputStream.use { it.write("""{"id":"$id","at":0}""".toByteArray()) }
+        }
+        init { assertEquals(200, c.responseCode) }
+        @Volatile var ended = 0L
+        private val first = c.inputStream.read()
+        private val t = thread { runCatching { c.inputStream.let { s -> val b = ByteArray(8192); while (s.read(b) >= 0) Unit } }; ended = System.nanoTime() }
+        fun stopped(what: String, since: Long) {
+            assertTrue("$what: andava ancora", ended == 0L || ended > since)
+            t.join(10_000)
+            assertTrue("$what: il film si ferma", first >= 0 && ended != 0L)
+            android.util.Log.i("EditorProbe", "$what: film fermo dopo ${(ended - since) / 1_000_000} ms")
+            assertTrue("$what: subito", ended - since < 4_000_000_000)
+        }
+    }
+
+    // ---------------------------------------------------------------- quello che se ne va
+
+    /** Un montaggio che va si ferma quando entrano in Cassaforte una ripresa o una foto che usa, anche solo in un passo da annullare. */
+    @Test fun theVaultStopsAMontage() {
+        photo("prova resta.jpg", 1280, 720)
+        val p = page()
+        for ((n, f) in listOf(take("prova ripresa.mp4"), photo("prova cassaforte.jpg", 1280, 720)).withIndex()) {
+            val doc = app.library.createFile(f.inputStream(), f.name, null)
+            val own = app.library.file(doc)!!
+            val still = n == 1
+            val id = p.montage(montage(Clip("z", File(folder, "prova resta.jpg"), 0, 3_000_000, still = true), *(1..8).map { Clip("c$it", own, 0, 2_900_000, still = still) }.toTypedArray()))["id"].text!!
+            Stream(p, id)
+            assertTrue("risulta in uso", main { doc in model.inHand() })
+            val film = Film(p, id)
+            // quello che fa lo spostamento in Cassaforte: prima dimentica, poi toglie l'originale
+            val since = System.nanoTime()
+            VaultTraces(app).forget(listOf(own))
+            app.library.delete(doc)
+            assertEquals(410, p.state(id))
+            film.stopped(f.name, since)
+            until("la sessione chiusa") { app.browserEditing.seat(id) == null }
+        }
+        // tolto dal montaggio, annullando tornerebbe
+        val f = take("prova tolta.mp4")
+        val doc = app.library.createFile(f.inputStream(), f.name, null)
+        val id = p.montage(montage(Clip("a", File(folder, "prova resta.jpg"), 0, 3_000_000, still = true), Clip("b", app.library.file(doc)!!, 0, 2_000_000)))["id"].text!!
+        val left = p.act(id, """{"do":"remove","piece":"b"}""")
+        assertEquals(1, ((left["project"] as JsonObject)["clips"] as JsonArray).items.size)
+        VaultTraces(app).forget(listOf(app.library.file(doc)!!))
+        assertEquals(410, p.state(id))
+    }
+
+    /** Cancellare un file, o nasconderne la cartella, ferma il montaggio; un'esportazione cominciata non lascia niente. */
+    @Test fun aFileThatGoesStopsAMontage() {
+        val p = page()
+        val inside = File(folder, "viste").also { it.mkdirs() }
+        val a = take("prova nascosta dopo.mp4").into(inside)
+        val first = p.montage(montage(*(1..9).map { Clip("c$it", a, 0, 2_900_000) }.toTypedArray()))["id"].text!!
+        Stream(p, first)
+        val film = Film(p, first)
+        val since = System.nanoTime()
+        assertTrue(inside.renameTo(File(folder, ".viste")))
+        film.stopped("nascosta", since)
+        until("la sessione finita", 3) { app.browserEditing.seat(first)?.gone != null || app.browserEditing.seat(first) == null }
+        assertEquals(410, p.state(first))
+        val b = take("prova tolta.mp4")
+        val second = p.montage(montage(*(1..20).map { Clip("c$it", b, 0, 2_900_000, speed = if (it % 2 == 0) .5f else 1f) }.toTypedArray()))["id"].text!!
+        val made = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "CasaDoc")
+        val was = made.list().orEmpty().toSet()
+        var answer: JsonObject? = null
+        val saving = thread { answer = last(p.send("/api/edit/save", """{"id":"$second","format":"MP4"}""").second) }
+        until("l'esportazione") { app.files.state.value != null }
+        Thread.sleep(300)
+        assertTrue(b.delete())
+        saving.join(30_000)
+        assertNotNull("$answer", answer?.get("error"))
+        until("finita anche sul telefono") { app.files.state.value == null }
+        assertEquals(was, made.list().orEmpty().toSet())
+        until("la sessione chiusa") { app.browserEditing.seat(second) == null }
+    }
+
+    /** Anche la foto aggiunta sopra un'altra: in Cassaforte finisce tutto, cancellata la bozza resta solo per il telefono. */
+    @Test fun aPictureOnTopCountsToo() {
+        val p = page()
+        for (vault in listOf(true, false)) {
+            photo("prova sotto.jpg", 900, 600, Samples.BLUE)
+            val over = photo("prova sopra.jpg", 600, 400)
+            val o = p.open("prova sotto.jpg")
+            val id = o["id"].text!!
+            assertEquals(2, ((p.act(id, """{"do":"add-pictures","files":[${quote(p.at("prova sopra.jpg"))}]}""")["project"] as JsonObject)["layers"] as JsonArray).items.size)
+            if (vault) VaultTraces(app).forget(listOf(over))
+            assertTrue(over.delete())
+            until("la sessione chiusa") { app.browserEditing.seat(id) == null }
+            assertEquals(410, p.state(id))
+            until("la bozza") { app.photoDesk.drafts.all().values.count { it.first.title == "prova sotto" } == if (vault) 0 else 1 }
+            assertFalse(p.unfinished(), "prova sotto" in p.unfinished())
+        }
+    }
+
+    /** Proprio mentre si apre: la sessione non nasce, e non ne resta la bozza. */
+    @Test fun theVaultWinsOverAnOpening() {
+        val f = photo("prova lenta.jpg", 8160, 6120)
+        val p = page()
+        val at = p.at(f.name)
+        val before = app.photoDesk.drafts.root.list().orEmpty().toSet()
+        var status = 0
+        val opening = thread { status = p.send("/api/edit/open", """{"at":${quote(at)}}""").first }
+        until("che cominci") { app.photoDesk.drafts.root.list().orEmpty().any { it !in before } }
+        VaultTraces(app).forget(listOf(f))
+        assertEquals("non ha ancora finito", 0, status)
+        assertTrue(f.delete())
+        opening.join()
+        assertTrue("$status", status != 200)
+        assertTrue(app.browserEditing.documents().isEmpty())
+        until("niente bozza") { app.photoDesk.drafts.root.list().orEmpty().toSet() == before }
     }
 
     // ---------------------------------------------------------------- le bozze

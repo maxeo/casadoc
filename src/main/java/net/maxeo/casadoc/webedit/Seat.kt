@@ -51,6 +51,15 @@ abstract class Seat(val id: String, val guest: Guest, protected val scope: Corou
     /** I file da cui viene: se entrano in Cassaforte la sessione finisce. */
     @Volatile var origins: List<File> = emptyList()
 
+    /** I file che adesso le servono, passi da annullare compresi. Da qualunque thread, e può leggere la libreria. */
+    open val using: Collection<File> get() = emptyList()
+
+    /** Uno di [using] non c'è più, o non si vede più dal browser. Bloccante. */
+    open fun lost() = false
+
+    /** Usa uno di [files], o qualcosa che ci sta dentro. */
+    fun uses(files: Collection<File>) = (origins + using).any { o -> files.any { it.startsWith(o) || o.startsWith(it) } }
+
     var revision = 0L
         private set
 
@@ -228,8 +237,13 @@ abstract class Seat(val id: String, val guest: Guest, protected val scope: Corou
     /** La sessione finisce; con [keep] quello che si è fatto resta, e si riprende. Torna quando è sul disco. */
     abstract suspend fun close(keep: Boolean)
 
-    /** Un originale è entrato in Cassaforte: da subito non esce più niente. Da qualunque thread. */
-    fun forget() {
+    /** Un suo file è entrato in Cassaforte, e allora della bozza non resta niente, o con [keep] se n'è solo andato. */
+    @Volatile protected var dropped = false
+        private set
+
+    /** Un suo file non c'è più: da subito non esce più niente. Da qualunque thread. */
+    fun forget(keep: Boolean = false) {
+        if (!keep) dropped = true
         gone = UiText(R.string.common_file_gone)
         channel.end(JsonObject("closed" to JsonBool(true)))
     }

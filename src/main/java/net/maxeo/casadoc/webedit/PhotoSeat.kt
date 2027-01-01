@@ -76,6 +76,9 @@ class PhotoSeat(
         it.watch(this)
     }
     override val keys get() = work.keys()
+    private val places get() = listOfNotNull(work.info.origin.takeIf { !it.nowhere }, work.info.target)
+    override val using get() = places.mapNotNull(desk::fileOf) + work.info.added.map { it.file }
+    override fun lost() = places.any { p -> desk.fileOf(p)?.let(reach::stays) != true } || work.info.added.any { !reach.stays(it.file) }
 
     // ---------------------------------------------------------------- quello che si vede
 
@@ -281,15 +284,14 @@ class PhotoSeat(
     }
 
     override suspend fun close(keep: Boolean) {
-        val lost = gone != null
         // finché si sta scrivendo un file i punti servono
         while (writing) delay(100)
         if (passed || !work.open) return
-        if (!lost) work.settle()
+        if (!dropped) work.settle()
         rest()
         finish(UiText(R.string.edit_closed))
         // senza niente di cambiato non c'è niente da riprendere
-        desk.leave(work, keep && !lost && work.info.changed)
+        desk.leave(work, keep && !dropped && work.info.changed)
         desk.flush()
     }
 

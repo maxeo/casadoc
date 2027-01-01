@@ -83,6 +83,8 @@ class VideoSeat(
         it.watch(this)
     }
     override val keys get() = work.keys()
+    override val using get() = work.files + copied?.files.orEmpty()
+    override fun lost() = reached.lost(using)
 
     // le immagini fatte per i passi da annullare e per il pezzo copiato non si buttano
     private val holding = app.made.hold { work.files + copied?.files.orEmpty() }
@@ -170,7 +172,8 @@ class VideoSeat(
         val f = p.media.find { VideoCommands.tag(it) == file }?.takeIf { it.isFile && it !in reached.closed(p) } ?: return null
         // uno per volta: ognuno apre un decodificatore
         val b = synchronized(reading) { if (gone != null) null else Thumbs.frame(sources, p, f, at, side.coerceIn(32, 640), piece) } ?: return null
-        return ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
+        // intanto il file può essersene andato
+        return ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray().takeIf { gone == null }
     }
 
     private fun <T> now(block: suspend () -> T): T = runBlocking { withContext(Dispatchers.Main) {
