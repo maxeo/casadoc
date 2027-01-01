@@ -159,8 +159,8 @@ class SoundEditor(private val model: AppViewModel) : SoundHost, Holder {
 
     // non si sentono insieme l'audio di prima e quello che si modifica
     private fun hush() {
-        app.fileAudio.pause()
-        app.player.pause()
+        model.sound.fileAudio.pause()
+        model.sound.player.pause()
     }
 
     private suspend fun start(file: File, title: String, origin: PhotoPlace) = show(model.waiting(UiText(R.string.retouch_opening)) { desk.fresh(file, title, origin) }(this))
@@ -285,8 +285,8 @@ class SoundEditor(private val model: AppViewModel) : SoundHost, Holder {
         s.work.settle()
         val project = s.project
         // se c'è già un lavoro in corso lo dice lui, e qui non si aspetta niente
-        if (app.files.state.value == null) saving = true
-        app.files.start(UiText(R.string.saveas_saving)) { progress ->
+        if (!model.jobs.busy) saving = true
+        model.jobs.start(UiText(R.string.saveas_saving)) { progress ->
             try {
                 val place = desk.save(s.work, project, format, name?.let(Library::cleanTitle), progress)
                 app.scope.launch(Dispatchers.Main) {

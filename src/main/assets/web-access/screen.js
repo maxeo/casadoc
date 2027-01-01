@@ -125,10 +125,27 @@ async function open() {
     const run = stop = new AbortController()
     const live = () => !over && stop === run
     let wait = 500
+    let asking = false
     while (live()) {
       try {
-        const busy = (await size(take)).busy
+        const { busy, private: hidden } = await size(take)
         if (!live()) return
+        // là si sta usando la Cassaforte: risponde chi ha in mano il telefono
+        if (hidden === 'no') {
+          stop = null
+          ended = true
+          return told(t('app_denied'), button(t('retry'), () => {
+            told()
+            ended = false
+            resume(take)
+          }, { kind: 'main' }), button(t('app_page'), close))
+        }
+        if (hidden) {
+          if (!asking) told(t('app_wait'), button(t('app_page'), close))
+          asking = true
+          await pause(2000)
+          continue
+        }
         if (busy != null) {
           if (await question(t('app_busy_title'), [el('p', {}, t('app_busy', busy))], t('app_here'), undefined, { no: t('app_page') })) {
             take = true

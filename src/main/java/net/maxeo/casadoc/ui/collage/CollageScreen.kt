@@ -120,7 +120,7 @@ internal fun CollageScreen(model: AppViewModel, session: CollageSession) = Casad
         }
     }
     if (leaving) ConfirmDialog(stringResource(R.string.collage_leave), stringResource(R.string.collage_leave_text), stringResource(R.string.collage_leave_action), true, { leaving = false }) { making.close() }
-    if (making.saving) SavingDialog(stringResource(R.string.retouch_saving_photo), null)
+    if (making.saving) SavingDialog(model.jobs, stringResource(R.string.retouch_saving_photo), null)
 }
 
 /** Il collage com'è: col dito si sposta una foto e con due si ingrandisce. */

@@ -38,7 +38,7 @@ import kotlin.concurrent.thread
  * testo in più sezioni una per volta, passando da sé a quella dopo. Usa solo voci installate: quelle in rete manderebbero fuori il testo dei documenti. Come [AudioPlayer] tiene acceso
  * un servizio mentre legge, e i due si fermano a vicenda col focus audio. Si usa dal thread principale.
  */
-class SpeechReader(private val context: Context) : Listening {
+class SpeechReader(private val context: Context, private val away: Away? = null) : Listening {
     private val _state = MutableStateFlow(PlayerState())
     override val state: StateFlow<PlayerState> = _state.asStateFlow()
 
@@ -115,7 +115,7 @@ class SpeechReader(private val context: Context) : Listening {
     }
     private var listening = false
 
-    private val commands = SpeechSession(context, this)
+    private val commands = SpeechSession(context, this, away == null)
     override val session get() = commands.session
 
     /**
@@ -452,7 +452,7 @@ class SpeechReader(private val context: Context) : Listening {
 
     private fun start() {
         _state.value = _state.value.copy(waiting = false)
-        if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
+        if (away?.mayPlay?.invoke() == false || audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
         resumeAfterFocus = false
         started = true
         reading?.toSentence()
@@ -463,7 +463,7 @@ class SpeechReader(private val context: Context) : Listening {
         _state.value = _state.value.copy(playing = true)
         say()
         commands.publish()
-        if (_state.value.playing) PlaybackService.start(context, SpeechService::class.java)
+        if (away == null && _state.value.playing) PlaybackService.start(context, SpeechService::class.java)
     }
 
     /** Dal punto a cui si è, buttando quello che era in coda. */
@@ -586,7 +586,7 @@ class SpeechReader(private val context: Context) : Listening {
 
     override val outside = (context.applicationContext as CasadocApp).let { app ->
         OutsideGate({ app.lock.engaged }) { val file = document?.file; withContext(Dispatchers.IO) { app.lock.isLocked(file) } }
-            .also { it.follow(app.scope, state.map { s -> s.key }, app.revision, commands::publish) }
+            .also { it.follow(away?.scope ?: app.scope, state.map { s -> s.key }, app.revision, commands::publish) }
     }
 
     private companion object {

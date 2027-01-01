@@ -274,3 +274,18 @@ internal fun Reserved.AskingDialog(model: AppViewModel) {
         confirmButton = { TextButton({ model.viewModelScope.launch { if (model.app.lock.ask()) web.answer(asking, true) } }) { Text(stringResource(R.string.intro_allow)) } },
         dismissButton = { TextButton({ web.answer(asking, false) }) { Text(stringResource(R.string.web_deny)) } })
 }
+
+/** Aprire l'app su un altro schermo chiude la Cassaforte che qui si sta usando: lo decide chi ha in mano il telefono. */
+@Composable
+internal fun Reserved.ScreenWishDialog(model: AppViewModel) {
+    // leggerla fa ripassare di qui quando si apre: prima non c'è niente da chiedere
+    if (model.app.vault.open == null) return
+    val screens = model.app.webOrNull?.screens ?: return
+    val guest = screens.wish ?: return
+    // toccare fuori non è una risposta
+    AlertDialog({},
+        title = { Text(stringResource(R.string.screen_wish_title, guest.name), style = MaterialTheme.typography.headlineSmall) },
+        text = { Text(stringResource(R.string.screen_wish_text), style = MaterialTheme.typography.bodyLarge) },
+        confirmButton = { TextButton({ screens.reply(true) }) { Text(stringResource(R.string.screen_wish_allow)) } },
+        dismissButton = { TextButton({ screens.reply(false) }) { Text(stringResource(R.string.web_deny)) } })
+}

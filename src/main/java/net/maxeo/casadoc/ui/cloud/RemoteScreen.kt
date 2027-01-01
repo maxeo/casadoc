@@ -66,6 +66,7 @@ import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.NameDialog
 import net.maxeo.casadoc.ui.OverflowMenu
 import net.maxeo.casadoc.ui.Panel
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.ui.SearchField
 import net.maxeo.casadoc.ui.SortChoice
 import net.maxeo.casadoc.ui.SortMenu
@@ -89,27 +90,27 @@ import net.maxeo.casadoc.ui.sizeText
 // ---------------------------------------------------------------- nella prima pagina
 
 /** I collegamenti e, se c'è almeno un servizio, «Aggiungi collegamento». */
-internal fun LazyGridScope.remoteCards(files: FilesViewModel) {
-    wide { RemoteCards(files) }
+internal fun LazyGridScope.remoteCards(reserved: Reserved, files: FilesViewModel) {
+    wide { reserved.RemoteCards(files) }
 }
 
 @Composable
-private fun RemoteCards(files: FilesViewModel) {
-    val list by files.remote.list.collectAsState()
+private fun Reserved.RemoteCards(files: FilesViewModel) {
+    val list by files.cloud.list.collectAsState()
     var renaming by rememberSaveable { mutableStateOf<String?>(null) }
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
     val add = RemoteStores.available.isNotEmpty()
     if (list.isNullOrEmpty() && !add) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (x in list.orEmpty()) RemoteCard(x, { if (x.locked) files.go(Place.Connect(x.account.id)) else files.go(files.remote.top(x.account.id, x.account.name)) }, listOf(
+        for (x in list.orEmpty()) RemoteCard(x, { if (x.locked) files.go(Place.Connect(x.account.id)) else files.go(files.cloud.top(x.account.id, x.account.name)) }, listOf(
             MenuAction(Icons.Settings, stringResource(R.string.cloud_edit)) { files.go(Place.Connect(x.account.id)) },
             MenuAction(Icons.Edit, stringResource(R.string.common_rename)) { renaming = x.account.id },
             MenuAction(Icons.Trash, stringResource(R.string.cloud_remove), danger = true) { removing = x.account.id }))
         if (add) Line(Icons.Add, stringResource(R.string.cloud_add), stringResource(R.string.cloud_add_detail)) { files.go(Place.Connect(null)) }
     }
     fun of(id: String?) = list?.firstOrNull { it.account.id == id }?.account
-    of(renaming)?.let { a -> NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), a.name, stringResource(R.string.common_rename), { renaming = null }) { files.remote.renameAccount(a.id, it) } }
-    of(removing)?.let { a -> ConfirmDialog(stringResource(R.string.cloud_remove_title), stringResource(R.string.cloud_remove_text, a.name), stringResource(R.string.cloud_remove), danger = true, { removing = null }) { files.remote.removeAccount(a.id) } }
+    of(renaming)?.let { a -> NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), a.name, stringResource(R.string.common_rename), { renaming = null }) { files.cloud.renameAccount(a.id, it) } }
+    of(removing)?.let { a -> ConfirmDialog(stringResource(R.string.cloud_remove_title), stringResource(R.string.cloud_remove_text, a.name), stringResource(R.string.cloud_remove), danger = true, { removing = null }) { files.cloud.removeAccount(a.id) } }
 }
 
 /** Ogni servizio si riconosce dalla sua icona, sempre a tratto come le altre. */
@@ -141,10 +142,10 @@ private fun RemoteCard(x: SavedRemote, onOpen: () -> Unit, actions: List<MenuAct
 
 /** Una cartella di un collegamento, come quelle del telefono. */
 @Composable
-fun RemoteScreen(model: AppViewModel, files: FilesViewModel, place: Place.Remote, selecting: Boolean) {
+fun Reserved.RemoteScreen(model: AppViewModel, files: FilesViewModel, place: Place.Remote, selecting: Boolean) {
     var creating by rememberSaveable { mutableStateOf(false) }
     val sorting = remember { mutableStateOf(false) }
-    val remote = files.remote
+    val remote = files.cloud
     val upload = rememberFilePicker(PickKind.FILES, verb = PickVerb.UPLOAD) { remote.upload(it, place) }
     var renaming by remember { mutableStateOf<RemoteEntry?>(null) }
     var deleting by remember { mutableStateOf<List<RemoteEntry>?>(null) }
@@ -214,8 +215,8 @@ fun RemoteScreen(model: AppViewModel, files: FilesViewModel, place: Place.Remote
 /** «Drive condivisi», sopra quello che c'è nella radice; null se non ce ne sono. */
 @Composable
 private fun sharedCard(files: FilesViewModel, place: Place.Remote, enabled: Boolean): (@Composable () -> Unit)? {
-    val names = files.remote.shared
-    if (names.isEmpty() || !files.remote.query.isNullOrBlank()) return null
+    val names = files.cloud.shared
+    if (names.isEmpty() || !files.cloud.query.isNullOrBlank()) return null
     val title = stringResource(R.string.cloud_shared_drives)
     return { SpecialFolderCard(Icons.People, title, names.joinToString(), Modifier, enabled) { files.go(place.copy(steps = place.steps + Step(RemoteStore.SHARED, title))) } }
 }
@@ -250,24 +251,27 @@ internal fun PathBar(files: FilesViewModel, place: Place.Remote) {
 
 // ---------------------------------------------------------------- scelta
 
+// le schermate di qui vogliono il lasciapassare, e dove c'è quello ci sono anche i collegamenti
+private val FilesViewModel.cloud get() = checkNotNull(remote)
+
 private fun FilesViewModel.remotePlace() = place as Place.Remote
 
 @Composable
-fun RowScope.RemoteSelectionBar(files: FilesViewModel) {
+fun Reserved.RemoteSelectionBar(row: RowScope, files: FilesViewModel) = with(row) {
     var deleting by remember { mutableStateOf<List<RemoteEntry>?>(null) }
-    BarButton(Icons.Copy, stringResource(R.string.common_copy)) { files.pick(files.remote.pickOf(files.remotePlace(), files.selected), PasteMode.COPY) }
-    BarButton(Icons.Move, stringResource(R.string.files_move)) { files.move(files.remote.pickOf(files.remotePlace(), files.selected)) }
-    BarButton(Icons.Trash, stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) { deleting = files.remote.entriesOf(files.selected) }
+    BarButton(Icons.Copy, stringResource(R.string.common_copy)) { files.pick(files.cloud.pickOf(files.remotePlace(), files.selected), PasteMode.COPY) }
+    BarButton(Icons.Move, stringResource(R.string.files_move)) { files.move(files.cloud.pickOf(files.remotePlace(), files.selected)) }
+    BarButton(Icons.Trash, stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) { deleting = files.cloud.entriesOf(files.selected) }
     deleting?.let { DeleteDialog(files, it) { deleting = null } }
 }
 
 @Composable
-fun RemoteSelectionMenu(files: FilesViewModel) {
+fun Reserved.RemoteSelectionMenu(files: FilesViewModel) {
     var renaming by remember { mutableStateOf<RemoteEntry?>(null) }
-    val chosen = files.remote.entriesOf(files.selected)
+    val chosen = files.cloud.entriesOf(files.selected)
     OverflowMenu(stringResource(R.string.common_more), buildList {
         chosen.singleOrNull()?.let { one -> add(MenuAction(Icons.Edit, stringResource(R.string.common_rename)) { renaming = one }) }
-        add(MenuAction(Icons.Cut, stringResource(R.string.files_cut)) { files.pick(files.remote.pickOf(files.remotePlace(), files.selected), PasteMode.MOVE) })
+        add(MenuAction(Icons.Cut, stringResource(R.string.files_cut)) { files.pick(files.cloud.pickOf(files.remotePlace(), files.selected), PasteMode.MOVE) })
     })
     renaming?.let { RenameDialog(files, it) { renaming = null } }
 }
@@ -276,14 +280,14 @@ fun RemoteSelectionMenu(files: FilesViewModel) {
 private fun RenameDialog(files: FilesViewModel, e: RemoteEntry, onDismiss: () -> Unit) =
     NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), e.name, stringResource(R.string.common_rename), onDismiss, chosen = FileNames.split(e.name, e.folder).first.length) {
         files.select(emptyList())
-        files.remote.rename(files.remotePlace(), e, it)
+        files.cloud.rename(files.remotePlace(), e, it)
     }
 
 /** Qui si chiede sempre: dice che cosa va via, e se si può riavere. */
 @Composable
 private fun DeleteDialog(files: FilesViewModel, chosen: List<RemoteEntry>, onDismiss: () -> Unit) {
     val one = chosen.singleOrNull()
-    val bin = RemoteFeature.TRASH in files.remote.features
+    val bin = RemoteFeature.TRASH in files.cloud.features
     val what = when {
         one == null -> pluralStringResource(R.plurals.cloud_delete_many_text, chosen.size, chosen.size)
         one.folder -> stringResource(R.string.cloud_delete_folder_text, one.name)
@@ -293,6 +297,6 @@ private fun DeleteDialog(files: FilesViewModel, chosen: List<RemoteEntry>, onDis
         what + "\n\n" + stringResource(if (bin) R.string.cloud_delete_to_trash else R.string.cloud_delete_forever), stringResource(if (bin) R.string.common_delete else R.string.files_delete_forever), danger = true, onDismiss) {
         val place = files.remotePlace()
         files.select(emptyList())
-        files.remote.delete(place, chosen)
+        files.cloud.delete(place, chosen)
     }
 }

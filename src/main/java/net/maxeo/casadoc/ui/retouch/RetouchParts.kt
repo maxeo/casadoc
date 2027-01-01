@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui.retouch
 
+import net.maxeo.casadoc.ui.files.WindowJobs
 import net.maxeo.casadoc.ui.WrappingBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -110,8 +111,7 @@ internal fun LeaveDialog(onDismiss: () -> Unit, onLeave: () -> Unit) =
 
 /** L'attesa mentre si scrive la copia: va avanti anche uscendo dall'app. */
 @Composable
-internal fun SavingDialog(label: String, hint: String?, /** Di un lavoro che non è fra quelli sui file. */ done: Float? = null, stop: (() -> Unit)? = null) {
-    val jobs = (LocalContext.current.applicationContext as CasadocApp).files
+internal fun SavingDialog(jobs: WindowJobs, label: String, hint: String?, /** Di un lavoro che non è fra quelli sui file. */ done: Float? = null, stop: (() -> Unit)? = null) {
     val job by jobs.state.collectAsState()
     AlertDialog({}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false), confirmButton = { TextButton(stop ?: jobs::cancel) { Text(stringResource(R.string.common_cancel)) } }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(14.dp)) {

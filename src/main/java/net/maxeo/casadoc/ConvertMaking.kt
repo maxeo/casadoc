@@ -14,11 +14,12 @@ import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.ui.Notice
 import net.maxeo.casadoc.ui.files.FileJobs
+import net.maxeo.casadoc.ui.files.WindowJobs
 import java.io.File
 import java.util.concurrent.CancellationException
 
 /** «Converti»: i file scelti e com'è andata. La conversione la porta avanti [FileJobs], anche se intanto si va altrove. */
-class ConvertMaking(private val app: CasadocApp, private val saved: SavedStateHandle) {
+class ConvertMaking(private val app: CasadocApp, private val jobs: WindowJobs, private val saved: SavedStateHandle) {
     /** I file da convertire; null se non se ne sta convertendo nessuno. */
     var files by mutableStateOf(saved.get<ArrayList<String>>(FILES)?.map(::File))
         private set
@@ -67,12 +68,12 @@ class ConvertMaking(private val app: CasadocApp, private val saved: SavedStateHa
     }
 
     private fun run(todo: List<File>, target: Target, options: ConvertOptions, before: List<Converted>) {
-        if (app.files.state.value != null) return app.files.say(UiText(R.string.files_busy))
+        if (jobs.busy) return jobs.say(UiText(R.string.files_busy))
         val mine = Any()
         current = mine
         running = true
         val label = if (todo.size == 1) UiText(R.string.convert_job_named, todo[0].name.take(40)) else UiText.plural(R.plurals.convert_job_many, todo.size, todo.size)
-        app.files.start(label) { progress ->
+        jobs.start(label) { progress ->
             val done = ArrayList(before)
             val runner = ConvertRun(app)
             try {

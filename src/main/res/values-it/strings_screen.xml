@@ -22,4 +22,10 @@
     <string name="screen_vault_close">Chiudi là ed entra</string>
     <string name="screen_open_on">L\'app è aperta su %1$s</string>
     <string name="screen_open_note">Finché lo è, la Cassaforte resta chiusa.</string>
+    <string name="screen_wish_title">«%1$s» vuole usare l\'app</string>
+    <string name="screen_wish_text">La vedrà sul suo schermo. Perché da lì nessuno possa vedere la Cassaforte, qui si chiude, e resta chiusa finché l\'app è aperta là.</string>
+    <string name="screen_wish_allow">Chiudi la Cassaforte</string>
+    <string name="screen_private_wait">Aspetto il telefono: lì è aperto qualcosa di riservato, e deve dire di sì chi lo sta usando.</string>
+    <string name="screen_private_no">Il telefono ha detto di no: lì è aperto qualcosa di riservato. Riprova più tardi. La pagina funziona come sempre.</string>
+    <string name="screen_sound_taken">Il telefono sta ascoltando o registrando qualcosa. Riprova quando ha finito.</string>
 </resources>

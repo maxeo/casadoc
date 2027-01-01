@@ -23,6 +23,7 @@ import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.JsonValue
 import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.studio.Copied
 import net.maxeo.casadoc.studio.DuckCurves
 import net.maxeo.casadoc.studio.MontageCover
@@ -158,7 +159,8 @@ class VideoSeat(
     private object Tags : ProjectNames("file", VideoCommands::tag, { throw UnsupportedOperationException() })
 
     private fun about(f: File, name: String, closed: Boolean): JsonObject {
-        if (closed || !f.isFile) return JsonObject("name" to JsonText(name), "missing" to JsonBool(true))
+        // di uno chiuso non si dice nemmeno come si chiama
+        if (closed || !f.isFile) return JsonObject("name" to JsonText(if (closed) tr(R.string.common_file) else name), "missing" to JsonBool(true))
         val photo = Sources.isPhoto(f)
         val info = runCatching { sources.info(f) }.getOrNull()
         return JsonObject("name" to JsonText(name), "photo" to JsonBool(photo), "length" to JsonNumber(sources.length(f)).takeIf { !photo }, "audio" to JsonBool(info?.audio == true),

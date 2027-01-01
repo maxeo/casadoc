@@ -74,6 +74,8 @@ class Recordings(private val app: CasadocApp) {
     fun start(@Suppress("UNUSED_PARAMETER") reserved: Reserved, document: String?, title: String, folder: String? = null) {
         if (_state.value != null) return
         app.player.pause()
+        // l'altoparlante finirebbe nella registrazione
+        app.webOrNull?.screens?.shown?.sound?.pause()
         try {
             ContextCompat.startForegroundService(app, Intent(app, RecordingService::class.java)
                 .putExtra(RecordingService.DOCUMENT, document).putExtra(RecordingService.TITLE, title).putExtra(RecordingService.FOLDER, folder))
@@ -83,15 +85,16 @@ class Recordings(private val app: CasadocApp) {
         }
     }
 
-    fun togglePause() = send(RecordingService.PAUSE)
+    // ogni comando vuole il lasciapassare, non solo il primo: riprendere una registrazione in pausa riaccende il microfono
+    fun togglePause(@Suppress("UNUSED_PARAMETER") reserved: Reserved) = send(RecordingService.PAUSE)
 
     /** Ferma e salva; con [ask] poi si propone di darle un nome (vedi [unnamed]). */
-    fun stop(ask: Boolean = false) {
+    fun stop(@Suppress("UNUSED_PARAMETER") reserved: Reserved, ask: Boolean = false) {
         naming = ask
         send(RecordingService.STOP)
     }
 
-    fun named() {
+    fun named(@Suppress("UNUSED_PARAMETER") reserved: Reserved) {
         _unnamed.value = null
     }
 

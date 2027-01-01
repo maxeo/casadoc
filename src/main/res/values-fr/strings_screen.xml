@@ -22,4 +22,10 @@
     <string name="screen_vault_close">Fermer là-bas et entrer</string>
     <string name="screen_open_on">L\'app est ouverte sur %1$s</string>
     <string name="screen_open_note">Tant qu\'elle l\'est, le Coffre-fort reste fermé.</string>
+    <string name="screen_wish_title">«\u00A0%1$s\u00A0» veut utiliser l\'app</string>
+    <string name="screen_wish_text">Elle s\'affichera sur son écran. Pour que personne ne puisse voir le Coffre-fort de là-bas, il se ferme ici et reste fermé tant que l\'app y est ouverte.</string>
+    <string name="screen_wish_allow">Fermer le Coffre-fort</string>
+    <string name="screen_private_wait">En attente du téléphone\u00A0: quelque chose de privé y est ouvert, et la personne qui l\'utilise doit accepter.</string>
+    <string name="screen_private_no">Le téléphone a refusé\u00A0: quelque chose de privé y est ouvert. Réessayez plus tard. La page fonctionne comme d\'habitude.</string>
+    <string name="screen_sound_taken">Le téléphone est en train de lire ou d\'enregistrer quelque chose. Réessayez quand il aura fini.</string>
 </resources>

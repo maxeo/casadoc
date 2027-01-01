@@ -147,7 +147,7 @@ internal fun Reserved.VaultPageScreen(model: AppViewModel, p: VaultPage) = key(p
 
 @Composable
 private fun Reserved.Recording(model: AppViewModel, p: VaultPage, a: ManifestItem, modifier: Modifier) {
-    val player = model.app.player
+    val player = model.sound.player
     val state by player.state.collectAsState()
     val key = "vault/${p.id}/${a.file}"
     val active = state.key == key

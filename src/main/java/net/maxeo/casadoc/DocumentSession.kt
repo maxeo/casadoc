@@ -1,5 +1,6 @@
 package net.maxeo.casadoc
 
+import net.maxeo.casadoc.audio.WindowSound
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -32,7 +33,7 @@ class OpenDocument(val document: Document, val attachments: Map<String, FileKind
 class NewNote(val id: String, val title: String)
 
 /** Il documento sullo schermo: i dati riletti a ogni modifica e il testo che si sta scrivendo, salvato da solo. */
-class DocumentSession(val id: String, private val app: CasadocApp, private val say: (UiText) -> Unit, private val newborn: NewNote? = null, private val editingChanged: (Boolean) -> Unit) {
+class DocumentSession(val id: String, private val app: CasadocApp, private val sound: WindowSound, private val say: (UiText) -> Unit, private val newborn: NewNote? = null, private val editingChanged: (Boolean) -> Unit) {
     private val scope = CoroutineScope(app.scope.coroutineContext + Job(app.scope.coroutineContext[Job]))
 
     var open by mutableStateOf<OpenDocument?>(null)
@@ -241,7 +242,7 @@ class DocumentSession(val id: String, private val app: CasadocApp, private val s
             if (newborn == null || app.recordings.state.value?.document == id) return@launch
             if (withContext(Dispatchers.IO) { runCatching { app.library.deleteIfBlank(id, newborn.title) }.getOrDefault(false) }) app.changed()
         }
-        app.player.stop()
+        sound.player.stop()
         scope.cancel()
     }
 

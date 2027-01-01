@@ -187,9 +187,9 @@ private fun Choices(model: AppViewModel, files: List<File>) {
             }
         }
         Bottom {
-            val job by model.app.files.state.collectAsState()
+            val job by model.jobs.state.collectAsState()
             val running = job
-            if (making.running && running != null) JobCard(running, model.app.files::cancel, Modifier)
+            if (making.running && running != null) JobCard(running, model.jobs::cancel, Modifier)
             else Button({ if (!album && askNotifications(context)) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) else go() }, Modifier.fillMaxWidth().padding(16.dp, 10.dp).heightIn(min = 52.dp),
                 enabled = target != null && ready && !making.running) { Text(stringResource(if (album) R.string.edit_photo_pdf else R.string.convert_action), style = MaterialTheme.typography.titleMedium) }
         }

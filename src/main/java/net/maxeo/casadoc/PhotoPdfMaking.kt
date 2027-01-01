@@ -56,7 +56,7 @@ enum class PagesStart { ANYWHERE, SCANNER, GALLERY }
  * Le pagine che si stanno preparando, foto, scansioni e pagine di altri PDF, nell'ordine in cui andranno. I file si copiano subito fra i file dell'app
  * e l'elenco si scrive a ogni cambiamento: anche se Android chiude l'app si ritrova tutto, finché non si salva o si lascia perdere.
  */
-class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateHandle, private val scope: CoroutineScope, private val say: (UiText) -> Unit) {
+class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateHandle, drafts: WindowDrafts, private val scope: CoroutineScope, private val say: (UiText) -> Unit) {
     /** Il nome del documento; null se non se ne sta facendo nessuno. */
     var name by mutableStateOf<String?>(null)
         private set
@@ -89,11 +89,11 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
     var left by mutableIntStateOf(0)
         private set
 
-    private val draft = app.getSharedPreferences("pages", Context.MODE_PRIVATE)
+    private val draft = drafts.saved("pages")
     private val remembered = app.getSharedPreferences("pages_sheet", Context.MODE_PRIVATE)
 
     // sotto shots/, dove la fotocamera può scrivere e Android non fa pulizia
-    private val folder = File(app.filesDir, "shots/pages")
+    private val folder = drafts.file(WindowDrafts.PAGES)
 
     /** Le immagini ancora da copiare. */
     private val arriving = mutableListOf<DraftArrival>()
@@ -108,7 +108,7 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
         val coming = lines(ARRIVING)
         when {
             saved.get<Boolean>(OPEN) == true && draft.contains(NAME) -> resume()
-            kept.isEmpty() && coming.isEmpty() -> clear()
+            kept.isEmpty() && coming.isEmpty() || !drafts.kept -> clear()
             else -> left = kept.size + coming.size
         }
     }

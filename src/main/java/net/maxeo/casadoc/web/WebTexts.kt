@@ -14,7 +14,7 @@ internal fun webTexts(): JsonObject = JsonObject(*((TEXTS + SCREEN).map { (name,
 private val SCREEN = listOf(
     "app" to R.string.screen_app, "app_page" to R.string.screen_page, "app_view" to R.string.screen_view, "app_sound" to R.string.screen_sound, "app_busy_title" to R.string.screen_busy_title, "app_busy" to R.string.screen_busy,
     "app_here" to R.string.screen_here, "app_taken" to R.string.screen_taken, "app_closed" to R.string.screen_closed, "app_cannot" to R.string.screen_cannot, "app_keyboard" to R.string.screen_keyboard, "app_paste" to R.string.screen_paste,
-    "app_paste_how" to R.string.screen_paste_how, "app_send" to R.string.screen_send, "app_full" to R.string.over_full, "app_copied" to R.string.common_copied, "app_take_copy" to R.string.screen_take_copy, "app_more" to R.string.common_more,
+    "app_paste_how" to R.string.screen_paste_how, "app_send" to R.string.screen_send, "app_full" to R.string.over_full, "app_copied" to R.string.common_copied, "app_take_copy" to R.string.screen_take_copy, "app_wait" to R.string.screen_private_wait, "app_denied" to R.string.screen_private_no, "app_more" to R.string.common_more,
 )
 
 private val TEXTS = listOf(

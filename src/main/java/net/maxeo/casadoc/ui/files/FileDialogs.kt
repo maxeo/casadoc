@@ -174,7 +174,7 @@ fun JobCard(job: FileJob, onCancel: () -> Unit, modifier: Modifier) = Surface(co
             if (fraction == null) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator({ fraction }, Modifier.fillMaxWidth())
             Text(if (fraction != null) "${sizeOrCount(job)} · ${job.name}" else job.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        TextButton(onCancel) { Text(stringResource(R.string.common_cancel)) }
+        if (!job.elsewhere) TextButton(onCancel) { Text(stringResource(R.string.common_cancel)) }
     }
 }
 

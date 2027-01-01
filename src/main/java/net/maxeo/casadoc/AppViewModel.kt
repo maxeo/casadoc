@@ -1,5 +1,6 @@
 package net.maxeo.casadoc
 
+import net.maxeo.casadoc.ui.files.WindowJobs
 import android.app.Application
 import android.content.Intent
 import android.graphics.Bitmap
@@ -54,6 +55,7 @@ import net.maxeo.casadoc.ui.files.SavePlace
 import net.maxeo.casadoc.ui.files.delivery
 import net.maxeo.casadoc.edit.PagesGoal
 import net.maxeo.casadoc.files.Category
+import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.format.CasadocCancelled
@@ -91,6 +93,8 @@ import net.maxeo.casadoc.soundedit.SoundWork
 import net.maxeo.casadoc.studio.MontageWork
 import net.maxeo.casadoc.ui.intro.IntroMode
 import net.maxeo.casadoc.video.ZoneEdits
+import net.maxeo.casadoc.web.Visible
+import net.maxeo.casadoc.web.namedBackup
 import net.maxeo.casadoc.widget.WidgetRequests
 import net.maxeo.casadoc.webedit.BrowserEditing
 import net.maxeo.casadoc.webedit.Editors
@@ -132,6 +136,9 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     private val library = app.library
 
     val lock = WindowLock(app.lock, viewer)
+    internal val drafts = WindowDrafts(app, viewer)
+    val sound = viewer?.sound ?: app.sound
+    val jobs = WindowJobs(app.files, viewer, viewModelScope)
 
     // tutti, anche quelli bloccati, e quali lo sono: chi mostra qualcosa passa da [documents] e [folders]
     private var all by mutableStateOf<List<DocumentSummary>?>(null)
@@ -201,7 +208,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     }) + inner.flatMap { x -> (listOf(x.file) + x.siblings).mapNotNull(library::idOf) } + converting.files.orEmpty().mapNotNull(library::idOf) +
         (pdfTools.merge?.pieces.orEmpty().map { it.file } + listOfNotNull(pdfTools.use?.file)).mapNotNull(library::idOf) +
         // il libro aperto nel lettore, se sta in Documenti
-        listOfNotNull(app.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id, photoEditor.session?.info?.origin?.let { it.document ?: it.item }, soundEditor.document) +
+        listOfNotNull(sound.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id, photoEditor.session?.info?.origin?.let { it.document ?: it.item }, soundEditor.document) +
         collage.session?.photos.orEmpty().mapNotNull { library.idOf(it.file) } + ready.session?.files.orEmpty().mapNotNull(library::idOf)
 
     /** Quello che si sta modificando da un altro posto ([browser] null è il telefono), e come continuarlo qui. Col [job] il comando è stato chiesto, e si aspetta la risposta. */
@@ -334,6 +341,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         private set
 
     private val settings = application.getSharedPreferences("library", android.content.Context.MODE_PRIVATE)
+    private val own = drafts.saved("library")
     /** Fino alla 0.4.1 si salvava solo se era per nome. */
     var sort by mutableStateOf(DocumentSort.entries.firstOrNull { it.name == settings.getString("sort", null) } ?: if (settings.getBoolean("byName", false)) DocumentSort.NAME else DocumentSort.CHANGED)
         private set
@@ -385,15 +393,15 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     fun closeViewer(x: InnerFile) {
         if (!inner.remove(x) || !x.fromOutside) return
         // un libro si chiude subito per aprirsi nel lettore: sarà quello, chiudendosi, a far tornare indietro
-        val book = app.books.session?.takeIf { it.path == x.file.path }
+        val book = sound.books.session?.takeIf { it.path == x.file.path }
         if (book != null) outsideBook = book else stepAside = true
     }
 
     /** L'indietro del lettore di libri. */
     fun closeBook() {
-        val back = outsideBook != null && app.books.session === outsideBook
+        val back = outsideBook != null && sound.books.session === outsideBook
         outsideBook = null
-        app.books.close()
+        sound.books.close()
         if (back) stepAside = true
     }
 
@@ -437,7 +445,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         saved[OPEN] = id
         saved[EDITING] = editing
         remember { recents.opened(id) }
-        return DocumentSession(id, app, ::say, newborn?.takeIf { it.id == id }) { saved[EDITING] = it }.also { session = it }
+        return DocumentSession(id, app, sound, ::say, newborn?.takeIf { it.id == id }) { saved[EDITING] = it }.also { session = it }
     }
 
     fun closeDocument() {
@@ -573,12 +581,18 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     /** I documenti che stanno in quelle cartelle e nelle loro sottocartelle. */
     fun documentsIn(chosen: Set<String>): Set<String> = documents.orEmpty().filter { d -> folders.way(d.folder).any { it.id in chosen } }.map { it.id }.toSet()
 
+    /** Da un browser il casadoc in cui il telefono sta registrando non si sposta e non se ne fanno copie: lo dice, e dà vero. */
+    internal fun taping(documents: Collection<String>, chosen: Collection<String> = emptyList()): Boolean {
+        val id = app.recordings.state.value?.document.takeIf { viewer != null } ?: return false
+        return (id in documents || id in documentsIn(chosen.toSet())).also { if (it) say(UiText(R.string.library_stop_recording_first)) }
+    }
+
     fun moveTo(target: String?, documents: List<String>, moved: List<String> = emptyList()) =
-        task(UiText(R.string.library_moved_to, (folders[target]?.name ?: tr(R.string.common_documents)).take(55))) { withContext(Dispatchers.IO) { library.moveTo(target, documents, moved) } }
+        if (taping(documents, moved)) null else task(UiText(R.string.library_moved_to, (folders[target]?.name ?: tr(R.string.common_documents)).take(55))) { withContext(Dispatchers.IO) { library.moveTo(target, documents, moved) } }
 
     /** Lo stesso, in una cartella che nasce ora in [parent]. */
     fun moveToNew(name: String, parent: String?, documents: List<String>, moved: List<String>) =
-        task(UiText(R.string.library_moved_to, name.take(55))) { withContext(Dispatchers.IO) { library.moveTo(library.createFolder(name, parent), documents, moved) } }
+        if (taping(documents, moved)) null else task(UiText(R.string.library_moved_to, name.take(55))) { withContext(Dispatchers.IO) { library.moveTo(library.createFolder(name, parent), documents, moved) } }
 
     /** Una nota nuova: si scrive subito, e il titolo, se si vuole, dal foglio. Chi esce senza scrivere niente non la trova. */
     private fun createNote(title: String) = task {
@@ -591,8 +605,8 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
 
     /** L'ultima nota creata. Si scrive sul disco: se l'app muore col foglio ancora bianco, lo si toglie alla prossima apertura. */
     private var newborn: NewNote?
-        get() = settings.getString(NEWBORN, null)?.split('\n', limit = 2)?.takeIf { it.size == 2 }?.let { (id, title) -> NewNote(id, title) }
-        set(x) = settings.edit().putString(NEWBORN, x?.let { "${it.id}\n${it.title}" }).apply()
+        get() = own.getString(NEWBORN, null)?.split('\n', limit = 2)?.takeIf { it.size == 2 }?.let { (id, title) -> NewNote(id, title) }
+        set(x) = own.edit().putString(NEWBORN, x?.let { "${it.id}\n${it.title}" }).apply()
 
     /** Un testo arrivato da un'altra app: diventa una nota nuova, che si apre. */
     fun addNote(note: SharedNote) = task {
@@ -614,10 +628,10 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     }
 
     /** I file di testo e le tabelle che si modificano. */
-    val editing = FileEditing(app, saved, viewModelScope, ::say)
-    val office = OfficeEditing(app, saved, viewModelScope, ::say, editing)
-    val photoPdf = PhotoPdfMaking(app, saved, viewModelScope, ::say)
-    val converting = ConvertMaking(app, saved)
+    val editing = FileEditing(app, saved, drafts, viewModelScope, ::say)
+    val office = OfficeEditing(app, saved, drafts, viewModelScope, ::say, editing)
+    val photoPdf = PhotoPdfMaking(app, saved, drafts, viewModelScope, ::say)
+    val converting = ConvertMaking(app, jobs, saved)
     val camera = CameraMaking(this, saved)
     val templates = TemplateMaking(this, saved)
     val bundles = Bundling(this)
@@ -1068,6 +1082,10 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
                 val clean = Library.fileName(name.substringAfterLast('/').substringAfterLast('\\').ifBlank { tr(R.string.common_file) }, "")
                 val file = File(app.sharing(from?.let(app::documentOf)), clean)
                 write(file)
+                if (viewer != null) runCatching { reachable(file) }.onFailure {
+                    file.delete()
+                    throw it
+                }
                 val inner = innerOf(file)
                 val shared = origin?.let { editing.sharedTarget(it, file, inner.kind) }
                 (if (shared == null) inner else InnerFile(inner.option, inner.item, inner.kind, shared = shared)).also { it.fromOutside = outside }
@@ -1105,6 +1123,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     /** Gli ultimi file aperti che adesso si possono far vedere, dal più recente. */
     val recents: List<RecentFile> by derivedStateOf {
         app.recents.shown(documents.orEmpty()) { id -> lock.scope == LockScope.OFF || lock.scope == LockScope.FOLDERS && coveredBy == lock.folders && id !in covered }
+            .filter { viewer == null || (it.opened as? OpenedFile.OnPhone)?.let { o -> app.visible.shown(File(o.path)) } != false }
     }
 
     /** Si vede l'elenco intero, al posto dei documenti. */
@@ -1175,9 +1194,10 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
 
     /** Mostra un file del telefono dov'è, senza copiarlo; un casadoc invece entra nella libreria. [search] è la parola da cui partire, [shared] è come modificarlo dove sta davvero, se qui è una copia. Senza [offer] un progetto di un altro editor video si mostra e basta. */
     fun openFile(file: File, siblings: List<File> = emptyList(), search: String? = null, offer: Boolean = true, outside: Boolean = false, shared: (FileKind) -> EditTarget? = { null }) = task {
-        if (file.name.endsWith(Backups.EXTENSION) && library.idOf(file) == null) return@task backups.receive(ShareOptions.uri(app, file, file.name))
+        if (viewer == null && file.name.endsWith(Backups.EXTENSION) && library.idOf(file) == null) return@task backups.receive(ShareOptions.uri(app, file, file.name))
         val found = withContext(Dispatchers.IO) {
             if (!file.isFile) throw CasadocException(UiText(R.string.common_named_file_gone, file.name))
+            if (viewer != null) reachable(file)
             val casadoc = FileTypes.extensionOf(file.name) == "casadoc" || file.inputStream().use { s -> CasadocFormat.isCasadoc(ByteArray(8).also { s.read(it) }) }
             if (casadoc) null else innerOf(file, siblings).let { InnerFile(it.option, it.item, it.kind, siblings, shared(it.kind)) }
         }
@@ -1191,6 +1211,15 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
             }
             if (!offer || siblings.isNotEmpty() || search != null || !projectImporting.offer(file, ::show)) show()
         }
+    }
+
+    /** Un file del telefono che da questa finestra si vede. */
+    internal fun sees(file: File) = viewer == null || app.visible.shown(file)
+
+    /** Chi guarda da un browser apre solo quello che si vede anche dalla pagina, e mai una copia di sicurezza, neanche tirata fuori da un archivio. */
+    private fun reachable(file: File) {
+        if (namedBackup(file.name) || Visible.isBackup(file)) throw FileProblem(UiText(R.string.web_backup_inside, file.name))
+        if (library.idOf(file) == null && !file.startsWith(app.cacheDir)) app.visible.reach(file)
     }
 
     /** [old], aperto in [x], adesso si chiama [new]: si riapre lì; con un'altra estensione il visore può non essere più quello, e si chiude. */
@@ -1349,7 +1378,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     fun saveTo(target: SavePlace?) {
         val (document, option, v) = saved.get<ArrayList<String>>(SAVE) ?: return
         saved[SAVE] = null
-        if (target == null) return
+        if (target == null || taping(listOf(document))) return
         task {
             val o = withContext(Dispatchers.IO) { ShareOptions.find(library, document, DialogueVersion.valueOf(v), option) }
                 ?: throw CasadocException(UiText(R.string.library_file_to_save_gone))
@@ -1401,7 +1430,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         }
         viewModelScope.launch {
             app.revision.collectLatest {
-                val (list, now) = withContext(Dispatchers.IO) { library.list() to library.folders() }
+                val (list, now) = withContext(Dispatchers.IO) { library.list().filter { viewer == null || Visible.document(it) } to library.folders() }
                 refreshRecents()
                 // prima quali sono protetti, poi l'elenco: mai il contrario
                 val chosen = lock.folders

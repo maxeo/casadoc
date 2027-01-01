@@ -106,7 +106,7 @@ fun PdfToolsHost(model: AppViewModel) {
             else -> CompressDialog(u, tools::close) { tools.run(u) }
         }
     }
-    val job by model.app.files.state.collectAsState()
+    val job by model.jobs.state.collectAsState()
     LaunchedEffect(job == null) { if (job == null) tools.watching = false }
     val now = job
     if (now != null && tools.watching) AlertDialog({ }, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
@@ -119,7 +119,7 @@ fun PdfToolsHost(model: AppViewModel) {
             }
         },
         confirmButton = { TextButton({ tools.watching = false }) { Text(stringResource(R.string.pdftools_background)) } },
-        dismissButton = { TextButton(model.app.files::cancel) { Text(stringResource(R.string.common_cancel)) } })
+        dismissButton = { TextButton(model.jobs::cancel) { Text(stringResource(R.string.common_cancel)) } })
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

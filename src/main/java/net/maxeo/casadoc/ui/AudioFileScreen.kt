@@ -92,7 +92,7 @@ private val SCORES = SoundMedia.SCORES
 fun AudioFileScreen(model: AppViewModel, item: ManifestItem, file: Content, queue: List<Content>, actions: List<MenuAction>, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     if (FileTypes.extensionOf(file.name) in SCORES) ScoreScreen(model, item, file, actions, onClose)
-    else SoundScreen(model.app.fileAudio, item, file, queue, actions, onClose)
+    else SoundScreen(model.sound.fileAudio, item, file, queue, actions, onClose)
 }
 
 /** Vero se la schermata sparisce perché la si è chiusa, non perché Android la ricrea o se la riprende mentre si ascolta, né perché si è chiuso il blocco. */
@@ -106,7 +106,7 @@ private fun rememberLeaving(): () -> Boolean {
 
 @Composable
 private fun ScoreScreen(model: AppViewModel, item: ManifestItem, file: Content, actions: List<MenuAction>, onClose: () -> Unit) {
-    val player = model.app.player
+    val player = model.sound.player
     val state by player.state.collectAsState()
     val leaving = rememberLeaving()
     // senza un percorso vale questa schermata

@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui
 
+import net.maxeo.casadoc.audio.sound
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import androidx.activity.compose.BackHandler
@@ -106,6 +107,7 @@ fun PageViewer(model: AppViewModel, item: ManifestItem, file: Content, actions: 
     val searching = panel == PagePanel.SEARCH
     // si legge ad alta voce: sulla pagina o, se si è scelto così o lì il testo non si ritrova, come solo testo
     val app = context.applicationContext as CasadocApp
+    val speech = context.sound().speech
     var aloud by rememberSaveable { mutableStateOf(listen) }
     var unplaced by rememberSaveable { mutableStateOf(false) }
     var there by rememberSaveable { mutableStateOf(false) }
@@ -114,7 +116,7 @@ fun PageViewer(model: AppViewModel, item: ManifestItem, file: Content, actions: 
     val textOnly = aloud && (app.settings.readAsText || unplaced || spoken?.problem != null)
     val inPlace = aloud && !textOnly
     if (document != null) SpeechSession(document, item.title, page.part, partAt(place, page.part))
-    val menu = remember(document) { SpeechMenu(item.title, document, app.speech, model::say) }
+    val menu = remember(document) { SpeechMenu(item.title, document, speech, model::say) }
     // mentre si scrive il posto serve alla tastiera
     val docked = inPlace && opened != null && !WindowInsets.isImeVisible
     fun silence() {
@@ -221,12 +223,12 @@ fun PageViewer(model: AppViewModel, item: ManifestItem, file: Content, actions: 
             if (opened != null && !presenting) Tools(page, opened, index, searching, query, bars && mode == ViewerMode.SCROLL && !aloud, !docked, { panel = PagePanel.INDEX }, ::show)
         }
         if (docked) when {
-            document == null || app.speech.paragraphs == null -> WaitingDock(null)
-            app.speech.paragraph < 0 -> WaitingDock(stringResource(R.string.audio_no_words))
-            else -> SpeechDock(document, app.speech, flat = true, menu::openPages)
+            document == null || speech.paragraphs == null -> WaitingDock(null)
+            speech.paragraph < 0 -> WaitingDock(stringResource(R.string.audio_no_words))
+            else -> SpeechDock(document, speech, flat = true, menu::openPages)
         }
     }
-    if (inPlace && document != null) ReadOnPage(page, document, app.speech, there) { unplaced = true }
+    if (inPlace && document != null) ReadOnPage(page, document, speech, there) { unplaced = true }
     if (inPlace) menu.Sheets()
     if (textOnly) ReadingPanel(item.title, document, page.part, model::say, ::silence, howTo = howTo, instead = spoken?.problem?.let { { Note(it) } },
         onPage = if (unplaced || spoken?.problem != null) null else ({

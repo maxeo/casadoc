@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.ui.lock
 
+import androidx.compose.ui.platform.LocalContext
+import net.maxeo.casadoc.audio.sound
 import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.view.inspector.WindowInspector
@@ -67,6 +69,7 @@ import net.maxeo.casadoc.lock.AppLock
 import net.maxeo.casadoc.lock.DeviceAuth
 import net.maxeo.casadoc.lock.LockScope
 import net.maxeo.casadoc.ui.Icons
+import net.maxeo.casadoc.ui.LocalReserved
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.SheetRow
 import net.maxeo.casadoc.ui.vault.VaultHost
@@ -237,15 +240,15 @@ private fun LockView(app: CasadocApp, onLeave: (() -> Unit)?) {
 @Composable
 private fun Running(app: CasadocApp) {
     val recording by app.recordings.state.collectAsState()
-    val document by app.player.state.collectAsState()
-    val speech by app.speech.state.collectAsState()
-    val file by app.fileAudio.state.collectAsState()
-    if (recording != null) Panel(Modifier.fillMaxWidth()) { SheetRow(Icons.Stop, stringResource(R.string.lock_stop_recording), stringResource(R.string.lock_stop_recording_detail)) { app.recordings.stop() } }
+    val sound = LocalContext.current.sound()
+    val document by sound.player.state.collectAsState()
+    val speech by sound.speech.state.collectAsState()
+    val file by sound.fileAudio.state.collectAsState()
+    val reserved = LocalReserved.current
+    if (recording != null && reserved != null) Panel(Modifier.fillMaxWidth()) { SheetRow(Icons.Stop, stringResource(R.string.lock_stop_recording), stringResource(R.string.lock_stop_recording_detail)) { app.recordings.stop(reserved) } }
     if (document.playing || speech.playing || file.playing) Panel(Modifier.fillMaxWidth()) {
         SheetRow(Icons.Pause, stringResource(R.string.lock_pause)) {
-            app.player.pause()
-            app.speech.pause()
-            app.fileAudio.pause()
+            sound.pause()
         }
     }
 }

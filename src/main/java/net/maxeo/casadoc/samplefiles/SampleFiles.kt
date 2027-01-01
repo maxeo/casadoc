@@ -48,12 +48,12 @@ class SampleFiles(private val model: AppViewModel) {
 
     fun download() {
         if (running) return
-        if (app.files.state.value != null) return model.say(UiText(R.string.files_busy))
+        if (model.jobs.busy) return model.say(UiText(R.string.files_busy))
         val pack = pack
         val name = tr(R.string.samples_folder)
         failure = null
         running = true
-        app.files.start(UiText(R.string.samples_downloading)) { progress ->
+        model.jobs.start(UiText(R.string.samples_downloading)) { progress ->
             val library = app.library
             val zip = library.temporary()
             try {

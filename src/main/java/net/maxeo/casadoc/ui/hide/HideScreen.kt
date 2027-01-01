@@ -98,7 +98,7 @@ internal fun HideScreen(model: AppViewModel, session: HidingPhoto) = CasadocThem
     }, confirmButton = {
         TextButton({ asking = false; hiding.save() }) { Text(stringResource(R.string.common_save)) }
     }, dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.common_cancel)) } })
-    if (hiding.saving) SavingDialog(stringResource(R.string.retouch_saving_photo), null, stop = if (session.vault != null) hiding::stop else null)
+    if (hiding.saving) SavingDialog(model.jobs, stringResource(R.string.retouch_saving_photo), null, stop = if (session.vault != null) hiding::stop else null)
     if (leaving) LeaveDialog({ leaving = false }) { hiding.close() }
 }
 
