@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import net.maxeo.casadoc.Tool
+import net.maxeo.casadoc.ui.vault.VaultItemsDialogs
 import net.maxeo.casadoc.ui.window.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -125,7 +126,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, res
     LaunchedEffect(owner) {
         // solo quando si vede: mentre si sceglie un posto gli avvisi li mostra il selettore
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            merge(model.messages, files.jobs.messages, model.vaultItems.transfers.notices).collectLatest { n ->
+            merge(model.messages, if (reserved != null) files.jobs.messages else files.jobs.away, model.vaultItems.transfers.notices).collectLatest { n ->
                 // coprirebbe il pulsante per andare avanti; com'è andata con gli esempi lo dice già la pagina
                 if (model.intro != null) return@collectLatest
                 if (n.videoExport && n.file != null) {
@@ -158,12 +159,12 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, res
     // dopo una chiusura improvvisa, alla riapertura: un avviso discreto, una volta sola
     var reporting by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (withContext(Dispatchers.IO) { AppLog.takeCrash() } &&
+        if (reserved != null && withContext(Dispatchers.IO) { AppLog.takeCrash() } &&
             snackbar.showSnackbar(tr(R.string.problems_crashed), tr(R.string.problems_see), duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed
         ) reporting = true
     }
     // con le notifiche spente la versione nuova si dice qui, una volta sola
-    val update = model.app.updates.untold
+    val update = model.app.updates.untold.takeIf { reserved != null }
     LaunchedEffect(update) {
         if (update == null) return@LaunchedEffect
         val page = model.app.updates.page()
@@ -189,7 +190,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, res
         (context as? android.app.Activity)?.moveTaskToBack(true)
     }
     // aprendo un file da un'altra app si vede quello: la modifica rimasta a metà aspetta
-    LaunchedEffect(Unit) { if ((context as? android.app.Activity)?.intent?.action in listOf(null, Intent.ACTION_MAIN)) model.photoEditor.restore() }
+    LaunchedEffect(Unit) { if (reserved != null && (context as? android.app.Activity)?.intent?.action in listOf(null, Intent.ACTION_MAIN)) model.photoEditor.restore() }
     // senza lasciapassare la fotocamera non c'è: la chiude OnlyOnPhone
     val camera = model.camera.request?.takeIf { reserved != null }?.takeIf { it.step == CameraStep.LIVE || it.step == CameraStep.REVIEW }
     val projectCamera = model.studio.camera?.takeIf { reserved != null }
@@ -229,7 +230,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, res
                     }
                 }
                 if (reserved == null) OnlyOnPhone(model)
-                if (reserved != null && model.settingsOpen && model.session == null) SettingsScreen(reserved, model, files, apps)
+                if (reserved != null && model.settingsOpen && model.session == null) reserved.SettingsScreen(model, files, apps)
                 if (model.intro == IntroMode.AGAIN) IntroScreen(model, apps, IntroMode.AGAIN)
                 if (model.photoPdf.name != null) PhotoPdfScreen(model)
                 if (model.converting.files != null) ConvertScreen(model, files) { file ->
@@ -253,12 +254,12 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, res
                 net.maxeo.casadoc.ui.code.CodeScreens(reserved, model, files)
                 net.maxeo.casadoc.ui.studio.StudioScreens(model)
                 model.office.session?.let { OfficeEditorScreen(model, it) }
-                if (reserved != null && model.backups.open) BackupScreen(reserved, model)
-                if (reserved != null && model.webOpen) WebAccessScreen(reserved, model)
-                if (reserved != null) VaultHost(reserved, model)
+                if (reserved != null && model.backups.open) reserved.BackupScreen(model)
+                if (reserved != null && model.webOpen) reserved.WebAccessScreen(model)
+                if (reserved != null) reserved.VaultHost(model)
                 net.maxeo.casadoc.ui.books.BooksHost(model)
                 if (camera == null && projectCamera == null) GuidesScreen(model)
-                if (reporting) ReportPage { reporting = false }
+                if (reserved != null && reporting) reserved.ReportPage { reporting = false }
             }
             if (camera != null || projectCamera != null) Surface(
                 Modifier.fillMaxSize().then(if (playback != null || model.guides.open) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier),
@@ -283,14 +284,14 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, res
             }
         }
         Dialogs(model)
-        if (reserved != null) net.maxeo.casadoc.ui.vault.VaultItemsDialogs(reserved, model)
+        if (reserved != null) reserved.VaultItemsDialogs(model)
         FileDialogs(files)
-        if (reserved != null) AskingDialog(reserved, model)
+        if (reserved != null) reserved.AskingDialog(model)
         WidgetCreation(model)
     }
 }
 
-/** Sullo schermo mandato al browser chi apre una di quelle schermate resta dov'è, e lo si dice. */
+/** Nella finestra mandata a un browser chi prova ad aprire una di quelle schermate resta dov'è, e lo si dice. */
 @Composable
 private fun OnlyOnPhone(model: AppViewModel) {
     val asked = model.settingsOpen || model.backups.open || model.webOpen || model.vault.shown || model.vault.ask != null ||
@@ -304,7 +305,7 @@ private fun OnlyOnPhone(model: AppViewModel) {
         model.camera.cancel()
         model.studio.camera = null
         if (model.codes.open == Tool.READ_CODE) model.codes.close()
-        model.say(UiText.plain("Si apre solo dal telefono"))
+        model.viewer?.refused()
     }
 }
 
@@ -320,7 +321,7 @@ private fun Dialogs(model: AppViewModel) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     // richiuso il blocco non si dice su che documento
-                    Text(if (model.app.lock.engaged) stringResource(R.string.lock_working) else w.label.toString(), style = MaterialTheme.typography.titleMedium)
+                    Text(if (model.lock.engaged) stringResource(R.string.lock_working) else w.label.toString(), style = MaterialTheme.typography.titleMedium)
                     if (w.fraction == null) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator({ w.fraction }, Modifier.fillMaxWidth())
                 }
             },

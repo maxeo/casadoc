@@ -12,6 +12,7 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inspector.WindowInspector
+import android.webkit.WebView
 import kotlinx.coroutines.suspendCancellableCoroutine
 import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonBool
@@ -19,13 +20,14 @@ import net.maxeo.casadoc.format.JsonNumber
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.JsonValue
+import org.json.JSONTokener
 import kotlin.coroutines.resume
 
 /**
  * Tocchi, tasti e testo del browser dentro le finestre dell'app che stanno sullo schermo [display]. Si danno alle finestre da dentro il processo:
  * nessun permesso, e niente può finire in un'altra app o sullo schermo vero. Dal thread principale.
  */
-internal class ScreenInput(private val display: Int, private val back: () -> Unit) {
+internal class ScreenInput(private val display: Int, private val back: () -> Unit, /** Quanto copre la tastiera di chi guarda, in punti dal basso. */ private val keyboard: (Int) -> Unit, private val copied: (String) -> Unit) {
     private var target: View? = null
     private var down = 0L
     // dal tempo del browser a quello di qui: conta solo la distanza fra un punto e l'altro, da cui nasce la velocità del lancio
@@ -77,6 +79,7 @@ internal class ScreenInput(private val display: Int, private val back: () -> Uni
             "text" -> typed { it.commitText(e.word("text").orEmpty().take(MAX_TEXT), 1) }
             "compose" -> typed { it.setComposingText(e.word("text").orEmpty().take(MAX_TEXT), 1) }
             "back" -> goBack()
+            "keyboard" -> keyboard(e.number("h")?.toInt()?.coerceIn(0, 4000) ?: 0)
         }
     }
 
@@ -174,7 +177,16 @@ internal class ScreenInput(private val display: Int, private val back: () -> Uni
         val code = KEYS[e.word("key")] ?: return
         val meta = (if ((e["ctrl"] as? JsonBool)?.value == true) KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON else 0) or
             (if ((e["shift"] as? JsonBool)?.value == true) KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else 0)
+        val page = focused() as? WebView
+        // una pagina web copierebbe negli appunti del telefono
+        if (page != null && meta and KeyEvent.META_CTRL_ON != 0 && (code == KeyEvent.KEYCODE_C || code == KeyEvent.KEYCODE_X)) return copy(page, code == KeyEvent.KEYCODE_X)
         front()?.let { press(it, code, meta) }
+    }
+
+    /** Chiede alla pagina quello che metterebbe negli appunti, con un evento come quello del browser: l'editor sa rispondere anche per il testo che non si vede. */
+    private fun copy(page: WebView, cut: Boolean) = page.evaluateJavascript("(k=>{const d=new DataTransfer(),e=new ClipboardEvent(k,{clipboardData:d,bubbles:true,cancelable:true});" +
+        "(document.activeElement||document.body).dispatchEvent(e);return d.getData('text/plain')||String(getSelection())})('${if (cut) "cut" else "copy"}')") { answer ->
+        runCatching { JSONTokener(answer).nextValue() as? String }.getOrNull()?.takeIf { it.isNotEmpty() }?.let(copied)
     }
 
     private fun press(v: View, code: Int, meta: Int = 0) {
@@ -190,9 +202,10 @@ internal class ScreenInput(private val display: Int, private val back: () -> Uni
 
     private companion object {
         const val MAX_TEXT = 20_000
+        // senza «incolla»: gli appunti del telefono non sono di chi guarda, e i suoi li manda la pagina come testo
         val KEYS = mapOf("Backspace" to KeyEvent.KEYCODE_DEL, "Delete" to KeyEvent.KEYCODE_FORWARD_DEL, "Enter" to KeyEvent.KEYCODE_ENTER, "Tab" to KeyEvent.KEYCODE_TAB, "Escape" to KeyEvent.KEYCODE_ESCAPE,
             "ArrowLeft" to KeyEvent.KEYCODE_DPAD_LEFT, "ArrowRight" to KeyEvent.KEYCODE_DPAD_RIGHT, "ArrowUp" to KeyEvent.KEYCODE_DPAD_UP, "ArrowDown" to KeyEvent.KEYCODE_DPAD_DOWN,
             "Home" to KeyEvent.KEYCODE_MOVE_HOME, "End" to KeyEvent.KEYCODE_MOVE_END, "PageUp" to KeyEvent.KEYCODE_PAGE_UP, "PageDown" to KeyEvent.KEYCODE_PAGE_DOWN,
-            "a" to KeyEvent.KEYCODE_A, "c" to KeyEvent.KEYCODE_C, "x" to KeyEvent.KEYCODE_X, "v" to KeyEvent.KEYCODE_V, "z" to KeyEvent.KEYCODE_Z, "y" to KeyEvent.KEYCODE_Y)
+            "a" to KeyEvent.KEYCODE_A, "c" to KeyEvent.KEYCODE_C, "x" to KeyEvent.KEYCODE_X, "z" to KeyEvent.KEYCODE_Z, "y" to KeyEvent.KEYCODE_Y)
     }
 }

@@ -114,7 +114,7 @@ fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onSearchPhone: (Stri
     val video = rememberFilePicker(PickKind.MEDIA, limit = ReadyMaking.MOST) { model.ready.start(it) }
     var ask by remember { mutableStateOf<FolderAsk?>(null) }
     // il nome della registrazione, mentre Android chiede il microfono
-    val microphone = rememberMicrophone(model) { model.create(NewFile.RECORDING, baseName(NewFile.RECORDING)) }
+    val microphone = rememberMicrophone(model) { model.create(NewFile.RECORDING, baseName(NewFile.RECORDING), reserved = it) }
     val raised = LocalRaised.current
     val documents = model.documents ?: return
     // un file può essere sparito, o un permesso scaduto, mentre si era altrove
@@ -349,7 +349,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
                     Spacer(Modifier.height(6.dp))
                 }
             }
-            if (here == null && found == null && model.backups.card != null) item("backup", { GridItemSpan(maxLineSpan) }) { BackupCard(model) }
+            if (here == null && found == null && model.backups.card != null) item("backup", { GridItemSpan(maxLineSpan) }) { LocalReserved.current?.BackupCard(model) }
             if (recents) item("recents", { GridItemSpan(maxLineSpan) }) {
                 Column {
                     RecentStrip(model, Modifier, onRecents)
@@ -362,7 +362,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
             }
             items(inside, { "folder:${it.id}" }) { f ->
                 FolderCard(f, documents.count { it.folder == f.id }, tree.inside(f.id).size, Modifier.animateItem(), if (selecting) f.id in picked else null, { model.enter(f.id) }, { if (!model.holdsClosed(f.id)) toggle(f.id) }, actionsOf(f),
-                    model.app.lock.scope == LockScope.FOLDERS && f.id in model.app.lock.folders, model.closed(f.id))
+                    model.lock.scope == LockScope.FOLDERS && f.id in model.lock.folders, model.closed(f.id))
             }
             items(shown, { it.id }) { d ->
                 DocumentCard(d, tree.path(d.folder).takeIf { found != null && d.folder != null }, model.sort == DocumentSort.CREATED, Modifier.animateItem(), if (selecting) d.id in chosen else null, { if (d.file == null) model.show(d.id) else model.openEntry(d.id, shown) }, { toggle(d.id) }, actionsOf(d))

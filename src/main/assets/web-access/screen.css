@@ -1,9 +1,15 @@
-#screen { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: #000; color: #fff; }
-#screen .stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
-#screen canvas { position: absolute; left: 0; top: 0; touch-action: none; outline: none; }
-#screen .bar { display: flex; gap: 6px; padding: 4px; align-items: center; background: #122833; }
-#screen .bar button { min-height: 36px; padding: 2px 12px; background: #1f3b4b; border-color: #1f3b4b; color: #fff; }
-#screen .bar .state { flex: 1; font-size: .8rem; overflow: hidden; white-space: nowrap; }
-#screen textarea.type { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; resize: none; font-size: 16px; }
-#screen .result { position: absolute; inset: 5%; z-index: 2; display: grid; grid-template-rows: 1fr auto; gap: 8px; padding: 12px; border-radius: 12px; background: #fff; color: #000; }
-#screen .result textarea { font: 13px/1.4 monospace; border: 1px solid #999; resize: none; }
+/* L'app del telefono a tutta pagina. Gli avvisi, i menu e le domande di page.css le stanno sopra. */
+#screen { position: fixed; inset: 0 0 auto; height: 100%; z-index: 20; display: flex; flex-direction: column; background: #000; touch-action: none; user-select: none; -webkit-user-select: none; }
+#screen .stage { flex: 1; min-width: 0; min-height: 0; position: relative; overflow: hidden; }
+#screen canvas { position: absolute; left: 0; top: 0; outline: none; -webkit-touch-callout: none; }
+#screen .told { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; background: var(--back); font-size: 16px; }
+#screen .tools { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 8px; background: var(--card); border-top: 1px solid var(--line); }
+#screen .tools .b { min-height: 44px; }
+#screen .tools .b.icon { width: 48px; }
+/* in alto: un campo in basso il browser lo cercherebbe spostando la pagina; sotto i 16 punti la ingrandirebbe */
+#screen .type { position: absolute; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; resize: none; font-size: 16px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  #screen { flex-direction: row; }
+  #screen .tools { flex-direction: column; padding: 8px 0; border-top: 0; border-inline-start: 1px solid var(--line); }
+}
+.pasting { width: 100%; min-height: 8em; resize: vertical; font-size: 16px; }

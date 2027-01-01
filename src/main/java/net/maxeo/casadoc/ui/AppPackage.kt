@@ -58,9 +58,12 @@ internal class AppPackage private constructor(
      * Passa l'app all'installatore di Android, che chiede conferma. Con una sessione anche per un apk solo: un'app in più pezzi si può
      * installare solo consegnandoli tutti insieme, e con «Apri con» Android proporrebbe anche Casadoc.
      */
-    fun install(model: AppViewModel) = model.runWork(UiText(R.string.apps_preparing)) { progress ->
-        deliver(model, progress)
-        null
+    fun install(model: AppViewModel) {
+        model.viewer?.let { return it.refused() }
+        model.runWork(UiText(R.string.apps_preparing)) { progress ->
+            deliver(model, progress)
+            null
+        }
     }
 
     private fun deliver(model: AppViewModel, progress: Progress) {

@@ -25,6 +25,7 @@ import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.backup.AutoSetup
 import net.maxeo.casadoc.backup.Backups
 import net.maxeo.casadoc.backup.auto.AutoEvery
@@ -47,7 +48,7 @@ import net.maxeo.casadoc.ui.files.rememberSavePlace
 
 /** A che punto sono le copie, e l'interruttore di quelle automatiche con le loro scelte. */
 @Composable
-internal fun AutoBackupPanel(model: AppViewModel, idle: Boolean) {
+internal fun Reserved.AutoBackupPanel(model: AppViewModel, idle: Boolean) {
     val backups = model.backups
     val auto = model.app.autoBackups
     val state = auto.state
@@ -82,7 +83,7 @@ internal fun AutoBackupPanel(model: AppViewModel, idle: Boolean) {
 }
 
 @Composable
-private fun Status(model: AppViewModel) {
+private fun Reserved.Status(model: AppViewModel) {
     val status = backupStatus(model)
     val state = model.app.autoBackups.state
     val (back, sign) = status.mood.tone()
@@ -101,7 +102,7 @@ private fun Status(model: AppViewModel) {
 
 /** Dove, ogni quanto, quante: valgono appena si toccano. */
 @Composable
-private fun Options(model: AppViewModel) {
+private fun Reserved.Options(model: AppViewModel) {
     val backups = model.backups
     val auto = model.app.autoBackups
     val state = auto.state
@@ -116,7 +117,7 @@ private fun Options(model: AppViewModel) {
 }
 
 @Composable
-private fun PasswordSetup(model: AppViewModel, setup: AutoSetup, idle: Boolean) {
+private fun Reserved.PasswordSetup(model: AppViewModel, setup: AutoSetup, idle: Boolean) {
     val backups = model.backups
     val state = model.app.autoBackups.state
     var shown by remember { mutableStateOf(false) }
@@ -141,7 +142,7 @@ private fun PasswordSetup(model: AppViewModel, setup: AutoSetup, idle: Boolean) 
 
 /** Il posto com'è chiamato altrove: «Documents/Casadoc», «NAS › Copie». */
 @Composable
-private fun placeLabel(app: CasadocApp, place: SavePlace): String = when (place) {
+private fun Reserved.placeLabel(app: CasadocApp, place: SavePlace): String = when (place) {
     SavePlace.Downloads -> stringResource(R.string.files_downloads)
     is SavePlace.Phone -> remember(place) {
         val volume = PhoneStorage(app).volumes().filter { place.folder.startsWith(it.root) }.maxByOrNull { it.root.path.length }

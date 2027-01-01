@@ -24,6 +24,7 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
+import net.maxeo.casadoc.ui.Reserved
 import java.io.File
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
@@ -70,7 +71,7 @@ class Recordings(private val app: CasadocApp) {
     private val own = ConcurrentHashMap.newKeySet<File>()
 
     /** Comincia: in un casadoc, o se [document] è null in un file nuovo di Documenti, che si chiama [title] e va in [folder]. */
-    fun start(document: String?, title: String, folder: String? = null) {
+    fun start(@Suppress("UNUSED_PARAMETER") reserved: Reserved, document: String?, title: String, folder: String? = null) {
         if (_state.value != null) return
         app.player.pause()
         try {

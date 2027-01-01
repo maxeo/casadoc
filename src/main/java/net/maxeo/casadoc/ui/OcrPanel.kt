@@ -1,7 +1,5 @@
 package net.maxeo.casadoc.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
@@ -341,7 +339,7 @@ fun PhotoTextSheet(file: File, title: String, onDismiss: () -> Unit) {
                     Row(Modifier.padding(bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
                         var copied by remember { mutableStateOf(false) }
                         OutlinedButton({
-                            context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(title, text))
+                            copyText(context, text, title)
                             copied = true
                         }) { Text(if (copied) stringResource(R.string.common_copied) else stringResource(R.string.common_copy)) }
                         Button({

@@ -56,6 +56,8 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
         val guests: List<Guest> = emptyList(),
         val asking: List<Asking> = emptyList(),
         val shut: Boolean = false,
+        /** Chi sta usando l'app dal suo schermo ([screens]). */
+        val watching: Guest? = null,
         /** Perché non si è acceso, o si è spento da solo. */
         val problem: UiText? = null,
         /** La porta voluta è occupata: si propone questa. */
@@ -73,8 +75,8 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
     private val uploads = Uploads(SystemClock::elapsedRealtime)
     @Volatile private var running: Running? = null
 
-    /** PROVA 1B: l'app sullo schermo di un altro telefono. */
-    internal val screens = if (PhoneScreens.allowed) PhoneScreens(app) else null
+    /** L'app sullo schermo di un altro telefono. */
+    internal val screens = PhoneScreens(app) { show() }
     @Volatile private var password: String? = null
     private var watching: Job? = null
     private var following: Job? = null
@@ -265,7 +267,7 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
         following?.cancel()
         files?.let(app.contentResolver::unregisterContentObserver)
         files = null
-        screens?.end()
+        screens.clear()
         access.clear()
         state.value = idle().copy(problem = why)
         if (r == null) return
@@ -280,8 +282,8 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
     private fun show() {
         val r = running ?: return
         // chi è stato scollegato non lascia lo schermo acceso
-        screens?.run { if (shown?.guest?.inside == false) end() }
-        state.value = idle().copy(address = "http://${r.server.host}", guests = access.guests, asking = access.asking, shut = access.shut)
+        if (screens.shown?.guest?.inside == false) return screens.end()
+        state.value = idle().copy(address = "http://${r.server.host}", watching = screens.shown?.guest, guests = access.guests, asking = access.asking, shut = access.shut)
     }
 
     private fun watch(r: Running) {

@@ -25,6 +25,7 @@ import net.maxeo.casadoc.VaultAsk
 import net.maxeo.casadoc.content.BytesContent
 import net.maxeo.casadoc.ui.CasadocTheme
 import net.maxeo.casadoc.ui.NameDialog
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.ui.vault.Discreet
 import net.maxeo.casadoc.ui.vault.VaultItemsDialogs
 import net.maxeo.casadoc.ui.vault.VaultItemsScreen
@@ -86,8 +87,8 @@ class VaultScreensTest {
     private fun show() = scenario.onActivity { a ->
         a.setContent {
             CasadocTheme {
-                Box(Modifier.fillMaxSize()) { VaultItemsScreen(model, { }, { }, { }) }
-                VaultItemsDialogs(net.maxeo.casadoc.ui.Reserved(a), model)
+                Box(Modifier.fillMaxSize()) { Reserved(a).VaultItemsScreen(model, { }, { }, { }) }
+                Reserved(a).VaultItemsDialogs(model)
             }
         }
     }
@@ -147,7 +148,7 @@ class VaultScreensTest {
         scenario.onActivity { a -> a.setContent { CasadocTheme { dialog() } } }
         Thread.sleep(1500)
         assertTrue("in Documenti c'è: se no questa prova non prova niente", saved())
-        scenario.onActivity { a -> a.setContent { CasadocTheme { Discreet { dialog() } } } }
+        scenario.onActivity { a -> a.setContent { CasadocTheme { Reserved(a).Discreet { dialog() } } } }
         Thread.sleep(1500)
         assertFalse(saved())
     }

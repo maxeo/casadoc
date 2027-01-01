@@ -8,6 +8,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -130,8 +131,8 @@ private fun CoveredWhenAway() {
  */
 @Composable
 fun LockGate(model: AppViewModel, reserved: Reserved?, content: @Composable () -> Unit) {
-    val lock = model.app.lock
-    Secret(lock, model.vault)
+    val lock = model.lock
+    Secret(model.app.lock, model.vault)
     val shown = if (lock.engaged) model.shown() else emptyList()
     val revision by model.app.revision.collectAsState()
     // se un documento è protetto lo sa la libreria: finché non risponde non si vede niente
@@ -145,11 +146,11 @@ fun LockGate(model: AppViewModel, reserved: Reserved?, content: @Composable () -
         else -> verdict
     }
     // prima che le schermate se ne vadano: chi suona non deve fermarsi
-    lock.covering = shut == true
+    if (reserved != null) model.app.lock.covering = shut == true
     val holder = rememberSaveableStateHolder()
     if (shut == true) Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         // chi stava andando nella Cassaforte vede la sua porta: la sua richiesta è più forte, e apre anche qui
-        if (reserved != null && model.vault.atDoor && lock.asked == null) VaultHost(reserved, model)
+        if (reserved != null && model.vault.atDoor && lock.asked == null) reserved.VaultHost(model)
         else LockView(model, if (lock.scope != LockScope.APP && model.canLeave) model::leave else null)
     }
     else holder.SaveableStateProvider("app") {
@@ -169,10 +170,31 @@ fun WindowGate(app: CasadocApp, content: @Composable () -> Unit) {
     else holder.SaveableStateProvider("app", content)
 }
 
-fun unlockAction(model: AppViewModel) = MenuAction(Icons.Lock, tr(R.string.lock_open)) { model.app.scope.launch { model.app.lock.ask() } }
+fun unlockAction(model: AppViewModel) = MenuAction(Icons.Lock, tr(R.string.lock_open)) { model.app.scope.launch { model.lock.ask() } }
 
 @Composable
-fun LockView(model: AppViewModel, onLeave: (() -> Unit)?) = LockView(model.app, onLeave)
+fun LockView(model: AppViewModel, onLeave: (() -> Unit)?) = if (model.viewer == null) LockView(model.app, onLeave) else Distant(onLeave)
+
+/** Da un browser quello che è protetto non si sblocca: si dice dove farlo. */
+@Composable
+private fun Distant(onLeave: (() -> Unit)?) {
+    if (onLeave != null) BackHandler(onBack = onLeave)
+    LockNotice(stringResource(R.string.lock_title), stringResource(R.string.screen_locked)) {
+        if (onLeave != null) Button(onLeave, Modifier.fillMaxWidth().heightIn(min = 54.dp)) { Text(stringResource(R.string.lock_leave), style = MaterialTheme.typography.titleMedium) }
+    }
+}
+
+@Composable
+private fun LockNotice(title: String, text: String, actions: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(28.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+        Icon(Icons.Lock, null, Modifier.size(56.dp), MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.height(18.dp))
+        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(10.dp))
+        Text(text, Modifier.widthIn(max = 420.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(26.dp))
+        Column(Modifier.widthIn(max = 340.dp).fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally, actions)
+    }
 
 /** La richiesta: parte da sola, una volta, e poi col pulsante. Una registrazione o un ascolto già in corso si fermano anche da qui. */
 @Composable
@@ -198,25 +220,17 @@ private fun LockView(app: CasadocApp, onLeave: (() -> Unit)?) {
     LifecycleStartEffect(Unit) { onStopOrDispose { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) asked = false } }
     if (onLeave != null) BackHandler(onBack = onLeave)
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(28.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-        Icon(Icons.Lock, null, Modifier.size(56.dp), MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.height(18.dp))
-        Text(stringResource(if (possible) R.string.lock_title else R.string.lock_gone_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(10.dp))
-        Text(stringResource(if (possible) R.string.lock_text else R.string.lock_gone_text), Modifier.widthIn(max = 420.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(26.dp))
-        Column(Modifier.widthIn(max = 340.dp).fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
-            if (possible) Button(::ask, Modifier.fillMaxWidth().heightIn(min = 54.dp)) { Text(stringResource(R.string.lock_open), style = MaterialTheme.typography.titleMedium) }
-            else Button({
-                try {
-                    activity.startActivity(DeviceAuth.setup())
-                } catch (e: ActivityNotFoundException) {
-                    // un telefono senza quella pagina: ci si arriva a mano
-                }
-            }, Modifier.fillMaxWidth().heightIn(min = 54.dp)) { Text(stringResource(R.string.common_open_settings), style = MaterialTheme.typography.titleMedium) }
-            if (onLeave != null) TextButton(onLeave) { Text(stringResource(R.string.lock_leave)) }
-            Running(app)
-        }
+    LockNotice(stringResource(if (possible) R.string.lock_title else R.string.lock_gone_title), stringResource(if (possible) R.string.lock_text else R.string.lock_gone_text)) {
+        if (possible) Button(::ask, Modifier.fillMaxWidth().heightIn(min = 54.dp)) { Text(stringResource(R.string.lock_open), style = MaterialTheme.typography.titleMedium) }
+        else Button({
+            try {
+                activity.startActivity(DeviceAuth.setup())
+            } catch (e: ActivityNotFoundException) {
+                // un telefono senza quella pagina: ci si arriva a mano
+            }
+        }, Modifier.fillMaxWidth().heightIn(min = 54.dp)) { Text(stringResource(R.string.common_open_settings), style = MaterialTheme.typography.titleMedium) }
+        if (onLeave != null) TextButton(onLeave) { Text(stringResource(R.string.lock_leave)) }
+        Running(app)
     }
 }
 

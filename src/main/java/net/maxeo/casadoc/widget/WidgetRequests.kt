@@ -16,6 +16,7 @@ import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.lock.LockScope
+import net.maxeo.casadoc.ui.LocalReserved
 import net.maxeo.casadoc.ui.edit.NewFileSheet
 import net.maxeo.casadoc.ui.edit.baseName
 import net.maxeo.casadoc.ui.files.FilesViewModel
@@ -48,7 +49,7 @@ class WidgetRequests(private val model: AppViewModel) {
         model.closeIntro()
         model.viewModelScope.launch {
             model.restored()
-            val lock = model.app.lock
+            val lock = model.lock
             if (lock.on && needsUnlock(request) && !lock.ask()) return@launch
             if (model.busy) model.say(UiText(R.string.widget_busy)) else run(request, files)
         }
@@ -58,8 +59,8 @@ class WidgetRequests(private val model: AppViewModel) {
     // quello che non è protetto si apre anche ad app chiusa
     private suspend fun needsUnlock(request: WidgetRequest): Boolean = when (request) {
         is WidgetRequest.Open -> withContext(Dispatchers.IO) { model.app.widgets.protects(request.target) }
-        is WidgetRequest.Create, WidgetRequest.Search -> model.app.lock.scope != LockScope.FOLDERS
-        WidgetRequest.Clean, WidgetRequest.Access -> model.app.lock.scope == LockScope.APP
+        is WidgetRequest.Create, WidgetRequest.Search -> model.lock.scope != LockScope.FOLDERS
+        WidgetRequest.Clean, WidgetRequest.Access -> model.lock.scope == LockScope.APP
     }
 
     private fun run(request: WidgetRequest, files: FilesViewModel) {
@@ -104,5 +105,6 @@ class WidgetRequests(private val model: AppViewModel) {
 @Composable
 fun WidgetCreation(model: AppViewModel) {
     val kind = model.widgets.creating ?: return
-    NewFileSheet(stringResource(R.string.library_new_document), emptyList(), { model.widgets.creating = null }, start = kind) { k, name -> model.create(k, name, NewPlace.Documents(null)) }
+    val reserved = LocalReserved.current
+    NewFileSheet(stringResource(R.string.library_new_document), emptyList(), { model.widgets.creating = null }, start = kind) { k, name -> model.create(k, name, NewPlace.Documents(null), reserved) }
 }

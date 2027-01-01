@@ -53,11 +53,11 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
     val scope = model.viewModelScope
     val used = model.tools::used
     var pending by rememberSaveable { mutableStateOf<Tool?>(null) }
-    val microphone = rememberMicrophone(model) {
+    val microphone = rememberMicrophone(model) { reserved ->
         scope.launch {
-            if (!model.closed(model.folder) || app.lock.ask()) {
+            if (!model.closed(model.folder) || model.lock.ask()) {
                 if (app.recordings.state.value == null) used(RECORD)
-                model.create(NewFile.RECORDING, baseName(NewFile.RECORDING))
+                model.create(NewFile.RECORDING, baseName(NewFile.RECORDING), reserved = reserved)
             }
         }
     }
@@ -69,7 +69,7 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
         val chosen = uris.mapNotNull { it.path?.let(::File) }
         val file = chosen.firstOrNull() ?: return@rememberLauncherForActivityResult
         scope.launch {
-            if (tool == FILL && model.closed(null) && !app.lock.ask()) return@launch
+            if (tool == FILL && model.closed(null) && !model.lock.ask()) return@launch
             val volume = files.volumeOf(file)
             val place = PdfPlace.Folder(NewPlace.Phone(file.parentFile!!, volume))
             when (tool) {
@@ -94,7 +94,7 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
         when (tool) {
             BACKUP -> model.backups.show { used(tool) }
             SCAN, PHOTO_PDF -> scope.launch {
-                if (!model.closed(model.folder) || app.lock.ask()) {
+                if (!model.closed(model.folder) || model.lock.ask()) {
                     model.photoPdf.start(PagesGoal.New(NewPlace.Documents(model.folder)), if (tool == SCAN) PagesStart.SCANNER else PagesStart.GALLERY)
                     used(tool)
                 }

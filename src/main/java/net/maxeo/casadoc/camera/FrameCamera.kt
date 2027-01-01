@@ -16,6 +16,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.view.Surface
 import java.util.concurrent.Executor
+import net.maxeo.casadoc.ui.Reserved
 
 /** La fotocamera di dietro, o quella che c'è; null se non ce n'è una che si possa usare. */
 internal fun frameLens(manager: CameraManager): Lens? = runCatching { manager.catalog(still = true).singles.firstOrNull() }.getOrNull()
@@ -25,6 +26,7 @@ internal fun frameLens(manager: CameraManager): Lens? = runCatching { manager.ca
  * mentre [frame] lavora. Non scatta, non registra e non scrive niente; foto e video hanno la loro [CameraSession].
  */
 internal class FrameCamera(
+    @Suppress("UNUSED_PARAMETER") reserved: Reserved,
     private val manager: CameraManager,
     private val frame: (luma: ByteArray, width: Int, height: Int) -> Unit,
     private val failed: () -> Unit,

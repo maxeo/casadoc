@@ -9,9 +9,10 @@ import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import kotlin.math.abs
+import net.maxeo.casadoc.ui.Reserved
 
 /** Prima della ripresa si leggono solo i picchi. Prima di aprire MediaRecorder si libera il microfono con [stop]. */
-internal class Microphones(private val context: Context) : AutoCloseable {
+internal class Microphones(@Suppress("UNUSED_PARAMETER") reserved: Reserved, private val context: Context) : AutoCloseable {
     private val manager = context.getSystemService(AudioManager::class.java)
     private var input: AudioRecord? = null
     private val samples = ShortArray(24_000)

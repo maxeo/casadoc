@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.VaultFlow
 import net.maxeo.casadoc.VaultFlow.Ask
 import net.maxeo.casadoc.VaultFlow.NewPassword
@@ -42,7 +43,7 @@ import java.time.ZoneId
 
 /** La porta. Se le chiavi non si leggono lo dice, e non offre niente che possa peggiorare le cose. */
 @Composable
-internal fun ClosedPage(model: AppViewModel, activity: Activity) {
+internal fun Reserved.ClosedPage(model: AppViewModel, activity: Activity) {
     val flow = model.vault
     val state = model.app.vault.state ?: return
     val maximum = state.level == VaultLevel.MAXIMUM && state.problem == null
@@ -61,7 +62,7 @@ internal fun ClosedPage(model: AppViewModel, activity: Activity) {
 
 /** Il codice intero: per aprirla quando il telefono non può più, o solo per controllare che quello conservato sia giusto. */
 @Composable
-internal fun WholeCodePage(flow: VaultFlow, activity: Activity) {
+internal fun Reserved.WholeCodePage(flow: VaultFlow, activity: Activity) {
     val opening = flow.page == Page.CODE
     val done = { if (opening) flow.recover(activity) else flow.verifyCode() }
     VaultPage(flow, stringResource(if (opening) R.string.vault_recover_title else R.string.vault_verify), {
@@ -80,7 +81,7 @@ internal fun WholeCodePage(flow: VaultFlow, activity: Activity) {
 private const val HINT = "XXXX XXXX XXXX…"
 
 @Composable
-internal fun NewPasswordPage(flow: VaultFlow, activity: Activity) {
+internal fun Reserved.NewPasswordPage(flow: VaultFlow, activity: Activity) {
     val done = { flow.setPassword(activity) }
     VaultPage(flow, stringResource(R.string.vault_password_title), { MainButton(stringResource(R.string.vault_next), enabled = !flow.busy, onClick = done) }) {
         Lead(stringResource(if (flow.draftFor == NewPassword.LINK) R.string.vault_password_after_code else R.string.vault_password_lead))
@@ -92,14 +93,14 @@ internal fun NewPasswordPage(flow: VaultFlow, activity: Activity) {
 
 /** La password di adesso, prima di un codice nuovo. */
 @Composable
-internal fun PasswordPage(flow: VaultFlow) = VaultPage(flow, stringResource(R.string.vault_its_password), { MainButton(stringResource(R.string.vault_next), enabled = !flow.busy, onClick = flow::confirmPassword) }) {
+internal fun Reserved.PasswordPage(flow: VaultFlow) = VaultPage(flow, stringResource(R.string.vault_its_password), { MainButton(stringResource(R.string.vault_next), enabled = !flow.busy, onClick = flow::confirmPassword) }) {
     Lead(stringResource(R.string.vault_password_for_code))
     SecretField(flow.password, stringResource(R.string.vault_password), flow.passwordProblem?.toString(), onDone = flow::confirmPassword, onChange = flow::typePassword)
 }
 
 /** Una cassaforte tornata da una copia: si apre come si apriva allora, e i suoi documenti passano in questa. */
 @Composable
-internal fun ApartPage(flow: VaultFlow, activity: Activity) {
+internal fun Reserved.ApartPage(flow: VaultFlow, activity: Activity) {
     val x = flow.apart.chosen ?: return
     val byCode = flow.apart::byCode
     val byPhone = { flow.apart.byPhone(activity) }
@@ -120,7 +121,7 @@ internal fun ApartPage(flow: VaultFlow, activity: Activity) {
 }
 
 @Composable
-internal fun VaultSettingsPage(model: AppViewModel, activity: Activity) {
+internal fun Reserved.VaultSettingsPage(model: AppViewModel, activity: Activity) {
     val flow = model.vault
     val vault = model.app.vault
     val state = vault.state ?: return
@@ -161,7 +162,7 @@ internal fun VaultSettingsPage(model: AppViewModel, activity: Activity) {
 private fun day(at: Long) = Formats.writtenDate(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate())
 
 @Composable
-private fun datesText(d: VaultFlow.CodeDates): String? = when {
+private fun Reserved.datesText(d: VaultFlow.CodeDates): String? = when {
     d.checked == 0L -> null
     d.made == 0L -> stringResource(R.string.vault_code_checked, day(d.checked))
     day(d.made) == day(d.checked) -> stringResource(R.string.vault_code_made_checked, day(d.made))
@@ -169,10 +170,10 @@ private fun datesText(d: VaultFlow.CodeDates): String? = when {
 }
 
 @Composable
-private fun Rows(content: @Composable () -> Unit) = Panel(Modifier.fillMaxWidth()) { Column { content() } }
+private fun Reserved.Rows(content: @Composable () -> Unit) = Panel(Modifier.fillMaxWidth()) { Column { content() } }
 
 @Composable
-private fun SwitchLine(icon: ImageVector, title: String, detail: String, on: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) = Row(
+private fun Reserved.SwitchLine(icon: ImageVector, title: String, detail: String, on: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) = Row(
     Modifier.fillMaxWidth().toggleable(on, enabled, Role.Switch, onChange).heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
     Icon(icon, null, Modifier.size(24.dp), MaterialTheme.colorScheme.primary)
     Column(Modifier.weight(1f)) {
@@ -183,7 +184,7 @@ private fun SwitchLine(icon: ImageVector, title: String, detail: String, on: Boo
 }
 
 @Composable
-private fun Line(icon: ImageVector, title: String, detail: String?, danger: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+private fun Reserved.Line(icon: ImageVector, title: String, detail: String?, danger: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().clickable(enabled, role = Role.Button, onClick = onClick).heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         Icon(icon, null, Modifier.size(24.dp), if (danger) colors.error else colors.primary)

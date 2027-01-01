@@ -54,7 +54,7 @@ class WebSiteTest {
     /** Ogni strada, senza essere entrati: o è una di quelle di chi bussa, o è 401. */
     @Test fun nothingWithoutASession() {
         val b = Browser(kit.server.port)
-        for (path in listOf("/", "/page.css", "/page.js", "/icon.svg", "/api/state") + MODULES) assertEquals(path, 200, b.get(path).status)
+        for (path in listOf("/", "/page.css", "/screen.css", "/page.js", "/icon.svg", "/api/state") + MODULES) assertEquals(path, 200, b.get(path).status)
         assertFalse(b.get("/api/state").json.yes("inside"))
         assertNull(b.get("/api/state").json["sign"])
         for (path in READS) assertEquals(path, 401, b.get("/api/$path", "at" to top, "q" to "a", "id" to "a").status)
@@ -73,6 +73,27 @@ class WebSiteTest {
         kit.access.disconnect(kit.access.guests.single())
         assertEquals(401, b.get("/api/list", "at" to "docs").status)
         assertEquals(401, b.post("/api/folder", JsonObject("at" to JsonText(top), "name" to JsonText("x"))).status)
+    }
+
+    /** L'app sullo schermo di un altro dispositivo: solo a chi è entrato, e sempre col suo nome. */
+    @Test fun theScreenIsForWhoIsInside() {
+        val b = kit.inside()
+        val me = kit.access.guests.single()
+        val other = Browser(b.port).also { it.cookies += b.cookies }
+        val size = JsonObject("width" to JsonNumber(1080L), "height" to JsonNumber(2000L), "dpi" to JsonNumber(420L))
+        // il biscotto senza il segno non basta
+        for (path in listOf("screen", "screen/stop", "screen/input")) assertEquals(path, 403, other.post("/api/$path", size).status)
+        assertEquals(emptyList<String>(), kit.screen)
+        assertEquals(200, b.post("/api/screen", size).status)
+        assertEquals(200, b.post("/api/screen", JsonObject(size.fields + ("take" to JsonBool(true)))).status)
+        assertEquals(200, b.post("/api/screen/input", JsonObject("seen" to JsonNumber(1L))).status)
+        assertEquals("immagini", b.get("/api/screen/frames").text)
+        assertEquals(200, b.post("/api/screen/stop").status)
+        assertEquals(listOf("start ${me.id} 1080 2000 420 false", "start ${me.id} 1080 2000 420 true", "input ${me.id}", "frames ${me.id}", "stop ${me.id}"), kit.screen)
+        kit.access.disconnect(me)
+        for (path in listOf("screen", "screen/stop", "screen/input")) assertEquals(path, 401, b.post("/api/$path", size).status)
+        assertEquals(401, b.get("/api/screen/frames").status)
+        assertEquals(5, kit.screen.size)
     }
 
     @Test fun theCookieStaysHere() {
@@ -805,8 +826,8 @@ class WebSiteTest {
 
     private companion object {
         const val SECRET = "zucchero-amaro-7731"
-        val MODULES = listOf("base", "door", "files", "list", "detail", "actions", "uploads", "look", "edit", "table").map { "/$it.js" }
-        val READS = listOf("list", "search", "picture", "text", "file", "zip", "spots", "bin", "part", "archive", "leaf", "events")
-        val CHANGES = listOf("leave", "room", "folder", "rename", "move", "copy", "trash", "upload", "zip", "restore", "undo", "part", "part/drop", "open", "close", "inside", "edit", "save")
+        val MODULES = listOf("base", "door", "files", "list", "detail", "actions", "uploads", "look", "edit", "table", "screen").map { "/$it.js" }
+        val READS = listOf("list", "search", "picture", "text", "file", "zip", "spots", "bin", "part", "archive", "leaf", "events", "screen/frames")
+        val CHANGES = listOf("leave", "room", "folder", "rename", "move", "copy", "trash", "upload", "zip", "restore", "undo", "part", "part/drop", "open", "close", "inside", "edit", "save", "screen", "screen/stop", "screen/input")
     }
 }

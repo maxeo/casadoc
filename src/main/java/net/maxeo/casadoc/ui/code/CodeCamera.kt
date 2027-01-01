@@ -51,7 +51,7 @@ private fun FoundCode.turned(quarters: Int) = when (quarters) {
  * ha già il permesso della fotocamera. Quelli che non sono [wanted] si saltano, e si continua a guardare.
  */
 @Composable
-internal fun CodeCamera(@Suppress("UNUSED_PARAMETER") reserved: Reserved, lens: Lens, manager: CameraManager, zoom: Float, torch: Boolean, modifier: Modifier, failed: () -> Unit,
+internal fun CodeCamera(reserved: Reserved, lens: Lens, manager: CameraManager, zoom: Float, torch: Boolean, modifier: Modifier, failed: () -> Unit,
     wanted: (FoundCode) -> Boolean = { true }, found: (Bitmap, List<FoundCode>) -> Unit) {
     var resumed by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
@@ -76,7 +76,7 @@ internal fun CodeCamera(@Suppress("UNUSED_PARAMETER") reserved: Reserved, lens: 
         val gathering = Gathering()
         var count = 0
         var done = false
-        val opened = FrameCamera(manager, frame = { luma, width, height ->
+        val opened = FrameCamera(reserved, manager, frame = { luma, width, height ->
             if (!done) {
                 val image = Gray(width, height, luma)
                 gathering.add(CodeReader.read(image, turn = count++).filter(wanted))?.let { codes ->

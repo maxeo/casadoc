@@ -135,7 +135,13 @@ class CasadocApp : Application() {
     fun remoteWork() = WorkFiles.folder("remote")
 
     /** I file aperti adesso nei visori: la loro copia non si butta. */
-    @Volatile var shown: Set<File> = emptySet()
+    val shown: Set<File> get() = showing.values.flatMapTo(HashSet()) { it }
+    private val showing = java.util.concurrent.ConcurrentHashMap<Any, Set<File>>()
+
+    /** La finestra di [model] mostra [files], e non più quelli di prima. */
+    fun shows(model: Any, files: Set<File>) {
+        if (files.isEmpty()) showing.remove(model) else showing[model] = files
+    }
 
     /** I widget della schermata iniziale. */
     lateinit var widgets: Widgets

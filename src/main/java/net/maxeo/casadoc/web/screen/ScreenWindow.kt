@@ -1,111 +1,54 @@
 package net.maxeo.casadoc.web.screen
 
-import android.app.Activity
 import android.app.Presentation
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
-import android.content.ContextWrapper
-import android.content.Intent
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
+import android.graphics.Insets
 import android.os.Build
-import android.os.Bundle
+import android.view.ActionMode
 import android.view.Display
+import android.view.Menu
+import android.view.MenuInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.view.WindowManager
+import android.webkit.WebView
 import android.widget.FrameLayout
-import androidx.activity.OnBackPressedDispatcher
-import androidx.activity.OnBackPressedDispatcherOwner
+import android.widget.PopupMenu
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
-import androidx.activity.result.ActivityResultRegistry
-import androidx.activity.result.ActivityResultRegistryOwner
-import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.setViewTreeOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.ComposeView
-import androidx.core.app.ActivityOptionsCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.lifecycle.HasDefaultViewModelProviderFactory
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.SAVED_STATE_REGISTRY_OWNER_KEY
-import androidx.lifecycle.SavedStateViewModelFactory
-import androidx.lifecycle.VIEW_MODEL_STORE_OWNER_KEY
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.enableSavedStateHandles
+import androidx.compose.ui.platform.toClipEntry
+import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
-import androidx.lifecycle.viewmodel.CreationExtras
-import androidx.lifecycle.viewmodel.MutableCreationExtras
-import androidx.savedstate.SavedStateRegistryController
-import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.AppLanguage
+import net.maxeo.casadoc.ui.Viewer
+import net.maxeo.casadoc.ui.window.FlatWindows
 import net.maxeo.casadoc.ui.window.LocalFlatWindows
-
-/** Quello che un'attività dà di solito alle schermate; qui non c'è nessuna attività. Dura quanto lo schermo, anche se la finestra si rifà. */
-internal class ScreenOwner(val app: CasadocApp, /** Si è provato ad aprire un'altra schermata, dell'app o di Android. */ val refused: (Intent?) -> Unit) :
-    LifecycleOwner, ViewModelStoreOwner, HasDefaultViewModelProviderFactory, SavedStateRegistryOwner, OnBackPressedDispatcherOwner, ActivityResultRegistryOwner {
-    private val registry = LifecycleRegistry(this)
-    private val saved = SavedStateRegistryController.create(this)
-    override val lifecycle: Lifecycle get() = registry
-    override val viewModelStore = ViewModelStore()
-    override val savedStateRegistry get() = saved.savedStateRegistry
-    override val onBackPressedDispatcher = OnBackPressedDispatcher { }
-
-    init {
-        saved.performAttach()
-        enableSavedStateHandles()
-        saved.performRestore(null)
-        registry.currentState = Lifecycle.State.RESUMED
-    }
-
-    // chiesti già qui sopra, mentre nasce
-    override val defaultViewModelCreationExtras: CreationExtras get() = MutableCreationExtras().also {
-        it[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] = app
-        it[SAVED_STATE_REGISTRY_OWNER_KEY] = this
-        it[VIEW_MODEL_STORE_OWNER_KEY] = this
-    }
-    override val defaultViewModelProviderFactory: ViewModelProvider.Factory get() = SavedStateViewModelFactory(app, this)
-
-    /** Permessi, scelta dei file, fotocamera di Android: tutte si aprono in un'altra attività, e qui la risposta è sempre «annullato». */
-    override val activityResultRegistry = object : ActivityResultRegistry() {
-        override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
-            refused(null)
-            app.mainExecutor.execute { dispatchResult(requestCode, Activity.RESULT_CANCELED, null) }
-        }
-    }
-
-    fun end() {
-        registry.currentState = Lifecycle.State.DESTROYED
-        viewModelStore.clear()
-    }
-}
-
-/** Il contesto delle schermate mandate al browser. È l'unica strada da cui aprono altre finestre dell'app o di altre app, e qui è chiusa. */
-internal class ScreenContext(base: Context, private val refused: (Intent?) -> Unit) : ContextWrapper(base) {
-    override fun startActivity(intent: Intent?) = refused(intent)
-    override fun startActivity(intent: Intent?, options: Bundle?) = refused(intent)
-    override fun startActivities(intents: Array<out Intent>?) = refused(intents?.lastOrNull())
-    override fun startActivities(intents: Array<out Intent>?, options: Bundle?) = refused(intents?.lastOrNull())
-}
 
 /**
  * La finestra dell'app su uno schermo virtuale privato. Una Presentation e non un'attività: da Android 11 un'app non può aprire nemmeno le proprie
  * attività su uno schermo suo (ActivityTaskSupervisor.isCallerAllowedToLaunchOnDisplay chiede ACTIVITY_EMBEDDING, che è solo del sistema).
  */
-internal class ScreenWindow(private val owner: ScreenOwner, display: Display, content: @Composable () -> Unit) : Presentation(AppLanguage.wrap(owner.app), display, R.style.Theme_Casadoc) {
-    /** Il numero dell'ultimo tocco arrivato, disegnato a quadretti: lo legge la misura del ritardo dentro l'immagine. */
-    val mark = Mark(context)
+internal class ScreenWindow(app: CasadocApp, private val owner: ScreenOwner, display: Display, viewer: Viewer, /** L'ha chiusa Android, e non [end]. */ gone: () -> Unit, /** È cambiato [selecting]. */ changed: () -> Unit, content: @Composable () -> Unit) :
+    Presentation(AppLanguage.wrap(app), display, R.style.Theme_Casadoc) {
+    private val flat = FlatWindows(ScreenClipboard(app, viewer))
+    private val root = Root(context, changed)
+    private var ending = false
+
+    /** In una pagina web c'è del testo scelto, che si può copiare. */
+    val selecting get() = root.selecting
 
     init {
         // non prende il fuoco dello schermo vero: chi usa il telefono continua a scrivere dov'era, e la sua tastiera qui non si apre
@@ -120,41 +63,116 @@ internal class ScreenWindow(private val owner: ScreenOwner, display: Display, co
         decor.setViewTreeViewModelStoreOwner(owner)
         decor.setViewTreeSavedStateRegistryOwner(owner)
         decor.setViewTreeOnBackPressedDispatcherOwner(owner)
-        val compose = ComposeView(ScreenContext(context, owner.refused)).apply {
+        val compose = ComposeView(ScreenContext(context, viewer)).apply {
+            // con lo stesso nome una finestra rifatta ritrova quello che Compose ha salvato
+            id = R.id.screen_content
             setContent {
-                CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides owner, LocalActivityResultRegistryOwner provides owner, LocalFlatWindows provides true, content = content)
+                CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides owner, LocalActivityResultRegistryOwner provides owner, LocalFlatWindows provides flat) { flat.Clipboards(content) }
             }
         }
+        root.addView(compose, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         // in Android 10 a una finestra su uno schermo senza barre i bordi non arrivano mai, e l'app crede che la tastiera sia aperta
-        if (Build.VERSION.SDK_INT < 30) setOnShowListener { compose.post { ViewCompat.dispatchApplyWindowInsets(compose, WindowInsetsCompat.Builder().build()) } }
-        setContentView(FrameLayout(context).apply {
-            addView(compose, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-            addView(mark, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-        })
+        if (Build.VERSION.SDK_INT < 30) setOnShowListener { compose.post { root.covered(0) } }
+        setOnDismissListener { if (!ending) gone() }
+        setContentView(root)
     }
 
-    /** Sedici quadretti in alto a sinistra, 1 bianco e 0 nero, solo mentre si misura. */
-    class Mark(context: Context) : View(context) {
-        private val paint = Paint()
-        var value = -1
-            set(v) {
-                if (field == v) return
-                field = v
-                invalidate()
-            }
+    /** La tastiera di chi guarda copre [height] punti in basso: l'app si sposta come farebbe con la sua. */
+    fun keyboard(height: Int) {
+        flat.keyboard = height
+        root.covered(height)
+    }
 
-        override fun onDraw(canvas: Canvas) {
-            if (value < 0) return
-            val side = SIDE.toFloat()
-            for (i in 0 until BITS) {
-                paint.color = if (value shr i and 1 == 1) Color.WHITE else Color.BLACK
-                canvas.drawRect(i * side, 0f, (i + 1) * side, side, paint)
-            }
+    fun end() {
+        ending = true
+        dismiss()
+    }
+
+    private class Root(context: Context, private val changed: () -> Unit) : FrameLayout(context) {
+        private var keyboard = 0
+        var selecting = false
+            private set
+
+        fun covered(height: Int) {
+            keyboard = height
+            if (Build.VERSION.SDK_INT >= 30) requestApplyInsets() else dispatchApplyWindowInsets(WindowInsets.Builder().build())
         }
 
-        companion object {
-            const val BITS = 16
-            const val SIDE = 16
+        override fun dispatchApplyWindowInsets(insets: WindowInsets): WindowInsets {
+            val bottom = Insets.of(0, 0, 0, keyboard)
+            @Suppress("DEPRECATION")
+            return super.dispatchApplyWindowInsets(if (Build.VERSION.SDK_INT >= 30) WindowInsets.Builder(insets).setInsets(WindowInsets.Type.ime(), bottom).setVisible(WindowInsets.Type.ime(), keyboard > 0).build()
+            else WindowInsets.Builder(insets).setSystemWindowInsets(bottom).setStableInsets(Insets.NONE).build())
+        }
+
+        /**
+         * Il menu di una pagina web («Copia», «Incolla», «Condividi») userebbe gli appunti del telefono e altre app. Non si mostra, ma la pagina lo vede
+         * aperto, se no toglierebbe la scelta: «Copia» la dà il browser di chi guarda.
+         */
+        override fun startActionModeForChild(original: View, callback: ActionMode.Callback, type: Int): ActionMode? {
+            if (original !is WebView) return super.startActionModeForChild(original, callback, type)
+            val mode = Held(original, callback) { show(false) }
+            return mode.takeIf { it.start() }?.also { show(true) }
+        }
+
+        override fun startActionModeForChild(original: View, callback: ActionMode.Callback): ActionMode? = startActionModeForChild(original, callback, ActionMode.TYPE_PRIMARY)
+
+        private fun show(on: Boolean) {
+            selecting = on
+            changed()
         }
     }
+
+    private class Held(private val view: View, private val callback: ActionMode.Callback, private val ended: () -> Unit) : ActionMode() {
+        private val items = PopupMenu(view.context, view).menu
+        private var over = false
+
+        fun start() = callback.onCreateActionMode(this, items).also { if (it) callback.onPrepareActionMode(this, items) }
+
+        override fun finish() {
+            if (over) return
+            over = true
+            callback.onDestroyActionMode(this)
+            ended()
+        }
+
+        override fun invalidate() {
+            if (!over) callback.onPrepareActionMode(this, items)
+        }
+
+        override fun getMenu(): Menu = items
+        override fun getMenuInflater() = MenuInflater(view.context)
+        override fun getTitle(): CharSequence? = null
+        override fun getSubtitle(): CharSequence? = null
+        override fun getCustomView(): View? = null
+        override fun setTitle(title: CharSequence?) = Unit
+        override fun setTitle(title: Int) = Unit
+        override fun setSubtitle(subtitle: CharSequence?) = Unit
+        override fun setSubtitle(subtitle: Int) = Unit
+        override fun setCustomView(view: View?) = Unit
+    }
+}
+
+/** Gli appunti delle schermate mandate al browser: quello che si copia va a chi guarda, e si incolla solo quello che si è copiato da qui. Quelli del telefono non si leggono e non si toccano. */
+@Suppress("DEPRECATION")
+internal class ScreenClipboard(private val app: CasadocApp, private val viewer: Viewer) : Clipboard, androidx.compose.ui.platform.ClipboardManager {
+    private var last: String? = null
+
+    private fun keep(text: String) {
+        last = text
+        viewer.copied(text)
+    }
+
+    override val nativeClipboard: ClipboardManager get() = app.getSystemService(ClipboardManager::class.java)
+    override fun getClip(): ClipEntry? = last?.let { ClipData.newPlainText("CasaDoc", it).toClipEntry() }
+    override fun setClip(clipEntry: ClipEntry?) {
+        val clip = clipEntry?.clipData ?: return
+        keep((0 until clip.itemCount).mapNotNull { clip.getItemAt(it).text }.joinToString("\n"))
+    }
+
+    override suspend fun getClipEntry() = getClip()
+    override suspend fun setClipEntry(clipEntry: ClipEntry?) = setClip(clipEntry)
+    override fun getText() = last?.let(::AnnotatedString)
+    override fun setText(annotatedString: AnnotatedString) = keep(annotatedString.text)
+    override fun hasText() = !last.isNullOrEmpty()
 }

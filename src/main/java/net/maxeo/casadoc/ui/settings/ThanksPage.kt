@@ -24,11 +24,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.ui.files.FilesTop
 
 /** I programmi da cui abbiamo preso spunto, e per che cosa. */
 @Composable
-fun ThanksPage(onBack: () -> Unit) {
+fun Reserved.ThanksPage(onBack: () -> Unit) {
     FilesTop(stringResource(R.string.thanks_title), onBack)
     val bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -45,7 +46,7 @@ fun ThanksPage(onBack: () -> Unit) {
 }
 
 @Composable
-private fun Thanks(name: String, what: String) = Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(2.dp)) {
+private fun Reserved.Thanks(name: String, what: String) = Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(2.dp)) {
     Text(name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
     Text(what, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 }

@@ -293,7 +293,7 @@ private fun NotesBar(model: AppViewModel, session: DocumentSession, d: Document,
     var picking by rememberSaveable { mutableStateOf(false) }
     val files = rememberFilePicker(PickKind.FILES) { model.attach(d.id, it, photos = false) }
     val photos = rememberFilePicker(PickKind.MEDIA, limit = 30) { model.attach(d.id, it, photos = true) }
-    val record = rememberMicrophone(model) { model.record(d.id) }
+    val record = rememberMicrophone(model) { model.record(it, d.id) }
     fun attempt(block: () -> Unit) = try {
         block()
     } catch (e: ActivityNotFoundException) {

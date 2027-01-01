@@ -24,6 +24,7 @@ import net.maxeo.casadoc.vault.VaultException
 import net.maxeo.casadoc.vault.VaultLevel
 import net.maxeo.casadoc.vault.VaultProblem
 import net.maxeo.casadoc.vault.VaultSetup
+import net.maxeo.casadoc.web.screen.ScreenBar
 import java.io.IOException
 
 /** Le schermate della Cassaforte: farla, aprirla, cambiarla e toglierla. Quello che contiene è di `VaultItems`. Codici e password stanno solo in memoria. */
@@ -35,7 +36,7 @@ class VaultFlow(private val model: AppViewModel) {
     enum class NewPassword { TO_MAXIMUM, CHANGE, LINK }
 
     /** Le domande in una finestra. */
-    enum class Ask { SCREEN_LOCK, NO_CODE, NEW_CODE, COPIES, REMOVE, SAVE_CODE }
+    enum class Ask { SCREEN_LOCK, NO_CODE, NEW_CODE, COPIES, REMOVE, SAVE_CODE, WATCHED }
 
     /** Quando il codice è stato fatto e ricontrollato, in millisecondi; 0 se non si sa. */
     class CodeDates(val made: Long, val checked: Long)
@@ -131,6 +132,7 @@ class VaultFlow(private val model: AppViewModel) {
 
     /** Dalla scheda in Documenti: aperta si vede quello che contiene, chiusa la porta. */
     fun enter() {
+        if (watched()) return
         clear()
         // una che non si leggeva per un guasto passeggero può essere tornata
         if (vault.open == null) vault.reload()
@@ -142,6 +144,7 @@ class VaultFlow(private val model: AppViewModel) {
 
     /** «Crea una cassaforte». Senza un blocco schermo Android non può tenere la chiave. */
     fun start() {
+        if (watched()) return
         if (vault.state != null) return enter()
         if (!lockable()) return
         clear()
@@ -150,11 +153,24 @@ class VaultFlow(private val model: AppViewModel) {
         shown = true
     }
 
+    /** Mentre l'app è aperta anche su un altro dispositivo la Cassaforte sta chiusa dappertutto: qui lo si dice. */
+    private fun watched() = ScreenBar.on.also { if (it) ask = Ask.WATCHED }
+
+    /** Chi la sta guardando da lontano. */
+    val watcher get() = app.webOrNull?.screens?.shown?.guest?.name.orEmpty()
+
+    /** Chiude l'app là, ed entra. */
+    fun enterAlone() {
+        app.webOrNull?.screens?.end()
+        enter()
+    }
+
     private fun lockable() = DeviceAuth.available(app).also { if (!it) ask = Ask.SCREEN_LOCK }
 
     /** La apre se è chiusa, e poi fa [then]; se non c'è propone di farla, e [then] si lascia perdere. */
     fun ensureOpen(then: () -> Unit) {
         if (vault.open != null) return then()
+        if (watched()) return
         val before = shown
         enter()
         if (vault.state != null) this.then = {
@@ -292,6 +308,7 @@ class VaultFlow(private val model: AppViewModel) {
     }
 
     fun unlock(activity: Activity) {
+        if (watched()) return
         val maximum = vault.state?.level == VaultLevel.MAXIMUM
         if (missing(maximum)) return
         run {
@@ -321,6 +338,7 @@ class VaultFlow(private val model: AppViewModel) {
     }
 
     fun recover(activity: Activity) {
+        if (watched()) return
         val written = written() ?: return
         run {
             // il codice apre la cassaforte, non il Blocco: quello vuole che ci si faccia riconoscere
@@ -379,7 +397,7 @@ class VaultFlow(private val model: AppViewModel) {
         val s = setup ?: return
         val plan = s.plan ?: return
         // può essere stato tolto intanto
-        if (s.goal != VaultSetup.Goal.ADD_CODE && !lockable()) return
+        if (watched() || s.goal != VaultSetup.Goal.ADD_CODE && !lockable()) return
         run {
             if (s.goal == VaultSetup.Goal.CREATE) {
                 if (!vault.create(activity, tr(R.string.vault_prompt_create), plan.level, plan.password, plan.code)) return@run

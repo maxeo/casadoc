@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_app">Usar o app</string>
+    <string name="screen_page">Usar a página</string>
+    <string name="screen_view">O app no telefone</string>
+    <string name="screen_sound">O som sai do telefone com o CasaDoc, não daqui.</string>
+    <string name="screen_busy_title">O app está em uso</string>
+    <string name="screen_busy">“%1$s” está usando o app na própria tela. Se você abrir aqui, lá ele fecha.</string>
+    <string name="screen_here">Abrir aqui</string>
+    <string name="screen_taken">O app foi aberto em outro dispositivo.</string>
+    <string name="screen_closed">O app foi fechado pelo telefone.</string>
+    <string name="screen_cannot">Este telefone não consegue mostrar o app aqui. A página funciona como sempre.</string>
+    <string name="screen_keyboard">Teclado</string>
+    <string name="screen_paste">Escrever ou colar</string>
+    <string name="screen_paste_how">Escreva ou cole o texto aqui: ele vai para onde está o cursor no app.</string>
+    <string name="screen_send">Inserir</string>
+    <string name="screen_take_copy">O texto está pronto.</string>
+    <string name="screen_only_phone">Isso só pode ser feito no telefone.</string>
+    <string name="screen_locked">O que está protegido não pode ser desbloqueado daqui. Desbloqueie no telefone para ver lá.</string>
+    <string name="screen_vault_title">O Cofre está fechado por enquanto</string>
+    <string name="screen_vault_text">O CasaDoc também está aberto na tela de “%1$s”. Para que ninguém possa ver o Cofre de lá, ele continua fechado neste telefone também.</string>
+    <string name="screen_vault_close">Fechar lá e entrar</string>
+    <string name="screen_open_on">O app está aberto em %1$s</string>
+    <string name="screen_open_note">Enquanto estiver, o Cofre continua fechado.</string>
+</resources>

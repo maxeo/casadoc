@@ -138,7 +138,7 @@ class VaultItems(private val model: AppViewModel) {
     init {
         vault.onClose += closing
         model.viewModelScope.launch { vault.revision.collectLatest { load() } }
-        model.viewModelScope.launch { vault.returns.notices.collect(model::say) }
+        if (model.viewer == null) model.viewModelScope.launch { vault.returns.notices.collect(model::say) }
     }
 
     fun release() {

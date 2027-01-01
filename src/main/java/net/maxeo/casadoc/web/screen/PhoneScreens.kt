@@ -1,25 +1,34 @@
 package net.maxeo.casadoc.web.screen
 
-import android.content.Intent
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.os.Build
-import android.util.Log
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import net.maxeo.casadoc.AppViewModel
-import net.maxeo.casadoc.BuildConfig
 import net.maxeo.casadoc.CasadocApp
+import net.maxeo.casadoc.R
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonBool
 import net.maxeo.casadoc.format.JsonNumber
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
+import net.maxeo.casadoc.format.JsonValue
 import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.ui.AppRoot
 import net.maxeo.casadoc.ui.CasadocTheme
+import net.maxeo.casadoc.ui.Viewer
 import net.maxeo.casadoc.ui.apps.AppsViewModel
 import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.lock.LockGate
@@ -28,139 +37,242 @@ import net.maxeo.casadoc.web.HttpProblem
 import net.maxeo.casadoc.web.Screens
 import java.io.OutputStream
 import java.nio.ByteBuffer
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
-/** PROVA 1B. L'app intera, senza [net.maxeo.casadoc.ui.Reserved], su uno schermo virtuale per chi è entrato da «Dal computer». Uno alla volta: chi arriva dopo prende il posto. */
-class PhoneScreens(private val app: CasadocApp) : Screens {
-    /** Lo schermo aperto e quello che ci sta sopra. Dal thread principale, tranne [frames] e i contatori. */
-    internal inner class Shown(val guest: Guest, width: Int, height: Int, dpi: Int) {
-        val owner = ScreenOwner(app, ::refused)
+/**
+ * L'app intera su uno schermo virtuale, per chi è entrato da «Dal computer» con un telefono. Le sue schermate non hanno il lasciapassare
+ * ([net.maxeo.casadoc.ui.Reserved]). Uno schermo solo alla volta: si spegne quando chi guarda se ne va, o non si fa più sentire.
+ */
+class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o spento. */ private val changed: () -> Unit) : Screens {
+    /** Perché lo schermo si è chiuso, detto alla pagina. */
+    private enum class End(val word: String) { TAKEN("taken"), PHONE("phone"), AWAY("away") }
+
+    /** Lo schermo aperto e quello che ci sta sopra. Dal thread principale, tranne quello che serve a mandare le immagini. */
+    internal inner class Shown(val guest: Guest, width: Int, height: Int, dpi: Int, saved: Bundle?) : Viewer {
+        private val main = Handler(Looper.getMainLooper())
+        private val store = ViewModelStore()
         @Volatile var frames = ScreenFrames(width, height)
+            private set
+
         // privato (nessun segnale di quelli pubblici): ci mette finestre solo chi l'ha creato, e non copia lo schermo vero
         private val display: VirtualDisplay = app.getSystemService(DisplayManager::class.java)
             .createVirtualDisplay("CasaDoc", width, height, dpi, frames.surface, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY)
         val id = display.display.displayId
-        val input = ScreenInput(id, owner.onBackPressedDispatcher::onBackPressed)
+
+        private var owner = owner(saved)
         val model = ViewModelProvider(owner)[AppViewModel::class.java]
         private val files = ViewModelProvider(owner)[FilesViewModel::class.java]
         private val apps = ViewModelProvider(owner)[AppsViewModel::class.java]
-        var window = open()
-            private set
+        val input = ScreenInput(id, { owner.onBackPressedDispatcher.onBackPressed() }, { window.keyboard(it) }, ::copied)
+        private var window = window()
+        private var ended = false
+
+        /** Quello che la pagina deve sapere, fuori dalle immagini. */
+        val news = ConcurrentLinkedQueue<Pair<String, JsonValue>>()
+        private var editing = false
+        private var selecting = false
+
+        /** Le immagini mandate, e quelle che la pagina ha finito di disegnare. */
         val sent = AtomicLong()
         val seen = AtomicLong()
-        @Volatile var appliedAt = 0L
-        @Volatile var editing = false
-        @Volatile var windows = 1
+        val streams = AtomicInteger()
+        @Volatile var heard = SystemClock.elapsedRealtime()
+        @Volatile var end: String? = null
 
-        private fun open() = ScreenWindow(owner, display.display) { CasadocTheme { LockGate(model, null) { AppRoot(model, files, apps, null) } } }.also { it.show() }
+        private fun owner(saved: Bundle?) = ScreenOwner(app, this, store, saved) { tell("left", JsonBool(true)) }
+
+        private fun window(): ScreenWindow {
+            lateinit var w: ScreenWindow
+            w = ScreenWindow(app, owner, display.display, this, { main.post { if (!ended && window === w) again() } }, ::look) { CasadocTheme { LockGate(model, null) { AppRoot(model, files, apps, null) } } }
+            return w.also { it.show() }
+        }
+
+        // come quando Android rifà un'attività: i modelli restano, e le schermate ritrovano quello che avevano salvato
+        private fun again() {
+            val saved = owner.save()
+            window.end()
+            owner.end()
+            owner = owner(saved)
+            window = window()
+        }
+
+        private var size = Triple(width, height, dpi)
 
         fun resize(width: Int, height: Int, dpi: Int) {
+            val new = Triple(width, height, dpi)
+            if (new == size) return
+            size = new
             val old = frames
             frames = ScreenFrames(width, height)
             display.surface = frames.surface
             display.resize(width, height, dpi)
             old.close()
-            // prima di Android 12 una Presentation non segue il suo schermo: si chiude da sola, e se ne fa un'altra sugli stessi dati
-            if (Build.VERSION.SDK_INT < 31) {
-                window.dismiss()
-                window = open()
-            }
+            // prima di Android 12 una Presentation non segue il suo schermo: si chiude da sola, anche un po' dopo, e allora la si rifà
+            if (Build.VERSION.SDK_INT < 31) again()
         }
 
-        private fun refused(intent: Intent?) {
-            Log.i(TAG, "rifiutata: ${intent?.component?.className ?: intent?.action ?: "una scelta o un permesso"}")
-            model.say(UiText.plain("Si fa solo dal telefono"))
+        override fun copied(text: String) = tell("copied", JsonText(text))
+
+        // dopo quello che direbbe la schermata: «non si può stampare» farebbe pensare a un guasto
+        override fun refused() {
+            main.post { model.say(UiText(R.string.screen_only_phone)) }
         }
 
-        fun close() {
-            window.dismiss()
+        fun tell(name: String, value: JsonValue) {
+            news += name to value
+            frames.hurry()
+        }
+
+        /** Se si scrive o si è scelto del testo può cambiare anche un po' dopo il tocco. */
+        fun look() {
+            if (ended) return
+            input.editing.let { if (it != editing) tell("editing", JsonBool(it)); editing = it }
+            window.selecting.let { if (it != selecting) tell("selecting", JsonBool(it)); selecting = it }
+        }
+
+        fun lookAgain() {
+            look()
+            for (wait in listOf(60L, 250L)) main.postDelayed(::look, wait)
+        }
+
+        /** Chi si ricollega non sa niente di com'è. */
+        fun retell() {
+            tell("editing", JsonBool(editing))
+            tell("selecting", JsonBool(selecting))
+        }
+
+        /** Spegne tutto; dà quello che serve per ritrovarlo com'era. */
+        fun close(): Bundle {
+            val saved = owner.save()
+            ended = true
+            window.end()
             owner.end()
+            store.clear()
             display.release()
             frames.close()
+            return saved
         }
     }
 
     @Volatile internal var shown: Shown? = null
         private set
 
+    /** Com'era l'app di chi si è allontanato: tornando la ritrova, come quando Android la chiude. Sta solo in memoria. */
+    private var left: Pair<Guest, Bundle>? = null
+
+    /** Dopo quanto silenzio si pensa che chi guarda sia andato via. Lo accorcia solo una prova. */
+    internal var silence = 60_000L
+
     private fun mine(guest: Guest) = shown?.takeIf { it.guest === guest } ?: throw HttpProblem(404)
 
     private fun <T> main(block: suspend () -> T): T = runBlocking(Dispatchers.Main) { block() }
 
-    override fun start(guest: Guest, width: Int, height: Int, dpi: Int): JsonObject {
+    override fun start(guest: Guest, width: Int, height: Int, dpi: Int, take: Boolean): JsonObject {
         if (width !in 240..3840 || height !in 240..3840 || width * height > MAX_PIXELS || dpi !in 100..640) throw HttpProblem(400)
-        main {
+        return main {
             val now = shown
-            if (now?.guest === guest) return@main now.resize(width, height, dpi)
-            now?.close()
-            shown = null
-            // prima il divieto, poi le chiavi via: fra i due non se ne può aprire un'altra
-            ScreenBar.on = true
-            app.vault.close()
-            try {
-                shown = Shown(guest, width, height, dpi).also { ScreenBar.display = it.id }
-            } catch (e: Throwable) {
-                Log.e(TAG, "non si apre", e)
-                ScreenBar.on = false
-                throw e
+            if (!guest.inside) throw HttpProblem(401)
+            if (now?.guest === guest) {
+                now.heard = SystemClock.elapsedRealtime()
+                now.resize(width, height, dpi)
+                return@main JsonObject()
             }
+            if (now != null && now.guest.inside && !take) return@main JsonObject("busy" to JsonText(now.guest.name))
+            end(End.TAKEN)
+            open(guest, width, height, dpi)
+            JsonObject()
         }
-        return JsonObject("width" to JsonNumber(width.toLong()), "height" to JsonNumber(height.toLong()), "bits" to JsonNumber(ScreenWindow.Mark.BITS.toLong()), "side" to JsonNumber(ScreenWindow.Mark.SIDE.toLong()),
-            "phone" to JsonText("${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, CasaDoc ${BuildConfig.VERSION_NAME}${if (BuildConfig.DEBUG) " debug" else ""}"))
     }
 
-    override fun stop(guest: Guest) = main { if (shown?.guest === guest) end() }
+    private fun open(guest: Guest, width: Int, height: Int, dpi: Int) {
+        // prima il divieto, poi le chiavi via: fra i due non se ne può aprire un'altra
+        ScreenBar.on = true
+        try {
+            app.vault.close()
+            val s = Shown(guest, width, height, dpi, left?.takeIf { it.first === guest }?.second)
+            ScreenBar.display = s.id
+            shown = s
+            app.scope.launch { watch(s) }
+        } catch (e: Exception) {
+            // ci sono telefoni che non lasciano creare uno schermo: resta la pagina
+            AppLog.warning(TAG, LogEvent.WEB, e)
+            ScreenBar.on = false
+            throw HttpProblem(503)
+        } finally {
+            left = null
+        }
+        changed()
+    }
 
-    /** Lo si chiude dal telefono, o si spegne «Dal computer». Dal thread principale. */
-    fun end() {
-        shown?.close()
+    /** Chi guarda risponde a ogni immagine e, se non si muove niente, ogni pochi secondi: se tace è andato via. */
+    private suspend fun watch(s: Shown) {
+        while (shown === s) {
+            delay(5_000)
+            if (shown === s && (!s.guest.inside || SystemClock.elapsedRealtime() - s.heard > silence)) end(End.AWAY)
+        }
+    }
+
+    override fun stop(guest: Guest) = main { if (shown?.guest === guest) end(End.AWAY) }
+
+    /** Lo si chiude dal telefono. Dal thread principale. */
+    fun end() = end(End.PHONE)
+
+    private fun end(why: End) {
+        val s = shown ?: return
+        s.end = why.word
         shown = null
+        val saved = s.close()
+        if (s.guest.inside) left = s.guest to saved
         ScreenBar.display = null
         ScreenBar.on = false
+        changed()
     }
 
-    override fun input(guest: Guest, body: JsonObject): JsonObject {
+    /** «Dal computer» si spegne: non resta niente di nessuno. Dal thread principale. */
+    fun clear() {
+        end()
+        left = null
+    }
+
+    override fun input(guest: Guest, body: JsonObject) {
         val s = mine(guest)
+        s.heard = SystemClock.elapsedRealtime()
         (body["seen"] as? JsonNumber)?.raw?.toLongOrNull()?.let {
             s.seen.set(it)
             s.frames.wake()
         }
         val list = (body["events"] as? JsonArray)?.items.orEmpty()
-        val mark = (body["mark"] as? JsonNumber)?.raw?.toIntOrNull()
-        if (list.isNotEmpty() || mark != null) main {
+        if (list.isNotEmpty()) main {
             if (shown !== s) return@main
             s.input.focus()
-            for (e in list.take(500)) (e as? JsonObject)?.let { s.input.take(it) }
-            if (mark != null) s.window.mark.value = if (mark < 0) -1 else mark and 0xffff
-            s.editing = s.input.editing
-            s.windows = s.input.windows().size
-            s.appliedAt = System.nanoTime()
+            for (e in list.take(MAX_EVENTS)) if (shown === s) (e as? JsonObject)?.let { s.input.take(it) }
+            if (shown === s) s.lookAgain()
         }
-        return JsonObject("editing" to JsonBool(s.editing), "drawn" to JsonNumber(s.frames.count))
     }
 
     override fun frames(guest: Guest, out: OutputStream) {
         val s = mine(guest)
+        // chi si ricollega prende il posto del collegamento di prima, che forse non si è ancora accorto di essere caduto
+        val turn = s.streams.incrementAndGet()
         s.seen.set(s.sent.get())
         s.frames.again()
+        main { if (shown === s) s.retell() }
         var beat = System.nanoTime()
-        while (guest.inside && shown === s) {
+        while (guest.inside && shown === s && s.streams.get() == turn) {
             val from = s.frames
             val f = from.next(STILL) { s.sent.get() - s.seen.get() < AHEAD }
-            if (f == null) {
-                // fermo: ogni tanto si scrive lo stesso, per accorgersi di chi se n'è andato
-                if (System.nanoTime() - beat > 2_000_000_000L) {
-                    beat = System.nanoTime()
-                    packet(out, JsonObject("editing" to JsonBool(s.input.let { main { it.editing } }.also { s.editing = it })), null)
-                }
-                continue
-            }
+            if (s.streams.get() != turn) break
+            val news = generateSequence { s.news.poll() }.toList()
+            // fermo: ogni tanto si scrive lo stesso, e la pagina risponde
+            if (f == null && news.isEmpty() && System.nanoTime() - beat < BEAT) continue
             beat = System.nanoTime()
-            packet(out, JsonObject("n" to JsonNumber(s.sent.incrementAndGet()), "w" to JsonNumber(from.width.toLong()), "h" to JsonNumber(from.height.toLong()), "y" to JsonNumber(f.y.toLong()),
-                "fine" to JsonBool(f.fine), "waited" to JsonNumber(f.waited), "read" to JsonNumber(f.read), "encoded" to JsonNumber(f.encoded),
-                // dall'ultimo tocco dato all'app a quando Android ha disegnato
-                "drew" to JsonNumber(((f.shownAt - s.appliedAt) / 1000).coerceIn(-1, 10_000_000)), "editing" to JsonBool(s.editing), "windows" to JsonNumber(s.windows.toLong())), f.jpeg)
+            for (one in news) packet(out, JsonObject(one.first to one.second), null)
+            if (f != null) packet(out, JsonObject("n" to JsonNumber(s.sent.incrementAndGet()), "w" to JsonNumber(from.width.toLong()), "h" to JsonNumber(from.height.toLong()), "y" to JsonNumber(f.y.toLong())), f.jpeg)
+            else if (news.isEmpty()) packet(out, JsonObject("beat" to JsonBool(true)), null)
         }
+        s.end?.let { packet(out, JsonObject("end" to JsonText(it)), null) }
     }
 
     private fun packet(out: OutputStream, head: JsonObject, picture: ByteArray?) {
@@ -171,16 +283,14 @@ class PhoneScreens(private val app: CasadocApp) : Screens {
         out.flush()
     }
 
-    override fun exact(guest: Guest, quality: Int?): ByteArray? = mine(guest).frames.exact(quality)
+    private companion object {
+        const val TAG = "CasadocScreen"
+        const val MAX_PIXELS = 5_000_000
+        const val MAX_EVENTS = 500
 
-    companion object {
-        private const val TAG = "CasadocScreen"
-        private const val MAX_PIXELS = 5_000_000
-        /** Fotogrammi in viaggio non ancora visti dal browser: con due la rete lavora mentre lui disegna. */
-        private const val AHEAD = 2
-        private const val STILL = 200L
-
-        /** Solo in debug, nella beta o nella copia di prova. */
-        val allowed = BuildConfig.DEBUG || "-beta" in BuildConfig.VERSION_NAME || "-proof" in BuildConfig.VERSION_NAME
+        /** Immagini in viaggio non ancora viste dal browser: con due la rete lavora mentre lui disegna. */
+        const val AHEAD = 2
+        const val STILL = 200L
+        const val BEAT = 5_000_000_000L
     }
 }

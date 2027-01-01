@@ -11,8 +11,8 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-/** Un pezzo di schermo già compresso: le righe da [y] in poi. I tempi sono in microsecondi. */
-internal class Frame(val y: Int, val height: Int, val jpeg: ByteArray, val fine: Boolean, /** Da quando Android l'ha disegnato a quando si è cominciato a comprimerlo. */ val waited: Long, val read: Long, val encoded: Long, val shownAt: Long)
+/** Un pezzo di schermo già compresso: le righe da [y] in poi. */
+internal class Frame(val y: Int, val jpeg: ByteArray)
 
 /**
  * Le immagini dello schermo virtuale. Si comprimono solo le righe cambiate, e solo quando chi guarda ha finito quelle di prima: se la rete è lenta si
@@ -26,12 +26,9 @@ internal class ScreenFrames(val width: Int, val height: Int) : AutoCloseable {
     private val changed = lock.newCondition()
     private var drawn = 0L
     private var taken = 0L
-    private var drawnAt = 0L
+    private var hurried = false
     @Volatile var closed = false
         private set
-
-    /** Quante immagini ha disegnato Android finora. */
-    val count: Long get() = lock.withLock { drawn }
 
     /** Chi chiude aspetta chi sta copiando: chiudere libera la memoria dell'immagine, e leggerla ancora fa morire l'app. */
     private val reading = Any()
@@ -44,43 +41,41 @@ internal class ScreenFrames(val width: Int, val height: Int) : AutoCloseable {
     private val out = ByteArrayOutputStream(1 shl 19)
 
     init {
-        reader.setOnImageAvailableListener({ lock.withLock { drawn++; drawnAt = System.nanoTime(); changed.signalAll() } }, Handler(thread.looper))
+        reader.setOnImageAvailableListener({ lock.withLock { drawn++; changed.signalAll() } }, Handler(thread.looper))
     }
 
     fun wake() = lock.withLock { changed.signalAll() }
 
+    /** C'è altro da dire a chi guarda: [next] risponde subito, anche senza un'immagine. */
+    fun hurry() = lock.withLock { hurried = true; changed.signalAll() }
+
     /** Tutto da capo, per chi si collega adesso. */
     fun again() = lock.withLock { first = true; taken = -1; changed.signalAll() }
 
-    /** La prossima immagine da mandare; null se in [wait] millisecondi non è cambiato niente, o se [ready] dice di aspettare. */
+    /** La prossima immagine da mandare; null se in [wait] millisecondi non è cambiato niente, se [ready] dice di aspettare o dopo [hurry]. */
     fun next(wait: Long, ready: () -> Boolean): Frame? {
-        val at = lock.withLock {
+        val still = lock.withLock {
             var left = TimeUnit.MILLISECONDS.toNanos(wait)
-            while (!closed && (drawn == taken || !ready())) {
-                if (left <= 0) return@withLock null
-                left = changed.awaitNanos(left)
+            while (!closed && !hurried && left > 0 && (drawn == taken || !ready())) left = changed.awaitNanos(left)
+            if (closed || hurried) {
+                hurried = false
+                return null
             }
-            taken = drawn
-            drawnAt
+            if (!ready()) return null
+            (drawn == taken).also { taken = drawn }
         }
-        if (closed) return null
-        if (at == null) return if (ready()) refine() else null
-        val began = System.nanoTime()
+        if (still) return refine()
         if (!read() && !first || closed) return null
         val rows = if (first) 0 until height else rows() ?: return null
         first = false
-        val got = System.nanoTime()
-        val jpeg = compress(rows, FAST)
-        val done = System.nanoTime()
         rough = rough?.let { minOf(it.first, rows.first)..maxOf(it.last, rows.last) } ?: rows
-        return Frame(rows.first, rows.count(), jpeg, false, (began - at) / 1000, (got - began) / 1000, (done - got) / 1000, at)
+        return Frame(rows.first, compress(rows, FAST))
     }
 
     private fun refine(): Frame? {
         val rows = rough ?: return null
         rough = null
-        val began = System.nanoTime()
-        return Frame(rows.first, rows.count(), compress(rows, FINE), true, 0, 0, (System.nanoTime() - began) / 1000, began)
+        return Frame(rows.first, compress(rows, FINE))
     }
 
     private fun read(): Boolean {
@@ -139,18 +134,13 @@ internal class ScreenFrames(val width: Int, val height: Int) : AutoCloseable {
         return out.toByteArray()
     }
 
-    /** L'ultima immagine letta, senza perdite o a [quality]. Ha senso solo a schermo fermo: intanto [next] può leggerne un'altra. */
-    fun exact(quality: Int?): ByteArray = bitmap(0 until height).let { b ->
-        ByteArrayOutputStream().also { if (quality == null) b.compress(Bitmap.CompressFormat.PNG, 100, it) else b.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray().also { b.recycle() }
-    }
-
     override fun close() {
         lock.withLock { closed = true; changed.signalAll() }
         synchronized(reading) { reader.close() }
         thread.quitSafely()
     }
 
-    companion object {
+    private companion object {
         const val FAST = 75
         const val FINE = 95
     }

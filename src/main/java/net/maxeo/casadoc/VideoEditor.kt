@@ -213,7 +213,7 @@ class VideoEditor(private val model: AppViewModel) {
     fun restore() {
         val id = prefs.getString(OPEN, null) ?: return
         // un documento può stare in una cartella protetta: con il blocco attivo si riapre solo dalla sua cartella
-        if (app.lock.engaged && studio.projects.isDocument(id)) return
+        if (model.lock.engaged && studio.projects.isDocument(id)) return
         if (studio.open == null && studio.camera == null) studio.open = id
     }
 

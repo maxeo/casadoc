@@ -27,11 +27,12 @@ import net.maxeo.casadoc.cloud.host
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
+import net.maxeo.casadoc.ui.Viewer
 import net.maxeo.casadoc.ui.files.FileJobs
 import java.util.UUID
 
 /** Il modulo di un collegamento, nuovo o già salvato ([saved]). Quello che ci si scrive resta in memoria: i segreti non vanno altrove. */
-class RemoteForm(private val app: CasadocApp, private val scope: CoroutineScope, val saved: SavedRemote?) {
+class RemoteForm(private val app: CasadocApp, private val scope: CoroutineScope, private val viewer: Viewer?, val saved: SavedRemote?) {
     var kind by mutableStateOf(saved?.account?.kind ?: RemoteStores.available.singleOrNull())
         private set
     var name by mutableStateOf(saved?.account?.name.orEmpty())
@@ -119,6 +120,8 @@ class RemoteForm(private val app: CasadocApp, private val scope: CoroutineScope,
             try {
                 var now = account
                 RemoteStores.signIn(account.kind)?.let { page ->
+                    // l'accesso si fa nel browser del telefono
+                    viewer?.let { return@launch it.refused() }
                     val got = page.run(app)
                     now = account.copy(name = account.name.ifEmpty { got.name }, fields = account.fields + got.fields)
                 }

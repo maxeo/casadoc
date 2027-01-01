@@ -77,7 +77,7 @@ internal class CameraEngine(
     private val asked = mutableSetOf<List<Lens>>()
     private val main = Handler(Looper.getMainLooper())
     private val state = CaptureState()
-    private val microphones = Microphones(app)
+    private val microphones = Microphones(reserved, app)
     private var setup: Setup? = null
     private var session: CameraSession? = null
     private var movie: Recording? = null
@@ -566,7 +566,7 @@ internal class CameraEngine(
             }
             own = output(take.project)
             val token = generation + 1
-            val recording = Recording(app, tracks, sound && rate == null, mic, own, config.on, rate, { secondFailed(token, gone = false) }) { interrupted(token) }
+            val recording = Recording(reserved, app, tracks, sound && rate == null, mic, own, config.on, rate, { secondFailed(token, gone = false) }) { interrupted(token) }
             movie = recording
             connect(config, recording.surfaces)
             val aimed = controls.locked || controls.point != null

@@ -65,9 +65,6 @@ android {
         }
     }
 
-    // PROVA 1B. -Pproof: la versione pubblicata (con R8) ma con un nome suo, che si installa accanto a CasaDoc senza toccarne i dati, firmata con la
-    // chiave di debug e buona anche per l'emulatore: le misure fatte in debug sarebbero più lente del vero
-    val proof = project.hasProperty("proof")
     buildTypes {
         debug {
             // i telefoni veri e l'emulatore
@@ -80,12 +77,6 @@ android {
             ndk { abiFilters += "arm64-v8a" }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (signingReady) signingConfig = signingConfigs.getByName("release")
-            if (proof) {
-                ndk { abiFilters += "x86_64" }
-                applicationIdSuffix = ".proof"
-                versionNameSuffix = "-proof"
-                signingConfig = signingConfigs.getByName("debug")
-            }
         }
     }
 

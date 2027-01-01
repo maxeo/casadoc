@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.ShareOptions
 import net.maxeo.casadoc.VaultEditor
 import net.maxeo.casadoc.VaultPage
@@ -99,7 +100,7 @@ private val WIDTH = 720.dp
 
 /** Un casadoc della cassaforte, da leggere: testo, registrazioni e allegati. Un appunto si modifica col suo pulsante. */
 @Composable
-internal fun VaultPageScreen(model: AppViewModel, p: VaultPage) = key(p.id) {
+internal fun Reserved.VaultPageScreen(model: AppViewModel, p: VaultPage) = key(p.id) {
     val items = model.vaultItems
     val m = p.manifest
     BackHandler { items.closePage() }
@@ -145,7 +146,7 @@ internal fun VaultPageScreen(model: AppViewModel, p: VaultPage) = key(p.id) {
 }
 
 @Composable
-private fun Recording(model: AppViewModel, p: VaultPage, a: ManifestItem, modifier: Modifier) {
+private fun Reserved.Recording(model: AppViewModel, p: VaultPage, a: ManifestItem, modifier: Modifier) {
     val player = model.app.player
     val state by player.state.collectAsState()
     val key = "vault/${p.id}/${a.file}"
@@ -175,7 +176,7 @@ private fun Recording(model: AppViewModel, p: VaultPage, a: ManifestItem, modifi
 }
 
 @Composable
-private fun Attachment(model: AppViewModel, p: VaultPage, a: ManifestItem, modifier: Modifier) {
+private fun Reserved.Attachment(model: AppViewModel, p: VaultPage, a: ManifestItem, modifier: Modifier) {
     val kind = p.kinds[a.id] ?: FileKind.OTHER
     Panel(modifier, { model.vaultItems.open(p, a) }) {
         Row(Modifier.padding(start = 14.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -200,7 +201,7 @@ private fun Attachment(model: AppViewModel, p: VaultPage, a: ManifestItem, modif
 
 /** Dare [item] a un'altra app: condividerlo, o aprirlo se è di quelli che si aprono. */
 @Composable
-private fun given(model: AppViewModel, name: String, item: ManifestItem, content: () -> Content?): List<MenuAction> {
+private fun Reserved.given(model: AppViewModel, name: String, item: ManifestItem, content: () -> Content?): List<MenuAction> {
     val transfers = model.vaultItems.transfers
     return listOfNotNull(
         MenuAction(Icons.Share, stringResource(R.string.common_share)) { content()?.let { transfers.share(it, name, item.type) } },
@@ -210,7 +211,7 @@ private fun given(model: AppViewModel, name: String, item: ManifestItem, content
 
 /** I visori sopra, uno per ogni file aperto dentro un altro. */
 @Composable
-internal fun VaultViewers(model: AppViewModel) {
+internal fun Reserved.VaultViewers(model: AppViewModel) {
     val items = model.vaultItems
     for (v in items.views) key(v.id) {
         val close = { items.close(v) }
@@ -243,7 +244,7 @@ private fun hideActions(model: AppViewModel, content: Content, title: String, ki
 /** Un testo della cassaforte che si scrive. Si salva da solo, direttamente cifrato. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun VaultEditorScreen(model: AppViewModel, e: VaultEditor) {
+internal fun Reserved.VaultEditorScreen(model: AppViewModel, e: VaultEditor) {
     val items = model.vaultItems
     val live = e.live
     val tight = WindowInsets.isImeVisible && LocalConfiguration.current.screenHeightDp < 480

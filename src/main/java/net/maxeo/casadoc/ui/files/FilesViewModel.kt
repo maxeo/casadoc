@@ -51,9 +51,11 @@ import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.l10n.trCount
+import net.maxeo.casadoc.lock.WindowLock
 import net.maxeo.casadoc.photo.similar.SimilarKind
 import net.maxeo.casadoc.photo.similar.SimilarPhotos
 import net.maxeo.casadoc.ui.Notice
+import net.maxeo.casadoc.ui.Viewer
 import net.maxeo.casadoc.ui.cloud.RemoteFiles
 import java.io.File
 import java.io.IOException
@@ -63,9 +65,10 @@ import java.util.concurrent.ConcurrentHashMap
  * Lo stato di «Telefono»: dove ci si trova, che cosa c'è, che cosa si è scelto. Le operazioni lunghe le fa [FileJobs]. Con [choice] è lo
  * stato del selettore di file: si vedono solo quelli adatti, e quello che si è scelto resta anche cambiando posto.
  */
-class FilesViewModel @JvmOverloads constructor(application: Application, private val saved: SavedStateHandle, val choice: Choosing? = null) : AndroidViewModel(application) {
+class FilesViewModel @JvmOverloads constructor(application: Application, private val saved: SavedStateHandle, val choice: Choosing? = null, private val viewer: Viewer? = null) : AndroidViewModel(application) {
     private val app = application as CasadocApp
     val jobs = app.files
+    val lock = WindowLock(app.lock, viewer)
     private val storage = PhoneStorage(application)
     private val own = application.getSharedPreferences("files", Context.MODE_PRIVATE)
     private val settings = choice?.settings ?: own
@@ -136,7 +139,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     /** Quello che c'è nei cestini, senza i documenti che adesso sono bloccati. */
     val trashed get() = bins?.filter(::open)
     val trashLocked get() = bins?.any { !open(it) } == true
-    private fun open(t: TrashItem) = !t.locked || !app.lock.engaged
+    private fun open(t: TrashItem) = !t.locked || !lock.engaged
 
     /** La parte del cestino che si sta guardando; null è tutto. */
     var trashPart by mutableStateOf<TrashPart?>(null)
@@ -191,7 +194,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     private val operations = FileOperations(::volumeOf)
 
     /** I collegamenti e la loro cartella aperta. */
-    val remote = RemoteFiles(app, viewModelScope, operations, storage::scan)
+    val remote = RemoteFiles(app, viewModelScope, operations, storage::scan, viewer)
 
     init {
         viewModelScope.launch { jobs.revision.drop(1).collectLatest { refresh() } }

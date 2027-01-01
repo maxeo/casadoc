@@ -55,6 +55,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.developer.AppSpace
 import net.maxeo.casadoc.developer.Codec
 import net.maxeo.casadoc.developer.Codecs
@@ -74,7 +75,7 @@ import java.io.IOException
 
 /** Una pagina con la testata e un elenco che può essere lungo, in mezzo allo schermo se è largo. */
 @Composable
-private fun ListPage(title: Int, close: () -> Unit, copied: (() -> String)?, content: LazyListScope.() -> Unit) {
+private fun Reserved.ListPage(title: Int, close: () -> Unit, copied: (() -> String)?, content: LazyListScope.() -> Unit) {
     BackHandler(onBack = close)
     val context = LocalContext.current
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -93,13 +94,13 @@ private fun ListPage(title: Int, close: () -> Unit, copied: (() -> String)?, con
 private fun LazyListScope.waiting() = item { Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) { CircularProgressIndicator() } }
 
 @Composable
-private fun Detail(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Reserved.Detail(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 // ---------------------------------------------------------------- codec
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CodecsPage(close: () -> Unit) {
+internal fun Reserved.CodecsPage(close: () -> Unit) {
     val all by produceState<List<Codec>?>(null) { value = withContext(Dispatchers.IO) { Codecs.read() } }
     var video by rememberSaveable { mutableStateOf(true) }
     val shown = all.orEmpty().filter { it.video == video }
@@ -121,7 +122,7 @@ internal fun CodecsPage(close: () -> Unit) {
 }
 
 @Composable
-private fun CodecRow(c: Codec) = Panel(Modifier.fillMaxWidth()) {
+private fun Reserved.CodecRow(c: Codec) = Panel(Modifier.fillMaxWidth()) {
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }.padding(horizontal = 16.dp, vertical = 10.dp)) {
         Text(c.name, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
         Detail("${c.mime} · " + stringResource(if (c.hardware) R.string.dev_hardware else R.string.dev_software_kind))
@@ -141,7 +142,7 @@ private sealed interface Inspected {
 }
 
 @Composable
-internal fun InspectPage(close: () -> Unit) {
+internal fun Reserved.InspectPage(close: () -> Unit) {
     val context = LocalContext.current
     var file by rememberSaveable { mutableStateOf<Uri?>(null) }
     val pick = rememberFilePicker(PickKind.FILES, multiple = false) { it.firstOrNull()?.let { uri -> file = uri } }
@@ -239,7 +240,7 @@ private fun SpacePart.label() = when (this) {
 }
 
 @Composable
-internal fun SpacePage(model: AppViewModel, close: () -> Unit) {
+internal fun Reserved.SpacePage(model: AppViewModel, close: () -> Unit) {
     val app = model.app
     val scope = rememberCoroutineScope()
     val space = remember { AppSpace(app.dataDir, app.filesDir, app.cacheDir, app.noBackupFilesDir) }

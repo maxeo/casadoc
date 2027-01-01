@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.developer.DeveloperTool
 import net.maxeo.casadoc.developer.DeveloperTools
 import net.maxeo.casadoc.developer.FrameRate
@@ -63,7 +64,7 @@ import kotlin.math.roundToInt
 
 /** Intorno a tutta l'app: il contatore, e la striscia che ricorda le simulazioni accese. Spenti non fanno niente. */
 @Composable
-fun DeveloperFrame(content: @Composable () -> Unit) {
+fun Reserved.DeveloperFrame(content: @Composable () -> Unit) {
     val active = DeveloperTools.active
     val simulated = DeveloperItem.entries.filter { it.tool?.simulated == true && it.tool in active }
     Box(Modifier.fillMaxSize()) {
@@ -90,7 +91,7 @@ fun DeveloperFrame(content: @Composable () -> Unit) {
 
 /** Ripete l'avviso di Android: chi lo ascolta (WebView, Compose, i lettori) lascia andare quello che può. */
 @Composable
-private fun Trimming() {
+private fun Reserved.Trimming() {
     val activity = LocalActivity.current ?: return
     LaunchedEffect(activity) {
         while (true) {
@@ -104,7 +105,7 @@ private fun Trimming() {
 private class CounterReading(val fps: Int, val late: Int, val memory: Int)
 
 @Composable
-private fun Counter() {
+private fun Reserved.Counter() {
     val window = LocalActivity.current?.window ?: return
     val frames = remember { FrameRate() }
     var reading by remember { mutableStateOf(CounterReading(0, 0, 0)) }
@@ -155,7 +156,7 @@ private fun Counter() {
 
 /** La riga sopra l'anteprima dell'editor video, se accesa. */
 @Composable
-fun PreviewDataLine() {
+fun Reserved.PreviewDataLine() {
     if (!DeveloperTools.on(DeveloperTool.PREVIEW_DATA)) return
     var reading by remember { mutableStateOf<PreviewReading?>(null) }
     LaunchedEffect(Unit) {

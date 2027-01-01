@@ -76,7 +76,9 @@ import net.maxeo.casadoc.ui.CasadocTheme
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.LightSystemIcons
+import net.maxeo.casadoc.ui.LocalReserved
 import net.maxeo.casadoc.ui.NameDialog
+import net.maxeo.casadoc.ui.developer.PreviewDataLine
 import net.maxeo.casadoc.ui.edit.TopBackHandler
 import net.maxeo.casadoc.ui.rememberMicrophone
 import net.maxeo.casadoc.ui.files.FilePickerActivity
@@ -235,7 +237,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     }
     var lastTap by remember { mutableLongStateOf(0L) }
     fun say(text: UiText) = model.say(text)
-    val microphone = rememberMicrophone(model) { voice.enter() }
+    val microphone = rememberMicrophone(model) { voice.enter(it) }
     LaunchedEffect(voice.notice) {
         val text = voice.notice ?: return@LaunchedEffect
         // fermata con l'app in secondo piano: si dice quando si torna
@@ -436,7 +438,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             // il video resta la stessa vista cambiando disposizione: rifacendola si vedrebbe un lampo nero
             EditorFrame(beside, space, Modifier.weight(1f).fillMaxWidth(), {
                 Column(Modifier.fillMaxSize()) {
-                    net.maxeo.casadoc.ui.developer.PreviewDataLine()
+                    LocalReserved.current?.PreviewDataLine()
                     Picture(s, preview, sources, missing, pair, effects, zones, voice, watching, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxWidth().weight(1f))
                     if (beside && space) Controls(s, preview, zones, ::seek, ::play) { watching = true }
                 }

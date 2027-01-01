@@ -3,8 +3,6 @@ package net.maxeo.casadoc.ui
 import androidx.annotation.StringRes
 import android.app.Activity
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -159,7 +157,7 @@ class SpeechMenu(private val title: String, private val document: SpokenDocument
             if (copy != null || !paragraphs.isNullOrEmpty()) add(MenuAction(Icons.Copy, stringResource(copy?.label ?: if (document?.sections == 1) R.string.audio_copy_all else R.string.audio_copy_this)) {
                 try {
                     val (text, done) = copy?.text?.invoke() ?: (paragraphs.orEmpty().joinToString("\n\n") { it.text } to UiText(R.string.audio_text_copied))
-                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(title, text))
+                    copyText(context, text, title)
                     say(done)
                 } catch (e: RuntimeException) {
                     // oltre circa un megabyte gli appunti di Android non lo accettano

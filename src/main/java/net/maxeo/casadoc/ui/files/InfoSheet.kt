@@ -1,7 +1,5 @@
 package net.maxeo.casadoc.ui.files
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.media.ExifInterface
@@ -22,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import net.maxeo.casadoc.ui.copyText
 import net.maxeo.casadoc.ui.window.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -67,8 +66,6 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.Locale
-
-fun copyText(context: Context, text: String) = context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("CasaDoc", text))
 
 /** Le informazioni di un file, di una cartella o di più cose insieme, con in più [facts]; ogni riga si tocca per copiarla. */
 @OptIn(ExperimentalMaterial3Api::class)

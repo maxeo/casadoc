@@ -266,7 +266,7 @@ class PhotoEditor(private val model: AppViewModel) {
         opening = model.task {
             val found = withContext(Dispatchers.IO) { drafts.load(id) }
             if (found == null) return@task forget(id)
-            if (found.second.origin.path == null && app.lock.engaged) return@task
+            if (found.second.origin.path == null && model.lock.engaged) return@task
             if (landing == null) back(id, found.first, found.second)
         }
     }
@@ -450,7 +450,7 @@ class PhotoEditor(private val model: AppViewModel) {
         unfinished = null
         opening = model.task {
             val found = withContext(Dispatchers.IO) { drafts.load(id) } ?: return@task forget(id).also { model.say(UiText(R.string.photo_damaged)) }
-            if (found.second.origin.path == null && app.lock.engaged && !app.lock.ask()) return@task
+            if (found.second.origin.path == null && model.lock.engaged && !model.lock.ask()) return@task
             back(id, found.first, found.second)
         }
     }

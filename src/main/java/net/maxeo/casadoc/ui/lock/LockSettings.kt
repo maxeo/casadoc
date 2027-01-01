@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.lock.AppLock
 import net.maxeo.casadoc.lock.DeviceAuth
@@ -40,7 +41,7 @@ import net.maxeo.casadoc.ui.settings.Setting
 
 /** La pagina «Blocco» delle impostazioni. Ogni cambiamento vuole che ci si faccia riconoscere: se no lo toglierebbe chi trova l'app aperta. */
 @Composable
-fun LockSettings(model: AppViewModel, mark: SettingMark = { Modifier }) {
+fun Reserved.LockSettings(model: AppViewModel, mark: SettingMark = { Modifier }) {
     val lock = model.app.lock
     val activity = LocalActivity.current ?: return
     var missing by remember { mutableStateOf(false) }
@@ -87,7 +88,7 @@ fun LockSettings(model: AppViewModel, mark: SettingMark = { Modifier }) {
 }
 
 @Composable
-private fun FolderChoice(model: AppViewModel, onDismiss: () -> Unit, onChosen: (Set<String>) -> Unit) {
+private fun Reserved.FolderChoice(model: AppViewModel, onDismiss: () -> Unit, onChosen: (Set<String>) -> Unit) {
     val tree = model.folders
     var chosen by remember { mutableStateOf(model.app.lock.folders.filter { tree[it] != null }.toSet()) }
     AlertDialog(onDismiss,

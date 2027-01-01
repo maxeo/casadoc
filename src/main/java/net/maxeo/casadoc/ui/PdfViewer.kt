@@ -131,7 +131,6 @@ import net.maxeo.casadoc.pdf.PdfTooLongException
 import net.maxeo.casadoc.pdf.PdfWindows
 import net.maxeo.casadoc.pdf.SearchStep
 import net.maxeo.casadoc.pdf.heavyPdf
-import net.maxeo.casadoc.ui.files.copyText
 import net.maxeo.casadoc.ui.pdf.PasswordDialog
 import java.io.File
 import java.io.IOException

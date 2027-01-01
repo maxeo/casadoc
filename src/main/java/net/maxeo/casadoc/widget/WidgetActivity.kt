@@ -28,6 +28,7 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.l10n.AppLanguage
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.ui.edit.baseName
 import java.io.File
 
@@ -85,7 +86,7 @@ class WidgetActivity : ComponentActivity() {
 
     private fun record() {
         if (app.recordings.state.value != null) return finish()
-        app.recordings.start(null, baseName(NewFile.RECORDING))
+        app.recordings.start(Reserved(this), null, baseName(NewFile.RECORDING))
         // si resta davanti finché il microfono non è preso: a finestra chiusa Android lo negherebbe
         wait { app.recordings.state.first { it != null } }
     }

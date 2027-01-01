@@ -13,6 +13,7 @@ import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.vault.VaultKit
 import java.io.File
+import java.io.OutputStream
 import java.io.InputStream
 import java.net.InetAddress
 import java.net.Socket
@@ -140,6 +141,14 @@ internal class WebKit(root: File, port: Int = 0, picture: (File, Int) -> ByteArr
     val uploads = Uploads(time::get)
     private fun asset(name: String) = File("src/main/assets/$name").takeIf { it.isFile }?.readBytes()
     val pictures: MutableList<File> = Collections.synchronizedList(ArrayList())
+    /** Quello che è arrivato allo schermo dell'app. */
+    val screen: MutableList<String> = Collections.synchronizedList(ArrayList())
+    private val screens = object : Screens {
+        override fun start(guest: Guest, width: Int, height: Int, dpi: Int, take: Boolean) = JsonObject().also { screen += "start ${guest.id} $width $height $dpi $take" }
+        override fun stop(guest: Guest) { screen += "stop ${guest.id}" }
+        override fun input(guest: Guest, body: JsonObject) { screen += "input ${guest.id}" }
+        override fun frames(guest: Guest, out: OutputStream) { screen += "frames ${guest.id}"; out.write("immagini".toByteArray()) }
+    }
     val site: WebSite
     val server: HttpServer
 
@@ -148,7 +157,7 @@ internal class WebKit(root: File, port: Int = 0, picture: (File, Int) -> ByteArr
         site = WebSite({ s.host }, access, listOf(
             DocumentShelf(library, { held(it) }, {}) { it in locked },
             PhoneShelf({ memories }, listOf(File(root, "app"), File(phone, "Android/media/net.maxeo.casadoc")), FileOperations(volumeOf), { Trashing(volumeOf, phone, null) }, { changed += it }),
-        ), { entry }, { true }, { File("src/main/assets/web-access/$it").readBytes() }, ::webTexts, code, { f, side -> pictures += f; picture(f, side) }, time::get, uploads, Frames({ asset("viewer/$it") }, { asset("editor/$it") }, { asset("web-access/frame/$it")!! }), leaves = { leaves(it) })
+        ), { entry }, { true }, { File("src/main/assets/web-access/$it").readBytes() }, ::webTexts, code, { f, side -> pictures += f; picture(f, side) }, time::get, uploads, Frames({ asset("viewer/$it") }, { asset("editor/$it") }, { asset("web-access/frame/$it")!! }), leaves = { leaves(it) }, screens = screens)
         s = HttpServer(HERE, port, framed = { it.startsWith(Openings.WAY) }, handle = site::handle)
         server = s
     }

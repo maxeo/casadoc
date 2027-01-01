@@ -41,8 +41,12 @@ import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.edit.SharedNote
 import net.maxeo.casadoc.files.OpenedFile
+import net.maxeo.casadoc.lock.WindowLock
 import net.maxeo.casadoc.ui.Notice
 import net.maxeo.casadoc.files.WorkFiles
+import net.maxeo.casadoc.ui.Reserved
+import net.maxeo.casadoc.ui.Viewer
+import net.maxeo.casadoc.ui.copyText
 import net.maxeo.casadoc.ui.files.AppOutside
 import net.maxeo.casadoc.ui.files.SavePlace
 import net.maxeo.casadoc.ui.files.delivery
@@ -115,11 +119,11 @@ class InnerFile(
 /** Un file che non si è potuto aprire, e perché. */
 data class Refusal(val name: String, val reason: UiText)
 
-class AppViewModel(application: Application, private val saved: SavedStateHandle) : AndroidViewModel(application) {
+class AppViewModel @JvmOverloads constructor(application: Application, private val saved: SavedStateHandle, /** Chi guarda da un browser la finestra di questo modello. */ val viewer: Viewer? = null) : AndroidViewModel(application) {
     val app = application as CasadocApp
     private val library = app.library
 
-    private val lock = app.lock
+    val lock = WindowLock(app.lock, viewer)
 
     // tutti, anche quelli bloccati, e quali lo sono: chi mostra qualcosa passa da [documents] e [folders]
     private var all by mutableStateOf<List<DocumentSummary>?>(null)
@@ -310,6 +314,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     fun say(message: UiText) = say(Notice(message))
 
+    /** Copia [text] per chi usa questa finestra. */
+    fun copy(text: String) = viewer?.copied(text) ?: copyText(app, text)
+
     /** Un avviso con un pulsante. */
     fun say(notice: Notice) {
         _messages.trySend(notice)
@@ -343,6 +350,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     override fun onCleared() {
         app.inHand -= inHand
+        app.shows(this, emptySet())
         session?.close()
         vaultItems.release()
         hiding.release()
@@ -518,13 +526,13 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val engaged get() = busy && !(photoEditor.session != null && !photoEditor.unsaved && pdfEdit == null && pdfFill == null && editing.session == null && office.session == null && photoPdf.name == null && templates.place == null && converting.files == null)
 
     /** Una cosa nuova di tipo [kind], da scrivere, fotografare o preparare, nella cartella di Documenti che si guarda o in una del telefono. */
-    fun create(kind: NewFile, name: String, place: NewPlace = NewPlace.Documents(folder)) {
+    fun create(kind: NewFile, name: String, place: NewPlace = NewPlace.Documents(folder), reserved: Reserved? = null) {
         when (kind) {
             NewFile.NOTES -> createNote(name)
             NewFile.PHOTO, NewFile.VIDEO -> camera.start(kind == NewFile.VIDEO, name, place)
             NewFile.TEMPLATE -> templates.start(place)
             NewFile.PDF -> photoPdf.start(PagesGoal.New(place))
-            NewFile.RECORDING -> if (app.recordings.state.value != null) say(UiText(R.string.library_stop_recording_first)) else app.recordings.start(null, Library.cleanTitle(name), folder)
+            NewFile.RECORDING -> if (app.recordings.state.value != null) say(UiText(R.string.library_stop_recording_first)) else if (reserved != null) app.recordings.start(reserved, null, Library.cleanTitle(name), folder) else viewer?.refused()
             else -> if (place is NewPlace.Phone) editing.create(place.folder, kind, name) else task {
                 val (id, file) = withContext(Dispatchers.IO) { library.createFile(ByteArray(0).inputStream(), kind.fileName(name), folder).let { it to library.file(it)!! } }
                 editing.open(EditTarget.LibraryFile(id), file.name)
@@ -1240,10 +1248,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     // ---------------------------------------------------------------- registrazione
 
-    fun record(document: String) {
+    fun record(reserved: Reserved, document: String) {
         val names = session?.open?.document?.manifest?.audio?.map { it.title }.orEmpty().toSet()
         val title = generateSequence(names.size + 1) { it + 1 }.map { tr(R.string.library_recording_number, it) }.first { it !in names }
-        app.recordings.start(document, title)
+        app.recordings.start(reserved, document, title)
     }
 
     fun fileName(title: String) = Library.fileName(title, "")
@@ -1277,8 +1285,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 if (query.isNotBlank()) search(query)
             }
         }
-        viewModelScope.launch { app.recordings.messages.collect { say(it) } }
-        viewModelScope.launch { snapshotFlow { inner.map { it.file }.toSet() }.collect { app.shown = it } }
+        // ogni avviso lo legge una finestra sola: quelli di tutta l'app li dice il telefono
+        if (viewer == null) viewModelScope.launch { app.recordings.messages.collect { say(it) } }
+        viewModelScope.launch { snapshotFlow { inner.map { it.file }.toSet() }.collect { app.shows(this@AppViewModel, it) } }
         // un foglio rimasto bianco quando l'app è morta, se non è quello a cui si torna adesso
         newborn?.takeIf { it.id != saved.get<String>(OPEN) }?.let { n ->
             newborn = null

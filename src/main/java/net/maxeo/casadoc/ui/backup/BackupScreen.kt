@@ -70,7 +70,7 @@ import net.maxeo.casadoc.ui.guides.HowToButton
 
 /** Fare una copia di Documenti in un file solo, e rimetterla. */
 @Composable
-fun BackupScreen(@Suppress("UNUSED_PARAMETER") reserved: Reserved, model: AppViewModel) {
+fun Reserved.BackupScreen(model: AppViewModel) {
     val backups = model.backups
     val close = backups::close
     BackHandler(onBack = close)
@@ -105,7 +105,7 @@ fun BackupScreen(@Suppress("UNUSED_PARAMETER") reserved: Reserved, model: AppVie
 
 /** Che cosa succede alla cassaforte: vale per tutte le copie, a mano e automatiche. */
 @Composable
-private fun VaultNotes(backups: Backups) {
+private fun Reserved.VaultNotes(backups: Backups) {
     backups.vaultBack?.text?.let { Banner(Icons.Info, stringResource(it)) }
     val size = backups.size?.takeIf { it.vaults > 0 } ?: return
     // in una copia che non la contiene il codice non cambia niente
@@ -116,7 +116,7 @@ private fun VaultNotes(backups: Backups) {
 
 /** I progetti dell'editor video: quanti entrano, e che cosa di loro resta nel telefono. Vale per tutte le copie. */
 @Composable
-private fun ProjectNotes(backups: Backups) {
+private fun Reserved.ProjectNotes(backups: Backups) {
     val p = backups.size?.projects?.takeIf { it.count > 0 } ?: return
     Banner(EditorIcon, pluralStringResource(R.plurals.backup_projects, p.count, p.count, sizeText(p.bytes)))
     if (p.outside > 0) Banner(Icons.Warning, pluralStringResource(R.plurals.backup_projects_outside, p.outside, p.outside, sizeText(p.outsideBytes)) + " " +
@@ -124,7 +124,7 @@ private fun ProjectNotes(backups: Backups) {
 }
 
 @Composable
-private fun Restoring(pick: () -> Unit, idle: Boolean) {
+private fun Reserved.Restoring(pick: () -> Unit, idle: Boolean) {
     SectionTitle(stringResource(R.string.backup_restore_section), Modifier.padding(start = 4.dp, top = 12.dp))
     Panel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
@@ -135,7 +135,7 @@ private fun Restoring(pick: () -> Unit, idle: Boolean) {
 }
 
 @Composable
-private fun NewBackup(model: AppViewModel, idle: Boolean) {
+private fun Reserved.NewBackup(model: AppViewModel, idle: Boolean) {
     val backups = model.backups
     val context = LocalContext.current
     var trash by rememberSaveable { mutableStateOf(false) }
@@ -191,13 +191,13 @@ private fun NewBackup(model: AppViewModel, idle: Boolean) {
 }
 
 @Composable
-internal fun Password(value: String, label: String, shown: Boolean, onShow: (() -> Unit)?, problem: String?, onChange: (String) -> Unit) = OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true,
+internal fun Reserved.Password(value: String, label: String, shown: Boolean, onShow: (() -> Unit)?, problem: String?, onChange: (String) -> Unit) = OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true,
     shape = MaterialTheme.shapes.small, isError = problem != null, supportingText = problem?.let { { Text(it) } },
     visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
     trailingIcon = onShow?.let { { IconAction(Icons.Eye, stringResource(R.string.backup_password_show), onClick = it) } })
 
 @Composable
-private fun PasswordDialog(c: Backups.Closed, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+private fun Reserved.PasswordDialog(c: Backups.Closed, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var password by remember(c) { mutableStateOf("") }
     var shown by remember { mutableStateOf(false) }
     AlertDialog(onDismiss,
@@ -213,7 +213,7 @@ private fun PasswordDialog(c: Backups.Closed, onDismiss: () -> Unit, onConfirm: 
 }
 
 @Composable
-private fun ReadyDialog(backups: Backups, r: Backups.Ready) {
+private fun Reserved.ReadyDialog(backups: Backups, r: Backups.Ready) {
     val plan = r.plan
     // in un'app appena installata si vuole ritrovare tutto com'era; in una già usata si decide
     var settings by remember(r) { mutableStateOf(r.fresh && plan.extras != null) }

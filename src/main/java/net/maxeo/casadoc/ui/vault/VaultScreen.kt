@@ -43,7 +43,7 @@ import net.maxeo.casadoc.ui.files.rememberSavePlace
 
 /** La Cassaforte sopra il resto dell'app. Da chiusa quello che contiene non si compone nemmeno: ci sono solo la porta e il codice. */
 @Composable
-fun VaultHost(@Suppress("UNUSED_PARAMETER") reserved: Reserved, model: AppViewModel) {
+fun Reserved.VaultHost(model: AppViewModel) {
     val flow = model.vault
     val activity = LocalActivity.current ?: return
     // sta qui, e non nella pagina: scegliendo dove salvare quella può cambiare
@@ -74,7 +74,7 @@ fun VaultHost(@Suppress("UNUSED_PARAMETER") reserved: Reserved, model: AppViewMo
 }
 
 @Composable
-private fun Asks(model: AppViewModel, activity: Activity, save: () -> Unit) {
+private fun Reserved.Asks(model: AppViewModel, activity: Activity, save: () -> Unit) {
     val flow = model.vault
     val dismiss = { flow.ask = null }
     val coded = model.app.vault.state?.hasCode == true
@@ -91,6 +91,7 @@ private fun Asks(model: AppViewModel, activity: Activity, save: () -> Unit) {
         Ask.NEW_CODE -> ConfirmDialog(stringResource(R.string.vault_new_code_title), stringResource(R.string.vault_new_code_text), stringResource(R.string.vault_new_code_make), danger = false, dismiss, flow::newCode)
         Ask.COPIES -> Notice(stringResource(R.string.vault_copies), stringResource(if (coded) R.string.vault_copies_coded else R.string.vault_copies_uncoded), stringResource(R.string.vault_fine), dismiss)
         Ask.REMOVE -> ConfirmDialog(stringResource(R.string.vault_remove_title), listOfNotNull(stringResource(R.string.vault_remove_text), stringResource(R.string.vault_old_copies_remove).takeIf { !coded }).joinToString("\n\n"), stringResource(R.string.vault_remove), danger = true, dismiss) { flow.remove(activity) }
+        Ask.WATCHED -> ConfirmDialog(stringResource(R.string.screen_vault_title), stringResource(R.string.screen_vault_text, flow.watcher), stringResource(R.string.screen_vault_close), danger = false, dismiss, flow::enterAlone)
         Ask.SAVE_CODE -> ConfirmDialog(stringResource(R.string.vault_save_title), stringResource(R.string.vault_save_text), stringResource(R.string.vault_save_where), danger = false, dismiss, save)
     }
     if (flow.setup?.warning == true) RiskDialog(flow, activity)
@@ -108,7 +109,7 @@ private fun Asks(model: AppViewModel, activity: Activity, save: () -> Unit) {
 
 /** Che cosa si rischia senza il codice: di qui si passa sempre, e la scelta proposta è farlo. */
 @Composable
-private fun RiskDialog(flow: VaultFlow, activity: Activity) {
+private fun Reserved.RiskDialog(flow: VaultFlow, activity: Activity) {
     val setup = flow.setup ?: return
     AlertDialog(setup::reconsider,
         title = { Text(stringResource(R.string.vault_risk_title), style = MaterialTheme.typography.headlineSmall) },
@@ -123,7 +124,7 @@ private fun RiskDialog(flow: VaultFlow, activity: Activity) {
 }
 
 @Composable
-private fun Notice(title: String, text: String, action: String, onDismiss: () -> Unit) = AlertDialog(onDismiss,
+private fun Reserved.Notice(title: String, text: String, action: String, onDismiss: () -> Unit) = AlertDialog(onDismiss,
     title = { Text(title, style = MaterialTheme.typography.headlineSmall) },
     text = { Text(text, Modifier.verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodyLarge) },
     confirmButton = { TextButton(onDismiss) { Text(action) } })

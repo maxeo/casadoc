@@ -1,67 +1,235 @@
-// PROVA 1B: l'app del telefono su uno schermo virtuale, disegnata qui; i tocchi, i tasti e il testo tornano indietro.
-const make = (tag, props = {}, ...inside) => {
-  const e = Object.assign(document.createElement(tag), props)
-  e.append(...inside)
-  return e
-}
-const pause = ms => new Promise(done => setTimeout(done, ms))
+// L'app del telefono su questo schermo: le immagini arrivano una dietro l'altra, e tocchi, tasti e testo tornano indietro. Chi entra con un telefono
+// o un tablet la trova già aperta; da un computer trova la pagina. Si può sempre passare all'altra, e la scelta si ricorda.
+import { $, my, t, el, button, call, post, say, menu, question, shut, liked, when, pause, Out } from './base.js'
+
+const TOUCH = matchMedia('(hover: none) and (pointer: coarse)')
 const KEYS = ['Backspace', 'Delete', 'Enter', 'Tab', 'Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']
-// un carattere che non si vede: senza niente da cancellare la tastiera del telefono non manda «cancella»
+// un carattere che non si vede: senza niente da cancellare la tastiera di un telefono non manda «cancella»
 const REST = '\u200b'
+const AWAY = 60000
 
-export async function open({ sign, call, note }) {
-  document.getElementById('screen')?.remove()
-  // senza lo stile lo spazio per lo schermo non si sa
-  if (!document.querySelector('link[href="/screen.css"]')) await new Promise((done, failed) => document.head.append(make('link', { rel: 'stylesheet', href: '/screen.css', onload: done, onerror: failed })))
-  const canvas = make('canvas', { tabIndex: 0 })
-  const type = make('textarea', { className: 'type', value: REST, autocapitalize: 'off', autocomplete: 'off', spellcheck: false })
-  type.setAttribute('aria-label', 'Testo per il telefono')
-  const stage = make('div', { className: 'stage' }, canvas, type)
-  const state = make('span', { className: 'state' })
-  const press = (label, onclick) => make('button', { type: 'button', textContent: label, onclick })
-  const bar = make('div', { className: 'bar' })
-  const root = make('div', { id: 'screen' }, stage, bar)
-  document.body.append(root)
+let now = null
 
-  const post = async (path, body = {}) => (await call(path, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', 'X-CasaDoc': sign } })).json()
-  const pen = canvas.getContext('2d', { alpha: false, desynchronized: true })
-  const small = make('canvas', { width: 256, height: 16 }).getContext('2d', { willReadFrequently: true })
-  const stop = new AbortController()
+const style = new Promise((done, failed) => document.head.append(el('link', { rel: 'stylesheet', href: '/screen.css', onload: done, onerror: failed })))
+style.catch(() => {})
+
+when('in', () => {
+  if (!$('leave').previousElementSibling.matches('.app')) $('leave').before(button(t('app'), () => choose(true), { sign: 'Phone', kind: 'app', short: true }))
+  if (liked.get('app', TOUCH.matches)) open()
+})
+when('out', () => now?.close())
+
+function choose(app) {
+  liked.set('app', app)
+  if (app) open()
+  else now?.close()
+}
+
+/** Il testo in pezzi che stanno in una richiesta, senza spezzare un carattere doppio. */
+function* pieces(text, most = 8000) {
+  for (let i = 0; i < text.length;) {
+    let end = Math.min(text.length, i + most)
+    if (end < text.length && /[\ud800-\udbff]/.test(text[end - 1])) end--
+    yield text.slice(i, end)
+    i = end
+  }
+}
+
+async function open() {
+  if (now) return
+  const canvas = el('canvas', { tabindex: 0, role: 'img', 'aria-label': t('app_view') })
+  const type = el('textarea', { class: 'type', 'aria-label': t('app_paste'), autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false' })
+  const stage = el('div', { class: 'stage' }, canvas, type)
+  const copy = button(t('copy'), () => send([{ t: 'key', key: 'c', ctrl: true }]), { sign: 'Copy', bare: true })
+  const write = button(t('app_keyboard'), () => {
+    type.blur()
+    type.focus({ preventScroll: true })
+  }, { sign: 'Words', bare: true })
+  const tools = el('div', { class: 'tools', role: 'toolbar', 'aria-label': t('app') }, button(t('back'), () => send([{ t: 'back' }]), { sign: 'Back', bare: true }), copy, write, button(t('app_more'), e => more(e.currentTarget), { sign: 'More', bare: true }))
+  const root = el('div', { id: 'screen' }, stage, tools)
+  copy.hidden = write.hidden = true
+  const pen = canvas.getContext('2d', { alpha: false })
+
   let over = false
   let scale = 1
-  let info = {}
   let editing = false
-  let measuring = false
-  const watchers = new Set()
-  const s = { frames: 0, bytes: 0, last: null, info: () => info, editing: () => editing }
+  let stop = null
+  // la misura chiesta, in punti di questa pagina
+  let asked = { w: 0, h: 0 }
+  let covered = 0
 
-  // ---------------------------------------------------------------- misura e apertura
+  const mine = now = { close }
+  // la pagina intanto non si vede e non ascolta i tasti
+  $('site').hidden = true
+  document.body.append(root)
+  try {
+    await style
+  } catch {
+    return close()
+  }
+  if (over) return
+  run()
 
-  async function size() {
+  function close() {
+    if (over) return
+    over = true
+    if (now === mine) now = null
+    quiet()
+    shut()
+    removeEventListener('resize', turned)
+    visualViewport?.removeEventListener('resize', turned)
+    removeEventListener('popstate', backed, true)
+    document.removeEventListener('visibilitychange', looked)
+    removeEventListener('pagehide', gone)
+    removeEventListener('pageshow', returned)
+    clearTimeout(turning)
+    clearTimeout(leaving)
+    root.remove()
+    if (!my.sign) return
+    $('site').hidden = false
+    // gli elenchi si misurano mentre si vedono
+    dispatchEvent(new Event('resize'))
+    if (history.state?.app) {
+      const skip = e => e.stopImmediatePropagation()
+      addEventListener('popstate', skip, { capture: true, once: true })
+      history.back()
+    }
+  }
+
+  // ---------------------------------------------------------------- aprire, e riaprire quando il collegamento cade
+
+  /** Le immagini si fermano, e il telefono spegne lo schermo. */
+  function quiet() {
+    stop?.abort()
+    stop = null
+    if (my.sign) fetch('/api/screen/stop', { method: 'POST', body: '{}', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CasaDoc': my.sign } }).catch(() => {})
+  }
+
+  function told(text, ...acts) {
+    stage.querySelector('.told')?.remove()
+    if (text) stage.append(el('div', { class: 'told', role: 'status' }, el('p', {}, text), ...acts))
+  }
+
+  async function run(take) {
+    const run = stop = new AbortController()
+    const live = () => !over && stop === run
+    let wait = 500
+    while (live()) {
+      try {
+        const busy = (await size(take)).busy
+        if (!live()) return
+        if (busy != null) {
+          if (await question(t('app_busy_title'), [el('p', {}, t('app_busy', busy))], t('app_here'), undefined, { no: t('app_page') })) {
+            take = true
+            continue
+          }
+          return close()
+        }
+        take = false
+        const r = await call('/api/screen/frames', { signal: run.signal })
+        told()
+        wait = 500
+        if (!liked.get('app_told', false)) {
+          liked.set('app_told', true)
+          say(t('app_sound'))
+        }
+        const end = await watch(r.body.getReader(), live)
+        if (!live()) return
+        if (end === 'taken' || end === 'phone') {
+          stop = null
+          return told(t(end === 'taken' ? 'app_taken' : 'app_closed'), button(t('app_here'), () => {
+            told()
+            resume(end === 'taken')
+          }, { kind: 'main' }), button(t('app_page'), close))
+        }
+      } catch (e) {
+        if (!live() || e instanceof Out) return
+        if (e.status === 503) {
+          close()
+          return say(t('app_cannot'), { bad: true })
+        }
+        // finché non torna: la rete di un telefono va e viene
+        if (wait >= 2000) told(t('off'), button(t('app_page'), close))
+      }
+      await pause(wait)
+      wait = Math.min(wait * 2, 5000)
+    }
+  }
+  function resume(take) { if (!over && !stop) run(take) }
+
+  // chi lascia la pagina per un po' ritrova l'app dov'era; intanto il telefono non tiene acceso niente
+  let leaving = 0
+  function looked() {
+    clearTimeout(leaving)
+    if (document.hidden) leaving = setTimeout(quiet, AWAY)
+    else if (!stage.querySelector('.told')) resume()
+  }
+  function gone() { quiet() }
+  function returned(e) { if (e.persisted) resume() }
+  document.addEventListener('visibilitychange', looked)
+  addEventListener('pagehide', gone)
+  addEventListener('pageshow', returned)
+
+  // ---------------------------------------------------------------- misura, tastiera, rotazione
+
+  // alta come quando la tastiera di questo dispositivo non c'è
+  const full = () => ({ w: stage.clientWidth, h: stage.clientHeight + Math.max(0, innerHeight - root.offsetHeight) })
+
+  function fit() {
+    const v = visualViewport
+    if (!v) return
+    root.style.height = `${v.height}px`
+    root.style.transform = v.offsetTop ? `translateY(${v.offsetTop}px)` : ''
+  }
+
+  function size(take) {
+    fit()
+    const { w, h } = asked = full()
     scale = window.devicePixelRatio || 1
-    let w = stage.clientWidth, h = stage.clientHeight
-    // non più di cinque milioni di punti: oltre, il telefono rallenta
+    // oltre cinque milioni di punti il telefono rallenta
     const much = Math.sqrt(4.9e6 / (w * h * scale * scale))
     if (much < 1) scale *= much
     const width = Math.floor(w * scale / 2) * 2, height = Math.floor(h * scale / 2) * 2
-    // su un computer senza zoom i caratteri restano leggibili anche a 160 punti per pollice
-    info = await post('/api/screen', { width, height, dpi: Math.max(120, Math.min(640, Math.round(160 * scale))) })
-    canvas.style.width = width / scale + 'px'
-    canvas.style.height = height / scale + 'px'
+    canvas.style.width = `${width / scale}px`
+    canvas.style.height = `${height / scale}px`
+    return post('/api/screen', { width, height, dpi: Math.max(120, Math.min(640, Math.round(160 * scale))), take: !!take }).then(r => {
+      cover(true)
+      return r
+    })
   }
+
+  function cover(always) {
+    const h = document.activeElement === type ? Math.max(0, Math.round((asked.h - stage.clientHeight) * scale)) : 0
+    if (h !== covered || always && h) send([{ t: 'keyboard', h: covered = h }])
+  }
+
+  let turning = 0
+  function turned() {
+    fit()
+    clearTimeout(turning)
+    turning = setTimeout(() => {
+      if (over || !stop) return
+      const { w, h } = full()
+      // più bassa mentre si scrive: è la tastiera, e lo schermo di là resta com'è
+      if (w !== asked.w || h !== asked.h && !(TOUCH.matches && document.activeElement === type && h < asked.h)) size().catch(() => {})
+      else cover()
+    }, 200)
+  }
+  addEventListener('resize', turned)
+  visualViewport?.addEventListener('resize', turned)
 
   // ---------------------------------------------------------------- immagini
 
-  async function watch() {
-    const reader = (await call('/api/screen/frames', { signal: stop.signal })).body.getReader()
+  /** Ogni pezzo: due lunghezze, la testa in JSON e l'immagine, che può mancare. Dice come mai è finita, se il telefono l'ha detto. */
+  async function watch(reader, live) {
     let held = new Uint8Array(0)
     const need = async n => {
-      if (held.length >= n) return
+      if (held.length >= n) return true
       const parts = [held]
       let have = held.length
       while (have < n) {
         const { value, done } = await reader.read()
-        if (done) throw new Error('finito')
+        if (done) return false
         parts.push(value)
         have += value.length
       }
@@ -71,68 +239,63 @@ export async function open({ sign, call, note }) {
         held.set(p, at)
         at += p.length
       }
+      return true
     }
     const words = new TextDecoder()
-    while (!over) {
-      await need(8)
+    while (live()) {
+      if (!await need(8)) return null
       const v = new DataView(held.buffer, held.byteOffset)
       const head = v.getUint32(0), body = v.getUint32(4)
-      await need(8 + head + body)
+      if (!await need(8 + head + body)) return null
       const f = JSON.parse(words.decode(held.subarray(8, 8 + head)))
       const picture = held.slice(8 + head, 8 + head + body)
       held = held.slice(8 + head + body)
-      if (f.editing !== undefined && f.editing !== editing) {
-        editing = f.editing
-        editing ? type.focus({ preventScroll: true }) : canvas.focus({ preventScroll: true })
+      if (f.end) return f.end
+      if (body) {
+        const image = await createImageBitmap(new Blob([picture], { type: 'image/jpeg' }))
+        // la misura la dà l'immagine: assegnarla alla risposta di size() cancellerebbe quello che c'è già
+        if (f.w !== canvas.width) canvas.width = f.w
+        if (f.h !== canvas.height) canvas.height = f.h
+        pen.drawImage(image, 0, f.y)
+        image.close()
+        seen = f.n
+        send()
+      } else if (f.beat) {
+        alive = true
+        send()
+      } else if (f.editing != null) edit(f.editing)
+      else if (f.selecting != null) copy.hidden = !f.selecting
+      else if (f.copied != null) take(f.copied)
+      else if (f.left) {
+        close()
+        return null
       }
-      if (!body) continue
-      const got = performance.now()
-      const image = await createImageBitmap(new Blob([picture], { type: 'image/jpeg' }))
-      // la misura la dà l'immagine: la risposta a size() può arrivare dopo, e assegnarla lì cancellerebbe quello che c'è già
-      if (f.w !== canvas.width) canvas.width = f.w
-      if (f.h !== canvas.height) canvas.height = f.h
-      pen.drawImage(image, 0, f.y)
-      let mark = null
-      if (measuring && f.y === 0) {
-        small.drawImage(image, 0, 0, 256, 16, 0, 0, 256, 16)
-        const row = small.getImageData(0, 8, 256, 1).data
-        mark = 0
-        for (let i = 0; i < 16; i++) if (row[(i * 16 + 8) * 4] > 127) mark |= 1 << i
-      }
-      image.close()
-      const drawn = performance.now()
-      s.frames++
-      s.bytes += body
-      s.last = { ...f, got, drawn, size: body, mark, rows: image.height }
-      ack = f.n
-      send()
-      for (const w of [...watchers]) w(s.last)
     }
   }
 
-  // ---------------------------------------------------------------- tocchi e testo, sempre una richiesta per volta
+  function edit(on) {
+    write.hidden = !on
+    if (on === editing) return
+    editing = on
+    if ($('ask').open) return
+    on ? type.focus({ preventScroll: true }) : canvas.focus({ preventScroll: true })
+  }
 
-  let ack = 0, acked = 0, sending = false, queue = [], stamp = null
-  async function send(events = [], mark = null) {
+  // ---------------------------------------------------------------- quello che torna al telefono, sempre una richiesta per volta
+
+  let seen = 0, answered = 0, alive = false, sending = false, queue = []
+  async function send(events = []) {
     queue.push(...events)
-    if (mark !== null) stamp = mark
     if (sending || over) return
     sending = true
     try {
-      while (!over && (queue.length || stamp !== null || ack !== acked)) {
-        const body = { seen: acked = ack, events: queue }
-        if (stamp !== null) body.mark = stamp
-        queue = []
-        stamp = null
-        const r = await post('/api/screen/input', body)
-        s.drawn = r.drawn
-        if (body.events.length && r.editing !== editing) {
-          editing = r.editing
-          editing ? type.focus({ preventScroll: true }) : canvas.focus({ preventScroll: true })
-        }
+      while (!over && (queue.length || alive || seen !== answered)) {
+        alive = false
+        await post('/api/screen/input', { seen: answered = seen, events: queue.splice(0, 200) })
       }
-    } catch (e) {
-      if (!over) end(e.message)
+    } catch {
+      // le immagini si fermano anche loro, e si ricomincia da lì; un tocco vecchio non deve arrivare dopo
+      queue = []
     } finally {
       sending = false
     }
@@ -144,17 +307,21 @@ export async function open({ sign, call, note }) {
     const r = canvas.getBoundingClientRect()
     return { x: (e.clientX - r.left) * scale, y: (e.clientY - r.top) * scale }
   }
-  canvas.onpointerdown = e => {
-    if (measuring || e.button > 0) return
+  canvas.addEventListener('pointerdown', e => {
+    if (e.button > 0) return
     e.preventDefault()
+    // da qui «indietro» torna indietro nell'app
+    if (!history.state?.app) history.pushState({ ...history.state, app: true }, '')
     canvas.setPointerCapture(e.pointerId)
     const used = new Set([...fingers.values()].map(f => f.id))
     let id = 0
     while (used.has(id)) id++
     fingers.set(e.pointerId, { id, ...place(e) })
     send([{ t: 'touch', k: fingers.size === 1 ? 'down' : 'more', i: fingers.size - 1, p: points(), at: e.timeStamp }])
-  }
-  canvas.onpointermove = e => {
+  })
+  // il fuoco resta dov'è: la tastiera non deve chiudersi a ogni tocco
+  canvas.addEventListener('mousedown', e => e.preventDefault())
+  canvas.addEventListener('pointermove', e => {
     const f = fingers.get(e.pointerId)
     if (!f) return
     const all = e.getCoalescedEvents?.() ?? []
@@ -162,7 +329,7 @@ export async function open({ sign, call, note }) {
       Object.assign(f, place(m))
       send([{ t: 'touch', k: 'move', p: points(), at: m.timeStamp }])
     }
-  }
+  })
   const lift = kind => e => {
     if (!fingers.has(e.pointerId)) return
     const i = [...fingers.keys()].indexOf(e.pointerId)
@@ -170,27 +337,39 @@ export async function open({ sign, call, note }) {
     send([{ t: 'touch', k: kind === 'cancel' ? 'cancel' : fingers.size === 1 ? 'up' : 'less', i, p: points(), at: e.timeStamp }])
     kind === 'cancel' ? fingers.clear() : fingers.delete(e.pointerId)
   }
-  canvas.onpointerup = lift('up')
-  canvas.onpointercancel = lift('cancel')
-  canvas.oncontextmenu = e => e.preventDefault()
+  canvas.addEventListener('pointerup', lift('up'))
+  canvas.addEventListener('pointercancel', lift('cancel'))
+  canvas.addEventListener('contextmenu', e => e.preventDefault())
   canvas.addEventListener('wheel', e => {
     e.preventDefault()
-    if (!measuring) send([{ t: 'wheel', ...place(e), dx: -e.deltaX / 100, dy: -e.deltaY / 100 }])
+    send([{ t: 'wheel', ...place(e), dx: -e.deltaX / 100, dy: -e.deltaY / 100 }])
   }, { passive: false })
+
+  function backed(e) {
+    e.stopImmediatePropagation()
+    history.pushState({ ...history.state, app: true }, '')
+    if ($('ask').open) return $('ask').close()
+    if (!$('menu').hidden) return shut()
+    stop ? send([{ t: 'back' }]) : close()
+  }
+  addEventListener('popstate', backed, true)
+
+  // ---------------------------------------------------------------- scrivere
 
   const clear = () => {
     type.value = REST
     type.setSelectionRange(1, 1)
   }
-  const keys = e => {
-    if (e.isComposing || e.keyCode === 229) return
+  clear()
+  const text = all => send([...pieces(all)].map(text => ({ t: 'text', text })))
+  root.addEventListener('keydown', e => {
+    if (e.target !== type && e.target !== canvas || e.isComposing || e.keyCode === 229) return
     const control = e.ctrlKey || e.metaKey
-    if (KEYS.includes(e.key) || control && 'acxzy'.includes(e.key.toLowerCase())) {
-      e.preventDefault()
-      send([{ t: 'key', key: KEYS.includes(e.key) ? e.key : e.key.toLowerCase(), ctrl: control, shift: e.shiftKey }])
-    }
-  }
-  type.onkeydown = canvas.onkeydown = keys
+    const key = KEYS.includes(e.key) ? e.key : control && !e.altKey && 'acxzy'.includes(e.key.toLowerCase()) ? e.key.toLowerCase() : null
+    if (!key) return
+    e.preventDefault()
+    send([{ t: 'key', key, ctrl: control, shift: e.shiftKey }])
+  })
   type.addEventListener('compositionupdate', e => send([{ t: 'compose', text: e.data }]))
   type.addEventListener('compositionend', e => {
     send([{ t: 'text', text: e.data }])
@@ -198,222 +377,57 @@ export async function open({ sign, call, note }) {
   })
   type.addEventListener('beforeinput', e => {
     if (e.isComposing || e.inputType === 'insertCompositionText') return
-    const key = { deleteContentBackward: 'Backspace', deleteContentForward: 'Delete', insertLineBreak: 'Enter', insertParagraph: 'Enter' }[e.inputType]
-    if (key) send([{ t: 'key', key }])
-    else if (e.inputType === 'insertText' && e.data) send([{ t: 'text', text: e.data }])
     e.preventDefault()
+    const key = { deleteContentBackward: 'Backspace', deleteWordBackward: 'Backspace', deleteContentForward: 'Delete', insertLineBreak: 'Enter', insertParagraph: 'Enter' }[e.inputType]
+    const said = e.data ?? e.dataTransfer?.getData('text/plain')
+    if (key) send([{ t: 'key', key }])
+    else if (said && e.inputType.startsWith('insert')) text(said)
     clear()
   })
   type.addEventListener('paste', e => {
     e.preventDefault()
-    const text = e.clipboardData.getData('text/plain')
-    if (text) send([{ t: 'text', text }])
+    text(e.clipboardData.getData('text/plain'))
   })
+  // se la tastiera si apre o si chiude lo dice la misura, ma chi ne ha una vera non la cambia
+  type.addEventListener('blur', () => setTimeout(() => !over && cover(), 250))
 
-  // ---------------------------------------------------------------- la barra
-
-  let turning = null
-  const turned = () => {
-    clearTimeout(turning)
-    // la tastiera di questo telefono rimpicciolisce la pagina: non è una rotazione, e lo schermo di là resta com'è
-    turning = setTimeout(() => { if (!over && document.activeElement !== type) size().catch(() => {}) }, 250)
-  }
-  addEventListener('resize', turned)
-
-  function end(why) {
-    if (over) return
-    over = true
-    stop.abort()
-    removeEventListener('resize', turned)
-    clearInterval(ticking)
-    root.remove()
-    post('/api/screen/stop').catch(() => {})
-    if (why) note(why, true)
-  }
-  let before = [0, 0]
-  const ticking = setInterval(() => {
-    state.textContent = `${canvas.width}×${canvas.height} · ${s.frames - before[0]} al secondo · ${Math.round((s.bytes - before[1]) / 1000)} KB/s`
-    before = [s.frames, s.bytes]
-  }, 1000)
-
-  bar.append(press('Indietro', () => send([{ t: 'back' }])), press('Tastiera', () => {
-    type.blur()
-    type.focus()
-  }), press('Misura', async e => {
-    e.target.disabled = true
-    measuring = true
-    try {
-      const text = await measure({ canvas, scale: () => scale, send, watchers, s, call, state })
-      const box = make('div', { className: 'result' }, make('textarea', { value: text, readOnly: true, id: 'measured' }), press('Chiudi', () => box.remove()))
-      stage.append(box)
-    } finally {
-      measuring = false
-      send([], -1)
-      e.target.disabled = false
+  /** Quello che si è copiato nell'app. Senza cifratura il browser lascia scrivere negli appunti solo così, e solo poco dopo un tocco. */
+  function put(words) {
+    let done = false
+    const set = e => {
+      e.clipboardData.setData('text/plain', words)
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      done = true
     }
-  }), press('Chiudi', () => end()), state)
-
-  await size()
-  watch().catch(e => end(over ? '' : 'Lo schermo si è chiuso'))
-  canvas.focus({ preventScroll: true })
-  window.casadocScreen = { s, send, canvas, end }
-}
-
-// ---------------------------------------------------------------- «Misura»
-
-const sorted = a => [...a].sort((x, y) => x - y)
-const part = (a, p) => a.length ? sorted(a)[Math.min(a.length - 1, Math.floor(a.length * p))] : NaN
-const ms = n => Number.isFinite(n) ? n.toFixed(n < 10 ? 1 : 0) : '-'
-const line = (name, a) => `${name}: mediana ${ms(part(a, .5))} ms, 95° ${ms(part(a, .95))} ms (${a.length} prove)`
-
-/**
- * Tutto col tempo di questo browser: si manda un tocco con un numero, il telefono lo disegna a quadretti nello stesso fotogramma dell'app, e qui
- * lo si rilegge dall'immagine già disegnata. Manca solo il tempo perché lo schermo di questo dispositivo si aggiorni.
- */
-async function measure({ canvas, scale, send, watchers, s, call, state }) {
-  const w = canvas.width, h = canvas.height
-  let number = Math.floor(Math.random() * 30000)
-  const say = text => { state.textContent = text }
-  const seen = (n, time = 2000) => new Promise(done => {
-    const end = f => {
-      clearTimeout(late)
-      watchers.delete(look)
-      done(f)
-    }
-    const look = f => { if (f.mark === n) end(f) }
-    const late = setTimeout(() => end(null), time)
-    watchers.add(look)
-  })
-  const x = w / 2
-  let y = h * .6
-  const touch = k => ({ t: 'touch', k, p: [[0, x, y]], at: performance.now() })
-
-  async function steps(count, wait, event) {
-    const all = [], parts = { drew: [], waited: [], read: [], encoded: [], page: [], size: [] }
-    let lost = 0
-    for (let i = 0; i < count; i++) {
-      const n = number = (number + 1) % 60000
-      const start = performance.now()
-      const arrived = seen(n)
-      send([event(i)], n)
-      const f = await arrived
-      if (f) {
-        all.push(f.drawn - start)
-        parts.drew.push(f.drew / 1000)
-        parts.waited.push(f.waited / 1000)
-        parts.read.push(f.read / 1000)
-        parts.encoded.push(f.encoded / 1000)
-        parts.page.push(f.drawn - f.got)
-        parts.size.push(f.size / 1000)
-      } else lost++
-      await pause(wait())
-    }
-    const sum = ['drew', 'waited', 'read', 'encoded', 'page'].reduce((t, k) => t + part(parts[k], .5), 0)
-    return { all, lost, parts, net: part(all, .5) - sum }
+    addEventListener('copy', set, true)
+    try { document.execCommand('copy') } catch { /* si chiede un tocco */ }
+    removeEventListener('copy', set, true)
+    return done
+  }
+  function take(words) {
+    if (put(words)) return say(t('app_copied'))
+    say(t('app_take_copy'), { act: [t('copy'), () => {
+      if (put(words)) return say(t('app_copied'))
+      const box = el('textarea', { class: 'txt pasting', readonly: true, 'aria-label': t('app_take_copy') })
+      box.value = words
+      question(t('copy'), [box], t('close'), undefined, { no: null })
+      box.select()
+    }] })
   }
 
-  say('Misura: ritardo…')
-  // oltre la soglia, così l'elenco scorre davvero
-  send([touch('down')])
-  for (let i = 0; i < 6; i++) {
-    y -= 12 * scale()
-    send([touch('move')])
-    await pause(20)
-  }
-  await pause(150)
-  const drag = await steps(100, () => 40 + Math.random() * 60, i => {
-    y += (i % 2 ? 1 : -1) * 30 * scale()
-    return touch('move')
-  })
-  // dopo una pausa: intanto il telefono ha rimandato l'immagine più nitida
-  const cold = await steps(20, () => 450, i => {
-    y += (i % 2 ? 1 : -1) * 30 * scale()
-    return touch('move')
-  })
-
-  say('Misura: fotogrammi…')
-  const sent = new Map(), moving = [], gaps = [], sizes = []
-  let last = 0
-  const count = f => {
-    const at = sent.get(f.mark)
-    if (at !== undefined) moving.push(f.drawn - at)
-    if (last) gaps.push(f.drawn - last)
-    last = f.drawn
-    sizes.push(f.size)
-  }
-  watchers.add(count)
-  const from = performance.now(), drew = s.drawn
-  while (performance.now() - from < 8000) {
-    await new Promise(requestAnimationFrame)
-    const t = (performance.now() - from) / 1000
-    y = h * (.5 + .22 * Math.sin(t * 2.4))
-    const n = number = (number + 1) % 60000
-    sent.set(n, performance.now())
-    send([touch('move')], n)
-  }
-  const time = (performance.now() - from) / 1000
-  watchers.delete(count)
-  send([touch('cancel')])
-  await pause(900)
-
-  say('Misura: nitidezza…')
-  const pixels = async query => {
-    const blob = await (await call('/api/screen/exact' + query)).blob()
-    const c = document.createElement('canvas')
-    const b = await createImageBitmap(blob)
-    c.width = b.width
-    c.height = b.height
-    const g = c.getContext('2d', { willReadFrequently: true })
-    g.drawImage(b, 0, 0)
-    return { data: g.getImageData(0, 0, b.width, b.height).data, size: blob.size }
-  }
-  const exact = await pixels('')
-  const looks = []
-  for (const q of [60, 75, 85, 95]) {
-    const p = await pixels('?quality=' + q)
-    looks.push(`qualità ${q}: ${compare(exact.data, p.data, w, h)}, ${Math.round(p.size / 1000)} KB`)
+  function paste() {
+    const box = el('textarea', { class: 'txt pasting', id: 'pasting' })
+    question(t('app_paste'), [el('label', { for: 'pasting' }, t('app_paste_how')), box], t('app_send'), () => text(box.value))
+    box.focus()
   }
 
-  const out = [
-    'CasaDoc, prova 1B: schermo dell\'app nel browser', new Date().toLocaleString('it'), 'Telefono con l\'app: ' + s.info().phone, 'Browser: ' + navigator.userAgent,
-    `Schermo: ${w}×${h}, ${scale().toFixed(2)} punti per pixel`, '',
-    line('Dal tocco all\'immagine disegnata, trascinando', drag.all) + (drag.lost ? `, ${drag.lost} perse` : ''),
-    `  di cui, mediane: app e disegno ${ms(part(drag.parts.drew, .5))}, attesa ${ms(part(drag.parts.waited, .5))}, lettura ${ms(part(drag.parts.read, .5))}, compressione ${ms(part(drag.parts.encoded, .5))}, browser ${ms(part(drag.parts.page, .5))}, rete e resto ${ms(drag.net)} ms`,
-    `  immagine: ${ms(part(drag.parts.size, .5))} KB mediana`,
-    line('Lo stesso dopo una pausa', cold.all) + (cold.lost ? `, ${cold.lost} perse` : ''),
-    line('  di cui app e disegno', cold.parts.drew),
-    `Fotogrammi al secondo scorrendo: ${(sizes.length / time).toFixed(1)} disegnati qui, ${((s.drawn - drew) / time).toFixed(1)} disegnati dal telefono`,
-    `  fra uno e l'altro: mediana ${ms(part(gaps, .5))} ms, 95° ${ms(part(gaps, .95))} ms`, line('  ritardo scorrendo', moving),
-    `  rete: ${(sizes.reduce((a, b) => a + b, 0) * 8 / time / 1e6).toFixed(1)} Mbit/s`,
-    'Nitidezza, rispetto all\'immagine esatta (PNG, ' + Math.round(exact.size / 1000) + ' KB):', ...looks.map(l => '  ' + l),
-    '  in movimento si usa 75, da fermo 95',
-  ]
-  if (s.editing()) {
-    say('Misura: testo…')
-    const typed = await steps(30, () => 60 + Math.random() * 60, i => ({ t: 'text', text: 'perché così è già più '[i % 22] }))
-    out.push(line('Dal tasto al carattere disegnato', typed.all) + (typed.lost ? `, ${typed.lost} perse` : ''))
-  } else out.push('Testo: non misurato, nessun campo aperto')
-  return out.join('\n')
-}
-
-/** Somiglianza sulla luminosità, a quadretti di otto: 1 è identica. Solo dove c'è qualcosa: i fondi vuoti la farebbero sembrare migliore. */
-function compare(a, b, w, h) {
-  const light = (d, i) => .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]
-  let error = 0, sum = 0, many = 0
-  for (let y = 0; y + 8 <= h; y += 8) for (let x = 0; x + 8 <= w; x += 8) {
-    let ma = 0, mb = 0, aa = 0, bb = 0, ab = 0
-    for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
-      const k = ((y + j) * w + x + i) * 4
-      const p = light(a, k), q = light(b, k)
-      ma += p; mb += q; aa += p * p; bb += q * q; ab += p * q
-      error += (p - q) ** 2
-    }
-    ma /= 64; mb /= 64
-    const va = aa / 64 - ma * ma, vb = bb / 64 - mb * mb, c = ab / 64 - ma * mb
-    if (va < 20) continue
-    sum += (2 * ma * mb + 6.5) * (2 * c + 58.5) / ((ma * ma + mb * mb + 6.5) * (va + vb + 58.5))
-    many++
+  function more(from) {
+    menu(from, [
+      { label: t('app_paste'), sign: 'Edit', off: !editing, act: paste },
+      document.fullscreenEnabled && { label: t('app_full'), sign: 'Panel', on: !!document.fullscreenElement, act: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}) },
+      null,
+      { label: t('app_page'), small: t('app_sound'), sign: 'Folder', act: () => choose(false) },
+    ])
   }
-  const mse = error / (Math.floor(w / 8) * Math.floor(h / 8) * 64)
-  return `SSIM ${(sum / many).toFixed(4)} dove c'è testo o disegno, PSNR ${(10 * Math.log10(65025 / mse)).toFixed(1)} dB`
 }
