@@ -70,8 +70,10 @@ class VaultTraces(private val app: CasadocApp) {
         } in gone
         for (f in WindowDrafts.both(app, WindowDrafts.TEXT)) if (Draft.read(f)?.let { left(it.target) } == true) f.delete()
         for (d in WindowDrafts.both(app, WindowDrafts.OFFICE)) if (OfficeDraft.read(File(d, OfficeDraft.FILE))?.let { left(it.target) } == true) d.deleteRecursively()
-        // le foto copiate per un PDF o un collage non dicono da dove vengono: quelle di chi guarda se ne vanno tutte
-        for (name in listOf(WindowDrafts.PAGES, WindowDrafts.COLLAGE)) WindowDrafts.afar(app, name).deleteRecursively()
+        // le foto copiate per un PDF o un collage: di quelle che non dicono da dove vengono non ci si può fidare
+        for (name in listOf(WindowDrafts.PAGES, WindowDrafts.COLLAGE)) for (d in WindowDrafts.both(app, name)) {
+            d.listFiles { f -> WindowDrafts.originOf(f).let { it == null || it in gone } }?.forEach { it.delete() }
+        }
     }
 
     /** Le copie già preparate per un'altra app: si buttano comunque al prossimo avvio. */

@@ -64,6 +64,10 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
     private val _state = MutableStateFlow(PlayerState())
     override val state: StateFlow<PlayerState> = _state.asStateFlow()
 
+    /** L'ultimo file caricato. */
+    var file: File? = null
+        private set
+
     private var player: MediaPlayer? = null
     private var source: Closeable? = null
     private var prepared = false
@@ -114,18 +118,19 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
     fun load(key: String, content: Content, title: String, subtitle: String, duration: Double) {
         if (_state.value.key == key && !_state.value.failed) return
         release()
+        file = content.file
         _state.value = PlayerState(key, title, subtitle, duration = duration, speed = _state.value.speed, traces = content.leavesTraces)
         target = positions[key]?.takeIf { it > 0 }
         // la copia sta sul disco: di quello che non è un file si ascolta l'originale, senza potersi spostare
-        val file = content.file.takeIf { content.leavesTraces }
+        val original = content.file.takeIf { content.leavesTraces }
         val copy = try {
-            file != null && SeekableAudio.needed(file)
+            original != null && SeekableAudio.needed(original)
         } catch (e: IOException) {
             false
         }
         if (copy) copying = scope.launch {
             val better = try {
-                SeekableAudio.copy(file!!, File(context.cacheDir, "audio"))
+                SeekableAudio.copy(original!!, File(context.cacheDir, "audio"))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -305,6 +310,7 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
         prepared = false
         wantsPlay = false
         target = null
+        (context.applicationContext as CasadocApp).traces.released()
     }
 
     private fun free() {

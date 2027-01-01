@@ -28,6 +28,11 @@
     <string name="edit_cannot_save_here">Não foi possível salvar “%1$s”: não dá para gravar aqui.</string>
     <string name="edit_photo_failed">Não foi possível ler a foto %1$d: remova-a e tente de novo.</string>
     <string name="edit_pdf_failed">Não foi possível gravar o PDF: talvez falte espaço no celular.</string>
+    <plurals name="pages_vaulted">
+        <item quantity="one">Uma página foi removida: quando um arquivo entra no Cofre, as cópias dele também somem.</item>
+        <item quantity="many">%1$d páginas foram removidas: quando um arquivo entra no Cofre, as cópias dele também somem.</item>
+        <item quantity="other">%1$d páginas foram removidas: quando um arquivo entra no Cofre, as cópias dele também somem.</item>
+    </plurals>
     <plurals name="edit_photos_lost">
         <item quantity="one">Uma foto não pôde ser lida.</item>
         <item quantity="many">%1$d fotos não puderam ser lidas.</item>

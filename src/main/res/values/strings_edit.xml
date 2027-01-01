@@ -28,6 +28,10 @@
     <string name="edit_cannot_save_here">“%1$s” can\'t be saved: writing isn\'t allowed here.</string>
     <string name="edit_photo_failed">Photo %1$d can\'t be read: remove it and try again.</string>
     <string name="edit_pdf_failed">The PDF can\'t be written: the phone may be out of space.</string>
+    <plurals name="pages_vaulted">
+        <item quantity="one">A page was removed: when a file enters the Vault, its copies go too.</item>
+        <item quantity="other">%1$d pages were removed: when a file enters the Vault, its copies go too.</item>
+    </plurals>
     <plurals name="edit_photos_lost">
         <item quantity="one">One photo can\'t be read.</item>
         <item quantity="other">%1$d photos can\'t be read.</item>

@@ -33,10 +33,12 @@ import net.maxeo.casadoc.ui.Notice
 import net.maxeo.casadoc.ui.files.AppOutside
 import net.maxeo.casadoc.vault.VaultShares
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
-import java.util.UUID
 
 /** Il collage che si sta facendo: le foto, le scelte coi passi da annullare, e il riquadro scelto. */
 class CollageSession(val photos: List<CollagePhoto>, val place: NewPlace, look: CollageLook, private val keep: (CollageSession) -> Unit) {
@@ -85,6 +87,7 @@ class CollageMaking(private val model: AppViewModel, private val saved: SavedSta
     init {
         val kept = saved.get<String>(KEY)
         if (kept != null) restore(kept) else copies.deleteRecursively()
+        model.task { app.revision.drop(1).conflate().collect { missing() } }
     }
 
     /** Comincia con le foto scelte; il risultato va in [place], o accanto alla prima. */
@@ -137,7 +140,7 @@ class CollageMaking(private val model: AppViewModel, private val saved: SavedSta
     private fun copy(uri: Uri, name: String): File {
         copies.mkdirs()
         val extension = name.substringAfterLast('.', "jpg").lowercase().take(5)
-        val target = File(copies, "${UUID.randomUUID()}.$extension")
+        val target = File(copies, WindowDrafts.copyName(WindowDrafts.origin(app, uri), extension))
         (app.contentResolver.openInputStream(uri) ?: throw FileProblem(UiText(R.string.common_file_gone))).use { input -> target.outputStream().use { input.copyTo(it, 1 shl 16) } }
         return target
     }
@@ -181,6 +184,16 @@ class CollageMaking(private val model: AppViewModel, private val saved: SavedSta
                 busy = false
             }
         }
+    }
+
+    /** Una foto entrata nella Cassaforte, o eliminata, mentre se ne fa un collage: si toglie, e lo si dice. */
+    private suspend fun missing() {
+        val s = session ?: return
+        val lost = withContext(Dispatchers.IO) { s.photos.filterNot { it.file.isFile } }
+        if (lost.isEmpty() || busy || session !== s) return
+        val photos = s.photos - lost.toSet()
+        model.say(UiText(if (photos.size < Collage.LEAST) R.string.collage_lost_all else R.string.collage_lost, lost.joinToString { it.name }))
+        if (photos.size < Collage.LEAST) close() else show(photos, s.place, CollageLook(framings = List(photos.size) { Framing() }))
     }
 
     fun close() {

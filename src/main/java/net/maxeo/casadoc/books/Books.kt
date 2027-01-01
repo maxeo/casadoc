@@ -66,6 +66,7 @@ class Books(private val app: CasadocApp, sound: WindowSound, val shelf: ShelfSca
         if (listening.session === s) listening.stop()
         s.close()
         session = null
+        app.traces.released()
         shelf.changed()
     }
 

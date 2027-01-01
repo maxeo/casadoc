@@ -57,7 +57,7 @@ class PagesFromPdf(private val app: CasadocApp, private val making: PhotoPdfMaki
 
     fun open(uri: Uri, name: String) {
         close()
-        val c = PdfChoice(name, making.fresh("pdf"))
+        val c = PdfChoice(name, making.fresh("pdf", WindowDrafts.origin(app, uri)))
         choice = c
         work(c) { step ->
             (app.contentResolver.openInputStream(uri) ?: throw IOException("$uri")).use { input ->

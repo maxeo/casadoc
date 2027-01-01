@@ -28,6 +28,10 @@
     <string name="edit_cannot_save_here">„%1$s“ kann nicht gespeichert werden: Hier ist kein Schreibzugriff möglich.</string>
     <string name="edit_photo_failed">Foto %1$d kann nicht gelesen werden: Entferne es und versuche es noch einmal.</string>
     <string name="edit_pdf_failed">Das PDF kann nicht geschrieben werden: Vielleicht fehlt Speicherplatz auf dem Smartphone.</string>
+    <plurals name="pages_vaulted">
+        <item quantity="one">Eine Seite wurde entfernt: Kommt eine Datei in den Tresor, verschwinden auch ihre Kopien.</item>
+        <item quantity="other">%1$d Seiten wurden entfernt: Kommt eine Datei in den Tresor, verschwinden auch ihre Kopien.</item>
+    </plurals>
     <plurals name="edit_photos_lost">
         <item quantity="one">Ein Foto kann nicht gelesen werden.</item>
         <item quantity="other">%1$d Fotos können nicht gelesen werden.</item>

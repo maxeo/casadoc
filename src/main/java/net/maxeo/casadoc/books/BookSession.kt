@@ -198,7 +198,7 @@ class BookSession(private val app: CasadocApp, private val books: Books, val pat
         val i = info ?: return UiText(R.string.common_file_damaged)
         val narration = page?.book?.narration ?: return UiText(R.string.common_file_damaged)
         val made = try {
-            withContext(Dispatchers.IO) { NarratedBook.load(narration, i.chapters.indices.map(i::name), File(app.cacheDir, "books-audio"), NarratedBook.key(i.key, file)) }
+            withContext(Dispatchers.IO) { NarratedBook.load(narration, i.chapters.indices.map(i::name), File(app.cacheDir, "books-audio"), NarratedBook.key(i.key, file), file) }
         } catch (e: FileProblem) {
             return e.text
         } catch (e: IOException) {

@@ -128,7 +128,7 @@ internal fun CollageScreen(model: AppViewModel, session: CollageSession) = Casad
 private fun Picture(session: CollageSession, modifier: Modifier) {
     val look = session.look
     val (width, height) = look.shape.size(Collage.SIDE)
-    val cells = remember(look.layout, look.shape, look.gap) { look.cells(width, height) }
+    val cells = remember(session, look.layout, look.shape, look.gap) { look.cells(width, height) }
     val images = remember(session) { session.photos.map { it.preview.asImageBitmap() } }
     val accent = MaterialTheme.colorScheme.primary
     BoxWithConstraints(modifier.padding(12.dp), Alignment.Center) {

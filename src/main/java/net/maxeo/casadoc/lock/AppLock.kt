@@ -174,6 +174,13 @@ class AppLock(private val app: CasadocApp) {
         return if (owner != null) isLocked(owner) else scope == LockScope.APP || file.startsWith(app.cacheDir)
     }
 
+    /**
+     * Il documento [id], o il [file], sta in una cartella col lucchetto che adesso è chiusa. Quando è bloccata tutta l'app no: quello che si ricorda
+     * dei file lo si vede solo da qui.
+     */
+    fun shut(id: String) = scope == LockScope.FOLDERS && engaged && isLocked(id)
+    fun shut(file: File) = scope == LockScope.FOLDERS && engaged && isLocked(file)
+
     companion object {
         private const val SCOPE = "scope"
         private const val FOLDERS = "folders"

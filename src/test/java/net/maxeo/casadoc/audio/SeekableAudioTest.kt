@@ -39,7 +39,7 @@ class SeekableAudioTest {
         }
         listen(one)
         enters(other)
-        assertEquals("quella di un altro resta", 1, left())
+        assertEquals("quella di un altro resta", 1, folder.list().orEmpty().count { it.endsWith(".ogg") })
         enters(one)
         check("com'era")
         listen(one)

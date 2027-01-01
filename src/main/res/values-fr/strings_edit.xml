@@ -28,6 +28,11 @@
     <string name="edit_cannot_save_here">Impossible d\'enregistrer «\u00A0%1$s\u00A0»\u00A0: l\'écriture n\'est pas possible ici.</string>
     <string name="edit_photo_failed">Impossible de lire la photo %1$d\u00A0: retirez-la et réessayez.</string>
     <string name="edit_pdf_failed">Impossible d\'écrire le PDF\u00A0: il manque peut-être de l\'espace sur le téléphone.</string>
+    <plurals name="pages_vaulted">
+        <item quantity="one">Une page a été retirée : quand un fichier entre dans le Coffre-fort, ses copies disparaissent aussi.</item>
+        <item quantity="many">%1$d pages ont été retirées : quand un fichier entre dans le Coffre-fort, ses copies disparaissent aussi.</item>
+        <item quantity="other">%1$d pages ont été retirées : quand un fichier entre dans le Coffre-fort, ses copies disparaissent aussi.</item>
+    </plurals>
     <plurals name="edit_photos_lost">
         <item quantity="one">Une photo est illisible.</item>
         <item quantity="many">%1$d photos sont illisibles.</item>
