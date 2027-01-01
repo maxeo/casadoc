@@ -156,6 +156,9 @@ abstract class Seat(val id: String, val guest: Guest, protected val scope: Corou
     /** Un fotogramma del file [file] di un montaggio, col suo codice, all'istante [at] di quel file, per il pezzo [piece] o per tutti; null se non c'è, o se non si sa che cosa coprire. */
     open fun frame(file: String, at: Long, side: Int, piece: String?): ByteArray? = null
 
+    /** L'istante [at] di un montaggio in pezzi, da comporre nel browser: messaggi come quelli del canale, prima le notizie e poi un'immagine per volta. Null se non si può. */
+    open fun pieces(at: Long, side: Int): ByteArray? = null
+
     /** L'audio che si taglia com'era al numero [number], da ascoltare; null se non c'è più. */
     open fun hear(number: Long): SoundStream? = null
 

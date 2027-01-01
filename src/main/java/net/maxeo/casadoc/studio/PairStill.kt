@@ -58,10 +58,18 @@ internal class PairStill(
     private val geometry = PairGeometry(width.toFloat() / height)
 
     /**
+     * Le riprese di un fermo prima di comporle, grandi quanto lui: già girate, ritoccate, coperte, coi loro effetti e ritagliate. [shape] è la forma di ognuna dentro le bande
+     * nere; [look] null se è una sola. Con [clear] attraverso quella davanti si vede l'altra.
+     */
+    class Parts(val first: Bitmap?, val other: Bitmap?, val shape: Float?, val otherShape: Float?, val look: PairLook?, val clear: Boolean)
+
+    /**
      * All'istante [at] del file di [c], dove sono accesi gli effetti [on]. I soli colori li mette chi disegna il fermo; se c'è dell'altro, o la
      * seconda ripresa ha i suoi ([own]), qui si mettono tutti, su ognuna prima di comporle, come nel video (vedi [ClipLooks.baked]).
      */
-    fun of(c: Clip, at: Long, on: List<Effect> = emptyList(), own: List<Effect>? = c.second?.effects?.at(at)): Bitmap? {
+    fun of(c: Clip, at: Long, on: List<Effect> = emptyList(), own: List<Effect>? = c.second?.effects?.at(at)): Bitmap? = compose(c, at, parts(c, at, on, own))
+
+    fun parts(c: Clip, at: Long, on: List<Effect> = emptyList(), own: List<Effect>? = c.second?.effects?.at(at)): Parts {
         val front = c.second?.lookAt(at)?.front
         val baked = ClipLooks.baked(c, on)
         fun picture(file: File, time: Long, pose: Pose, all: List<Effect>, top: Boolean, zones: List<HiddenZone>, patches: List<FramePatch>, keep: Keep?, black: Boolean): Bitmap? {
@@ -72,24 +80,31 @@ internal class PairStill(
             return if (looked == null || keep == null) looked else KeepPictures.cut(looked, keep.at(at), aspect(file, pose), black, strict)
         }
         val first = if (dark) null else picture(c.file, at, c.pose, on, front == 0, c.zones, c.patches, c.keep, black = c.second == null)
-        val second = c.second
-        val track = c.framing
-        if (second == null && track == null && !dark && !fill) return first
-        val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(out)
-        canvas.drawColor(Color.BLACK)
         val shape = aspect(c.file, c.pose)
-        if (second == null) {
-            if (track != null || fill) draw(canvas, first, shape, PairRect.FULL, track?.at(at) ?: Framing(), null, framed = true)
-            else if (first != null) canvas.drawBitmap(first, 0f, 0f, null)
-            return out
-        }
+        val second = c.second ?: return Parts(first, null, shape, null, null, false)
         val span = checkNotNull(SecondSpan.of(c, if (c.still) 0 else lengthOf(second.file)))
         val look = second.lookAt(at).let { if (span.missing(at - c.start)) it.copy(layout = PairLayout.FIRST) else it }
         val clear = front != null && ((if (front == 1) own ?: on else on).any { it.kind == EffectKind.KEY } || (if (front == 1) second.keep else c.keep) != null)
         val pose = second.pose ?: c.pose
-        val otherShape = aspect(second.file, pose)
         val other = if (geometry.slot(look, 1) == null) null else picture(second.file, (at + second.offset).coerceIn(span.from, maxOf(span.from, span.to - FRAME)), pose, own ?: on, front == 1, second.zones, second.patches, second.keep, black = false)
+        return Parts(first, other, shape, aspect(second.file, pose), look, clear)
+    }
+
+    private fun compose(c: Clip, at: Long, parts: Parts): Bitmap? {
+        val (first, other) = parts.first to parts.other
+        val (shape, otherShape) = parts.shape to parts.otherShape
+        val track = c.framing
+        val look = parts.look
+        if (look == null && track == null && !dark && !fill) return first
+        val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        canvas.drawColor(Color.BLACK)
+        if (look == null) {
+            if (track != null || fill) draw(canvas, first, shape, PairRect.FULL, track?.at(at) ?: Framing(), null, framed = true)
+            else if (first != null) canvas.drawBitmap(first, 0f, 0f, null)
+            return out
+        }
+        val clear = parts.clear
         if (look.soft) return blend(look, first to shape, other to otherShape)
         // il riquadro va sopra, qualunque delle due sia
         val upper = if (look.layout == PairLayout.INSET && look.swapped) 0 else 1
@@ -138,11 +153,16 @@ internal class PairStill(
      * Il pezzo [o] sopra [below], che è già tutto il video, a [time] del suo file: come [of], con quello che c'è sotto al posto della prima ripresa.
      * [aspect] è la forma di quello che c'è sotto, senza le bande nere; null se il fotogramma è pieno.
      */
-    fun above(below: Bitmap?, o: Overlay, time: Long, aspect: Float? = null): Bitmap? {
+    fun above(below: Bitmap?, o: Overlay, time: Long, aspect: Float? = null): Bitmap? = over(below, o, aspect) { c -> of(c, time) }
+
+    /** La ripresa di [o] da comporre sopra al resto: come [above], con [Parts.first] vuota. */
+    fun partsAbove(o: Overlay, time: Long, aspect: Float? = null): Parts = over(null, o, aspect) { c -> parts(c, time) }
+
+    private fun <T> over(below: Bitmap?, o: Overlay, aspect: Float?, make: PairStill.(Clip) -> T): T {
         // le foto non hanno una durata: valgono quanto il pezzo
         // quello che c'è sotto è già composto: niente pose né riempimento, che valgono solo per il pezzo sopra
         val still = PairStill(width, height, { file, t, pose -> if (file == BELOW) below else frame(file, t, pose) }, { if (it == BELOW) aspect else aspectOf(it) }, { if (o.still) o.end else lengthOf(it) }, fill = fill, strict = strict)
-        return still.of(Clip(o.id, BELOW, o.start, o.end, second = o.under(o, o.at), speed = o.speed), time)
+        return still.make(Clip(o.id, BELOW, o.start, o.end, second = o.under(o, o.at), speed = o.speed))
     }
 
     /** Con la maschera sfumata le due riprese si mescolano punto per punto, con la formula dello shader. */

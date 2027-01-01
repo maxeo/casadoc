@@ -101,6 +101,10 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
             val at = (r.query["at"] ?: "0").toLongOrNull()?.takeIf { it >= 0 } ?: throw HttpProblem(400)
             image("image/jpeg", s.frame(r.query["file"] ?: throw HttpProblem(400), at, (r.query["side"] ?: "160").toIntOrNull() ?: throw HttpProblem(400), r.query["piece"]))
         } },
+        "pieces" to look { r, g -> seat(r.query["id"], g).let { s ->
+            val at = (r.query["at"] ?: "0").toLongOrNull()?.takeIf { it >= 0 } ?: throw HttpProblem(400)
+            image("application/octet-stream", s.pieces(at, (r.query["side"] ?: "1600").toIntOrNull() ?: throw HttpProblem(400)))
+        } },
         "formats" to look { r, g -> seat(r.query["id"], g).let { s -> json(s.formats(r.query["light"] == "1", r.query["compact"] == "1") ?: throw HttpProblem(404)) } },
         "hear" to Route(change = false, quiet = true) { r, g, _ -> answered { hear(seat(r.query["id"], g), g, r) } },
         "wave" to look { r, g -> seat(r.query["id"], g).let { s -> image("application/octet-stream", s.wave(r.query["file"] ?: throw HttpProblem(400))) } },

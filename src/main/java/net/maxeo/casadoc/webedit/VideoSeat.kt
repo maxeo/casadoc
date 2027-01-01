@@ -176,6 +176,16 @@ class VideoSeat(
         return ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray().takeIf { gone == null }
     }
 
+    override fun pieces(at: Long, side: Int): ByteArray? {
+        val (number, p) = now { revision to work.project }
+        if (p.clips.isEmpty()) return null
+        val made = synchronized(reading) {
+            if (gone != null) null else runCatching { app.made.using { MontageCover.pieces(sources, reached.open(p), at.coerceIn(0, p.length - 1), side.coerceIn(64, PhotoSeat.STILL)) } }.getOrNull()
+        } ?: return null
+        // intanto un file può essersene andato
+        return PieceWriter.write(made, number, at).takeIf { gone == null }
+    }
+
     private fun <T> now(block: suspend () -> T): T = runBlocking { withContext(Dispatchers.Main) {
         gone?.let { throw SeatGone(it) }
         block()
