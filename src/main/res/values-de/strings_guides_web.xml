@@ -12,7 +12,7 @@
     <string name="guide_computer_8">Klicke oben auf %1$s, wenn du fertig bist.</string>
     <string name="guide_computer_end">Fertig. Tresor, Einstellungen, Sicherungen, Kamera und Mikrofon gibt es nur auf dem Handy.</string>
 
-    <string name="guide_otherphone">CasaDoc auf einem anderen Handy verwenden</string>
+    <string name="guide_otherphone">CasaDoc auf einem anderen Handy</string>
     <string name="guide_otherphone_detail">Die ganze App im Browser, auch auf einem Tablet</string>
     <string name="guide_otherphone_1">Tippe in %1$s unter %2$s auf %3$s.</string>
     <string name="guide_otherphone_2">Tippe auf %1$s: Eine Adresse erscheint.</string>
