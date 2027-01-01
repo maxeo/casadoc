@@ -5,7 +5,7 @@ import { chips, seg, slider, line, hint, part, small, act, percent } from './con
 import { draw } from './sight.js'
 import { bench, chosen, clock, timeIn, inside, seek, file } from './bench.js'
 import { zoneAt, outline, corrected, covering, shaped, MOST_ZONES, elapsedAt, clamp, letter, FRAME } from './montage.js'
-import { aspectOf, straight } from './thumbs.js'
+import { aspectOf, straight, coveredFor, hides } from './thumbs.js'
 import { handle } from './pair.js'
 
 // che cosa si sta facendo: `kind` è `zones` o `keep`, `second` se è dell'altra ripresa, `zone` quella scelta, `drawing` la forma che si sta per disegnare
@@ -53,9 +53,9 @@ export function look() {
   const time = file(code).photo ? 0 : Math.max(0, timeIn(x) + (now.second ? x.second.offset : 0))
   const aspect = aspectOf(x, now.second)
   bench.view.show({
-    key: JSON.stringify([code, time, x.turn, x.mirror]), aspect,
+    key: JSON.stringify([code, time, x.turn, x.mirror, hides(x)]), aspect,
     async load() {
-      const b = await edit.session.blob('frame', { file: code, at: time, side: 640 })
+      const b = await edit.session.blob('frame', { file: code, at: time, side: 640, ...coveredFor(x, code) })
       const image = b && await createImageBitmap(b).catch(() => null)
       if (!image) return null
       const c = document.createElement('canvas')

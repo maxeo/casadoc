@@ -1,19 +1,24 @@
-// I fotogrammi piccoli dei pezzi: il telefono li dà uno per volta, qui si tengono gli ultimi. Le zone nascoste si coprono prima di disegnarli.
+// I fotogrammi piccoli dei pezzi: il telefono li dà uno per volta, con le zone nascoste già coperte; qui si tengono gli ultimi.
 import { edit } from './shell.js'
-import { bench, file } from './bench.js'
-import { zoneAt, covering, outline } from './montage.js'
+import { bench, file, plan } from './bench.js'
 
 const SIDE = 160
 const MOST = 240
 const kept = new Map()
-const missing = new Set()
+// quelli che il telefono non ha dato, e a che revisione: cambiato il montaggio si richiedono
+const missing = new Map()
 let wanted = []
 let working = false
 
-const keyOf = (code, at) => `${edit.session.id}:${code}:${at}`
-/** Il fotogramma del file [code] all'istante [at], se c'è già; se no lo chiede, e quando arriva chiama [then]. */
-function frame(code, at, then, box) {
-  const key = keyOf(code, at)
+/** Di chi si coprono le zone nel fotogramma del file [code] che serve a [x]; vuoto se quel file non ne ha in nessun pezzo, e il fotogramma vale per tutti. */
+export const coveredFor = (x, code) => [...plan().clips, ...plan().overs].some(p => p.file === code && p.zones?.length || p.second?.file === code && p.second.zones?.length) ? { piece: x.id } : {}
+/** Le zone di [x] e della sua altra ripresa: cambiando loro, cambia il fotogramma. */
+export const hides = x => JSON.stringify([x.zones ?? [], x.second?.zones ?? []])
+
+/** Il fotogramma del file [code] all'istante [at] per il pezzo [x], se c'è già; se no lo chiede, e quando arriva chiama [then]. */
+function frame(x, code, at, then, box) {
+  const whose = coveredFor(x, code)
+  const key = `${edit.session.id}:${code}:${at}${whose.piece ? `:${x.id}:${hides(x)}` : ''}`
   const have = kept.get(key)
   if (have) {
     // gli ultimi guardati sono gli ultimi a essere buttati
@@ -21,8 +26,8 @@ function frame(code, at, then, box) {
     kept.set(key, have)
     return have
   }
-  if (!missing.has(key)) {
-    wanted.push({ key, code, at, then, box })
+  if (missing.get(key) !== edit.state.revision) {
+    wanted.push({ key, code, at, whose, then, box })
     setTimeout(work)
   }
   return null
@@ -43,10 +48,10 @@ async function work() {
       }
       // mentre si trascina o si guarda il telefono ha altro da fare
       for (let n = 0; n < 40 && (edit.session.gesture || edit.session.lost || bench.view?.mode === 'starting'); n++) await new Promise(done => setTimeout(done, 100))
-      const b = await edit.session.blob('frame', { file: w.code, at: w.at, side: SIDE }).catch(() => null)
+      const b = await edit.session.blob('frame', { file: w.code, at: w.at, side: SIDE, ...w.whose }).catch(() => null)
       const image = b && await createImageBitmap(b).catch(() => null)
       if (!image) {
-        if (!edit.session.lost && edit.session.id) missing.add(w.key)
+        if (!edit.session.lost && edit.session.id) missing.set(w.key, edit.state.revision)
         continue
       }
       kept.set(w.key, image)
@@ -79,35 +84,21 @@ export function straight(g, image, x, w, h) {
   g.restore()
 }
 
-/** Il quadretto [box] col fotogramma di [x] all'istante [time] del suo file; con [second] è dell'altra ripresa. Le zone nascoste di quell'istante sono coperte. */
+/** Il quadretto [box] col fotogramma di [x] all'istante [time] del suo file; con [second] è dell'altra ripresa. */
 export function thumb(box, x, time, second) {
   const code = second ? x.second.file : x.file
   const f = file(code)
   if (f.missing) return
   const at = f.photo ? 0 : Math.max(0, Math.round(time + (second ? x.second.offset : 0)))
-  const zones = (second ? x.second.zones : x.zones) ?? []
-  const mark = JSON.stringify([code, at, x.turn, x.mirror, zones])
+  const mark = JSON.stringify([code, at, x.turn, x.mirror, hides(x)])
   if (box.mark === mark) return
-  const image = frame(code, at, () => {
+  box.wants = mark
+  const image = frame(x, code, at, () => {
     if (box.wants === mark) thumb(box, x, time, second)
   }, box)
-  box.wants = mark
   if (!image) return
   box.mark = mark
-  const aspect = aspectOf(x, second)
   box.height = 76
-  box.width = Math.max(1, Math.round(76 * aspect))
-  const g = box.getContext('2d')
-  straight(g, image, x, box.width, box.height)
-  g.fillStyle = '#05080a'
-  for (const z of zones) if (covering(z, time)) {
-    g.beginPath()
-    for (const [px, py] of outline(z.shape, zoneAt(z, time), aspect)) g.lineTo(px * box.width, py * box.height)
-    g.fill()
-    // il fotogramma può essere quello accanto: si copre anche un filo più in là
-    g.lineWidth = 6
-    g.strokeStyle = g.fillStyle
-    g.closePath()
-    g.stroke()
-  }
+  box.width = Math.max(1, Math.round(76 * aspectOf(x, second)))
+  straight(box.getContext('2d'), image, x, box.width, box.height)
 }

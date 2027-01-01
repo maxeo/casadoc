@@ -247,7 +247,10 @@ export class Phone {
         }
         return json(b.live ? { revision: this.revision } : this.state());
       }
-      case "frame": this.frames = (this.frames ?? 0) + 1; return this.files[v.file] ? r.writeHead(200, { "Content-Type": "image/jpeg" }).end(this.jpeg) : json({}, 404);
+      case "frame":
+        this.frames = (this.frames ?? 0) + 1;
+        this.framed = v;
+        return this.files[v.file] ? r.writeHead(200, { "Content-Type": "image/jpeg" }).end(this.jpeg) : json({}, 404);
       case "formats": return json(formats(this.project, v.light === "1"));
       case "watch": {
         this.watched = [...(this.watched ?? []), b.at];

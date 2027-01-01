@@ -284,6 +284,9 @@ const tests = {
     const zone = (await does("zones", () => pull([0.3, 0.3], [0.5, 0.6]))).zones[0];
     assert.ok(Math.abs(zone.keys[0].x - 0.4) < 0.02 && Math.abs(zone.points[0] - 0.1) < 0.02 && zone.start === 6 * S && zone.end === 10 * S, JSON.stringify(zone));
     await go(await p.bench((b) => b.at / 1e6 + 2));
+    // le miniature le copre il telefono: gli si dice di che pezzo, e cambiate le zone si richiedono
+    for (let n = 0; n < 50 && !phone.framed.piece; n++) await page.waitForTimeout(100);
+    assert.ok(phone.framed.piece, JSON.stringify(phone.framed));
     const two = (await does("zones", () => pull([0.4, 0.45], [0.6, 0.45]))).zones[0];
     assert.equal(two.keys.length, 2);
     assert.ok(Math.abs(two.keys[1].x - 0.6) < 0.02);
