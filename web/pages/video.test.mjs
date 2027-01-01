@@ -526,6 +526,19 @@ const tests = {
     const seen = await page.evaluate(() => (cancelAnimationFrame(window.look), window.seen));
     assert.equal(seen.black, 0, JSON.stringify(seen));
     assert.ok(seen.film > 40);
+    // dopo un clic su un pulsante la Spazio fa andare il video; se ci si è arrivati con Tab preme lui
+    const mode = () => p.bench((b) => b.view.mode);
+    await page.locator('[data-k="shape-video:SQUARE"]').click();
+    await page.waitForTimeout(300);
+    const steps = phone.orders.length;
+    await page.keyboard.press("Space");
+    assert.notEqual(await mode(), "still");
+    await page.keyboard.press("Space");
+    assert.equal(await mode(), "still");
+    assert.equal(phone.orders.length, steps);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Space");
+    assert.equal(await mode(), "still");
     await p.end();
   },
 
