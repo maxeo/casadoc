@@ -60,7 +60,7 @@ internal object Edits {
      * ancora quello di `digest`, e altrimenti risponde `conflict` senza toccare niente. Quello che si riscrive va nel Cestino, se non è già di chi salva:
      * [written] sono le impronte di quello che ha scritto lui.
      */
-    fun save(shelf: Shelf, at: String, b: JsonObject, written: MutableSet<String>): JsonObject {
+    fun save(shelf: Shelf, at: String, b: JsonObject, written: MutableSet<String>, passage: Passage): JsonObject {
         val expected = b["digest"].text ?: throw HttpProblem(400)
         val both = (b["both"] as? JsonBool)?.value == true
         val now = shelf.read(at, EditableText.MAX_BYTES)
@@ -73,7 +73,11 @@ internal object Edits {
         val steps = b["steps"] as? JsonArray
         val text = if (steps == null) LineEndings.restore(base, b["text"].text ?: throw HttpProblem(400)) else {
             val table = CsvTable.parse(base, b["separator"].text?.singleOrNull() ?: throw HttpProblem(400)) ?: throw HttpProblem(400)
-            steps.items.fold(table) { t, s -> step(t, (s as? JsonArray)?.items ?: throw HttpProblem(400)) }.text()
+            if (steps.items.size > MAX_STEPS) throw FileProblem(UiText(R.string.web_too_many_steps))
+            steps.items.fold(table) { t, s ->
+                passage.check()
+                step(t, (s as? JsonArray)?.items ?: throw HttpProblem(400))
+            }.text()
         }
         val (bytes, _) = current.encoding.encode(text)
         if (bytes.size > EditableText.MAX_BYTES) throw FileProblem(EditableText.TOO_LONG)
@@ -95,7 +99,11 @@ internal object Edits {
             "no_column" -> t.deleteColumn(number(1, t.columnCount))
             else -> throw HttpProblem(400)
         }
-        if (new.columnCount > CsvTable.MAX_COLUMNS || new.rowCount > CsvTable.MAX_CELLS) throw FileProblem(EditableText.TOO_LONG)
+        // ogni passo copia la tabella: senza un limite anche qui pochi byte darebbero ore di lavoro
+        if (new.columnCount > CsvTable.MAX_COLUMNS || new.cellCount > CsvTable.MAX_CELLS) throw FileProblem(UiText(R.string.edit_table_too_large))
         return new
     }
+
+    /** I passi sulla tabella in un salvataggio solo: la pagina, se ne ha di più, li manda in più volte. */
+    private const val MAX_STEPS = 5_000
 }

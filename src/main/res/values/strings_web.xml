@@ -74,6 +74,7 @@
     <string name="web_page_cannot_show">The browser can\'t show this file: download it.</string>
     <string name="web_only_copy">Between documents and phone files you can only copy.</string>
     <string name="web_nothing_to_undo">There is nothing to undo.</string>
+    <string name="web_too_many_steps">Too many changes at once: save them a few at a time.</string>
     <string name="web_page_bin_locked">What the lock protects can only be restored from the phone.</string>
     <string name="web_page_places">Places</string>
     <string name="web_page_links">Shortcuts</string>

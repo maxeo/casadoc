@@ -629,6 +629,29 @@ class WebFilesTest {
         assertTrue(leftovers.toString(), leftovers.isEmpty())
     }
 
+    /** I passi sulla tabella sono contati, e così quanto può crescere: una richiesta piccola non dà ore di lavoro. */
+    @Test fun tableStepsHaveALimit() {
+        val at = top + "a.csv"
+        phone("a.csv").writeText("a;b\n")
+        val digest = edit(at).json["digest"].text!!
+        fun ask(steps: List<JsonValue>) = save(at, digest, "steps" to JsonArray(steps), "separator" to say(";"))
+        val pair = listOf(list(say("column"), number(0)), list(say("no_column"), number(0)))
+        ask(List(2_501) { pair }.flatten()).let {
+            assertEquals(409, it.status)
+            assertNotNull(it.json["error"].text)
+        }
+        // 4000 righe di 2 caselle ci stanno, di 6 no
+        ask(List(4_000) { list(say("row"), number(0)) } + List(4) { list(say("column"), number(0)) }).let {
+            assertEquals(409, it.status)
+            assertNotNull(it.json["error"].text)
+        }
+        assertEquals("a;b\n", phone("a.csv").readText())
+        // il peggio che si può chiedere, e quello che fa chi lavora tanto
+        val since = System.nanoTime()
+        assertEquals(200, ask(List(4_990) { list(say("row"), number(0)) } + List(5) { pair }.flatten()).status)
+        assertTrue(System.nanoTime() - since < 20_000_000_000)
+    }
+
     @Test fun onlyTextsAreEdited() {
         phone("a.bin").writeBytes(random(500))
         phone("a.zip").writeBytes(zip("uno.txt" to "uno"))

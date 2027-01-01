@@ -74,6 +74,7 @@
     <string name="web_page_cannot_show">Il browser non sa mostrare questo file: scaricalo.</string>
     <string name="web_only_copy">Fra i documenti e i file del telefono si può solo copiare.</string>
     <string name="web_nothing_to_undo">Non c\'è niente da annullare.</string>
+    <string name="web_too_many_steps">Troppe modifiche in una volta sola: salvane meno per volta.</string>
     <string name="web_page_bin_locked">Quello che è protetto dal blocco si ripristina solo dal telefono.</string>
     <string name="web_page_places">Posti</string>
     <string name="web_page_links">Collegamenti</string>

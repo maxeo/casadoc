@@ -26,6 +26,9 @@ class CsvTable private constructor(
     val rowCount get() = rows.size
     val columnCount = rows.maxOfOrNull { it.cells.size } ?: 0
 
+    /** Le caselle scritte: una riga può averne meno delle colonne. */
+    val cellCount get() = rows.sumOf { it.cells.size }
+
     operator fun get(row: Int, column: Int): String = rows.getOrNull(row)?.cells?.getOrNull(column)?.text.orEmpty()
 
     /** Il file intero. */

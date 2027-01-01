@@ -181,7 +181,7 @@ class WebSite(
         "/api/inside" -> change(r) { g -> within(g, body(r)) }
         "/api/leaf" -> inside(r) { g -> leaf(r, g) }
         "/api/edit" -> change(r) { g -> edit(g, body(r)) }
-        "/api/save" -> change(r) { g -> body(r, MAX_SAVE).let { b -> json(Edits.save(shelf(b.word("at")), b.word("at"), b, written.getOrPut(g) { ConcurrentHashMap.newKeySet() })) } }
+        "/api/save" -> change(r) { g -> body(r, MAX_SAVE).let { b -> json(Edits.save(shelf(b.word("at")), b.word("at"), b, written.getOrPut(g) { ConcurrentHashMap.newKeySet() }, Passage { g.inside })) } }
         else -> more?.find(r.path)?.let { way ->
             if (way.change) change(r) { g -> way.serve(r, g, body(r)) } else if (way.quiet) read(r) { way.serve(r, known(r), JsonObject()) } else inside(r) { g -> way.serve(r, g, JsonObject()) }
         } ?: throw HttpProblem(404)
