@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_piece_gone">その部分はもうありません</string>
+    <string name="sound_span_short">範囲が短すぎます</string>
+    <string name="sound_delete_all">音声をすべて削除することはできません</string>
+    <string name="sound_nothing_copied">何もコピーしていません</string>
+    <string name="sound_too_many">部分の数が多すぎます</string>
+    <string name="sound_too_short">この音声は短すぎてカットできません</string>
+    <string name="sound_no_wave">「%1$s」を最後まで読み取れません。一部が欠けている可能性があります</string>
+    <string name="sound_suffix">カット</string>
+    <string name="sound_cut">音声をカット</string>
+    <string name="sound_wave">音声の波形</string>
+    <string name="sound_overview">音声全体</string>
+    <string name="sound_zoom_in">波形を拡大</string>
+    <string name="sound_zoom_out">波形を縮小</string>
+    <string name="sound_reading">波形を読み取っています。その間も作業できます</string>
+    <string name="sound_hint">波形をドラッグして移動、2本の指で拡大、部分をタップして選択します。</string>
+    <string name="sound_hint_piece">部分の端をドラッグすると、短くしたり長くしたりできます。</string>
+    <string name="sound_keep_span">ここだけ残す</string>
+    <string name="sound_piece_of">部分 %1$d / %2$d</string>
+    <string name="sound_piece_source">「%1$s」の %2$s – %3$s</string>
+    <string name="sound_move_before">前へ移動</string>
+    <string name="sound_move_after">後ろへ移動</string>
+    <string name="sound_unfinished_title">この音声はカットの途中です</string>
+    <string name="sound_unfinished_text">前回の続きから再開するか、元の音声から最初からやり直せます。</string>
+    <string name="sound_restart">最初から</string>
+    <string name="sound_draft_kept">変更は残っています。音声をもう一度開くと再開できます</string>
+    <string name="sound_save_detail">長さ %1$s · 約 %2$s。元の音声は変わりません。</string>
+    <string name="sound_wav_plain">WAV にはタイトル、カバー、チャプターは残りません。</string>
+    <string name="sound_chapters_kept">チャプターは新しい位置に移して残します。</string>
+    <string name="sound_chapters_elsewhere">チャプターはファイルに残りますが、CasaDoc で表示できるのは M4A だけです。</string>
+    <string name="sound_cannot_play">この音声を再生できません</string>
+    <string name="websound_back">15秒戻る</string>
+    <string name="websound_on">15秒進む</string>
+    <string name="websound_second">1秒戻る、または進む</string>
+    <string name="websound_timer_off">オフ</string>
+    <string name="websound_span_from">範囲の始まり</string>
+    <string name="websound_span_to">範囲の終わり</string>
+    <string name="websound_piece">部分 %1$d</string>
+    <string name="websound_pieces">部分</string>
+    <string name="websound_hint">波形をクリックするとそこへ移動して部分を選択、ドラッグすると範囲を指定します。ホイールでスクロール、Ctrl を押しながらで拡大します。</string>
+    <string name="websound_nothing_chosen">先に部分を選ぶか、範囲を指定してください</string>
+    <string name="websound_here">音はこのパソコンから出ます</string>
+    <string name="websound_draft">下書きはスマートフォンに保存済み</string>
+    <string name="websound_previous_chapter">前のチャプター</string>
+    <string name="websound_next_chapter">次のチャプター</string>
+</resources>

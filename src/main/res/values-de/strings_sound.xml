@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_piece_gone">Dieses Stück gibt es nicht mehr</string>
+    <string name="sound_span_short">Der Abschnitt ist zu kurz</string>
+    <string name="sound_delete_all">Du kannst nicht das ganze Audio löschen</string>
+    <string name="sound_nothing_copied">Du hast nichts kopiert</string>
+    <string name="sound_too_many">Es gibt schon zu viele Stücke</string>
+    <string name="sound_too_short">Dieses Audio ist zu kurz zum Schneiden</string>
+    <string name="sound_no_wave">„%1$s“ lässt sich nicht ganz lesen: Einige Stellen können fehlen</string>
+    <string name="sound_suffix">geschnitten</string>
+    <string name="sound_cut">Audio schneiden</string>
+    <string name="sound_wave">Wellenform des Audios</string>
+    <string name="sound_overview">Das ganze Audio</string>
+    <string name="sound_zoom_in">Wellenform vergrößern</string>
+    <string name="sound_zoom_out">Wellenform verkleinern</string>
+    <string name="sound_reading">Die Wellenform wird gelesen: Du kannst schon loslegen</string>
+    <string name="sound_hint">Ziehe die Wellenform, um dich zu bewegen, zoome mit zwei Fingern, tippe auf ein Stück, um es auszuwählen.</string>
+    <string name="sound_hint_piece">Ziehe an den Rändern des Stücks, um es zu kürzen oder zu verlängern.</string>
+    <string name="sound_keep_span">Nur das behalten</string>
+    <string name="sound_piece_of">Stück %1$d von %2$d</string>
+    <string name="sound_piece_source">Aus „%1$s“, %2$s – %3$s</string>
+    <string name="sound_move_before">Nach vorn</string>
+    <string name="sound_move_after">Nach hinten</string>
+    <string name="sound_unfinished_title">Du hast dieses Audio schon geschnitten</string>
+    <string name="sound_unfinished_text">Du kannst dort weitermachen, wo du aufgehört hast, oder mit dem unveränderten Audio neu beginnen.</string>
+    <string name="sound_restart">Neu beginnen</string>
+    <string name="sound_draft_kept">Die Änderungen bleiben: Öffne das Audio wieder, um weiterzumachen</string>
+    <string name="sound_save_detail">Dauer %1$s · etwa %2$s. Das ursprüngliche Audio ändert sich nicht.</string>
+    <string name="sound_wav_plain">In einer WAV-Datei bleiben Titel, Cover und Kapitel nicht erhalten.</string>
+    <string name="sound_chapters_kept">Die Kapitel bleiben, an ihrer neuen Stelle.</string>
+    <string name="sound_chapters_elsewhere">Die Kapitel bleiben in der Datei, aber CasaDoc zeigt sie nur bei M4A an.</string>
+    <string name="sound_cannot_play">Dieses Audio lässt sich nicht abspielen</string>
+    <string name="websound_back">15 Sekunden zurück</string>
+    <string name="websound_on">15 Sekunden vor</string>
+    <string name="websound_second">Eine Sekunde zurück oder vor</string>
+    <string name="websound_timer_off">Aus</string>
+    <string name="websound_span_from">Anfang des Abschnitts</string>
+    <string name="websound_span_to">Ende des Abschnitts</string>
+    <string name="websound_piece">Stück %1$d</string>
+    <string name="websound_pieces">Stücke</string>
+    <string name="websound_hint">Klicke auf die Wellenform, um dorthin zu springen und ein Stück auszuwählen; ziehe, um einen Abschnitt zu markieren. Das Mausrad scrollt, mit Strg zoomt es.</string>
+    <string name="websound_nothing_chosen">Wähle zuerst ein Stück oder markiere einen Abschnitt</string>
+    <string name="websound_here">Der Ton kommt aus diesem Computer</string>
+    <string name="websound_draft">Entwurf auf dem Telefon gespeichert</string>
+    <string name="websound_previous_chapter">Vorheriges Kapitel</string>
+    <string name="websound_next_chapter">Nächstes Kapitel</string>
+</resources>

@@ -92,6 +92,11 @@ object ChapterWriter {
     /** [chapters]: secondo di inizio e titolo. Se il file non ha l'indice in fondo resta com'è. */
     fun write(file: File, chapters: List<Pair<Double, String>>) {
         if (chapters.size < 2) return
+        append(file, chapters(chapters).let { box -> java.nio.ByteBuffer.allocate(8 + box.size).putInt(8 + box.size).put("udta".toByteArray()).put(box).array() })
+    }
+
+    /** Mette [box] in fondo all'indice di [file], se l'indice è in fondo al file. */
+    internal fun append(file: File, box: ByteArray) {
         RandomAccessFile(file, "rw").use { f ->
             var at = 0L
             while (at + 8 <= f.length()) {
@@ -101,7 +106,6 @@ object ChapterWriter {
                 val whole = if (size == 1L) f.readLong() else size
                 if (whole < 8) return
                 if (type == "moov" && size != 1L && at + size == f.length()) {
-                    val box = box(chapters.take(MAX))
                     f.seek(f.length())
                     f.write(box)
                     f.seek(at)
@@ -113,7 +117,9 @@ object ChapterWriter {
         }
     }
 
-    private fun box(chapters: List<Pair<Double, String>>): ByteArray {
+    /** La scatola coi capitoli, al più [MAX], da mettere in una «udta». */
+    internal fun chapters(all: List<Pair<Double, String>>): ByteArray {
+        val chapters = all.take(MAX)
         val out = java.io.ByteArrayOutputStream()
         val data = java.io.DataOutputStream(out)
         for ((start, title) in chapters) {
@@ -128,8 +134,6 @@ object ChapterWriter {
         val entries = out.toByteArray()
         val size = 8 + 9 + entries.size
         out.reset()
-        data.writeInt(8 + size)
-        data.writeBytes("udta")
         data.writeInt(size)
         data.writeBytes("chpl")
         data.writeInt(1 shl 24)
