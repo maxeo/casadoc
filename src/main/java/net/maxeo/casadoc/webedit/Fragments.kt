@@ -82,7 +82,7 @@ internal class Fragments(private val out: (ByteArray) -> Unit) : OutputStream() 
                         check(b.getInt(a + 8) == 1 && s == 24) { "tfhd inatteso" }
                         id = b.getInt(a + 12)
                         to.putInt(16).put("tfhd".toByteArray()).putInt(0x020000).putInt(id)
-                        val time = checkNotNull(times[id]?.firstOrNull()) { "nessun campione per $id" }
+                        val time = checkNotNull(times[id]?.firstOrNull()) { "campione mancante: $id" }
                         to.putInt(20).put("tfdt".toByteArray()).putInt(1 shl 24).putLong(maxOf(0, time) * checkNotNull(scales[id]) / 1_000_000)
                     }
                     "trun" -> {

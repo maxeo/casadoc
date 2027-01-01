@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Debug
 import android.os.Environment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -360,7 +361,10 @@ class BrowserEditingTest {
         shell("input keyevent KEYCODE_HOME")
         Thread.sleep(2_000)
         assertTrue(p.post("claim", """{"at":${Json.compact(JsonText(p.at("prova sola.jpg")))}}""").yes("given"))
-        app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        // si chiude solo un'app tornata davvero davanti
+        val end = System.currentTimeMillis() + 20_000
+        while (runCatching { scenario.state }.getOrNull() != Lifecycle.State.RESUMED && System.currentTimeMillis() < end) Thread.sleep(100)
     }
 
     /** Tre sessioni con foto da 50 milioni di punti: la memoria resta quella di una, e i tempi si leggono nel registro. */
@@ -450,6 +454,36 @@ class BrowserEditingTest {
         reading.join(20_000)
         assertTrue("quello di prima è interrotto, non finito", broken)
         assertEquals(200, p.send("/api/edit/reached", """{"id":"$id","at":28000000}""").first)
+        p.post("close", """{"id":"$id"}""")
+    }
+
+    /** Miniature, formati ed esportazione: il file va dove lo mette il telefono, e si può scaricare. */
+    @Test fun aMontageIsExported() {
+        photo("prova uno.jpg", 1280, 720, Samples.GREEN)
+        val video = app.montageDesk.projects.create("prova esportata", listOf(net.maxeo.casadoc.video.Clip("a", File(folder, "prova uno.jpg"), 0, 2_000_000, still = true)))
+        val p = page()
+        val o = p.post("open", """{"project":"${video.id}"}""")
+        val id = o["id"].text!!
+        val file = (o["files"] as JsonObject).fields.keys.single()
+        val small = p.get("/api/edit/frame", "id" to id, "file" to file, "side" to "160").second.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+        assertEquals(160 to 90, small.width to small.height)
+        near("la miniatura", Samples.GREEN, small.getPixel(80, 45))
+        assertEquals(404, p.get("/api/edit/frame", "id" to id, "file" to "0011223344556677").first)
+        val formats = ((Json.parse(String(p.get("/api/edit/formats", "id" to id).second)) as JsonObject)["formats"] as JsonArray).items.map { it as JsonObject }
+        assertTrue("$formats", "MP4" in formats.map { it["name"].text } && formats.none { it["name"].text == "CASADOC" || it["group"].text == "SOUND" })
+        fun save(body: String) = Json.parse(String(p.send("/api/edit/save", """{"id":"$id"$body}""").second).trim().lines().last()) as JsonObject
+        assertNotNull("si salva da solo", save("")["error"])
+        assertNotNull("senza suono", save(""","format":"MP3"""")["error"])
+        val made = save(""","format":"MP4","light":true""")
+        try {
+            assertTrue(Json.compact(made), made["name"].text!!.startsWith("prova esportata"))
+            assertTrue(p.get("/api/file", "at" to made["at"].text!!).second.size > 1_000)
+            val length = android.media.MediaMetadataRetriever().run { setDataSource(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "CasaDoc/${made["name"].text}").path); extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong().also { release() } }
+            assertEquals(2000f, length.toFloat(), 100f)
+            until("finito anche sul telefono") { app.files.state.value == null }
+        } finally {
+            made["name"].text?.let { File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "CasaDoc/$it").delete() }
+        }
         p.post("close", """{"id":"$id"}""")
     }
 
