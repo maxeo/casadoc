@@ -87,6 +87,8 @@ data class DraftInfo(
     val mark: String? = null,
     /** I file entrati come livelli, se si sa quali. */
     val added: List<Added> = emptyList(),
+    /** Ci è entrata una foto che non si sa da quale file viene: dal browser non si può dire se si vedrebbe. */
+    val unknown: Boolean = false,
 )
 
 /** Un file finito in un'immagine, e il suo contenuto di allora (vedi [Drafts.mark]). */
@@ -150,6 +152,7 @@ class Drafts(val root: File) {
         "lost" to JsonArray(i.lost.map { JsonText(it.name) }), "changed" to JsonBool(i.changed), "exif" to JsonBool(i.exif),
         "ready" to i.ready?.let { JsonObject("photo" to it.photo?.let(::JsonText), "layers" to it.layers?.let(::JsonText), "whole" to if (it.whole) JsonBool(true) else null) },
         "mark" to i.mark?.let(::JsonText), "added" to i.added.takeIf { it.isNotEmpty() }?.let { all -> JsonArray(all.map { JsonObject("file" to JsonText(it.file.path), "mark" to JsonText(it.mark)) }) },
+        "unknown" to if (i.unknown) JsonBool(true) else null,
     )
 
     private fun write(p: PhotoPlace) = JsonObject("path" to p.path?.let(::JsonText), "volume" to p.volume?.let(::JsonText), "document" to p.document?.let(::JsonText), "item" to p.item?.let(::JsonText),
@@ -161,7 +164,7 @@ class Drafts(val root: File) {
         o["title"].text!!, place(o["origin"] as JsonObject), (o["target"] as? JsonObject)?.let(::place), o["format"].text?.let { f -> SaveFormat.entries.find { it.name == f } }, o["stamp"].text,
         (o["lost"] as? JsonArray)?.items.orEmpty().mapNotNull { x -> Lost.entries.find { it.name == x.text } }.toSet(), (o["changed"] as? JsonBool)?.value == true, (o["exif"] as? JsonBool)?.value == true,
         (o["ready"] as? JsonObject)?.let { ReadyPhoto(it["photo"].text, it["layers"].text, (it["whole"] as? JsonBool)?.value == true) },
-        o["mark"].text, (o["added"] as? JsonArray)?.items.orEmpty().map { x -> (x as JsonObject).let { Added(File(it["file"].text!!), it["mark"].text!!) } },
+        o["mark"].text, (o["added"] as? JsonArray)?.items.orEmpty().map { x -> (x as JsonObject).let { Added(File(it["file"].text!!), it["mark"].text!!) } }, (o["unknown"] as? JsonBool)?.value == true,
     )
 
     private fun place(o: JsonObject) = PhotoPlace(o["path"].text, o["volume"].text, o["document"].text, o["item"].text,

@@ -355,7 +355,7 @@ class DocumentShelf(
         val inner = inner(at)
         val d = inner?.owner ?: document(at)
         val name = inner?.let { Library.nameOf(it.item) } ?: d.file?.name
-        library.trash(if (name != null) library.createFile(bytes.inputStream(), name, d.folder) else library.create(d.title, d.folder).also { library.saveText(it, bytes.decodeToString()) })
+        library.trash(if (name != null) library.createFile(bytes.inputStream(), name, d.folder) else library.create(d.title, d.folder).also { library.saveText(it, bytes.decodeToString()) }, copyOf = d.id)
     }
 
     override fun beside(at: String, bytes: ByteArray): Landed {

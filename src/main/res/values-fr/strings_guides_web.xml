@@ -12,7 +12,7 @@
     <string name="guide_computer_8">Quand vous avez fini, cliquez en haut sur %1$s.</string>
     <string name="guide_computer_end">C\'est fait. Le coffre-fort, les paramètres, les sauvegardes, l\'appareil photo et le micro restent uniquement sur le téléphone.</string>
 
-    <string name="guide_otherphone">Utiliser CasaDoc depuis un autre téléphone</string>
+    <string name="guide_otherphone">CasaDoc depuis un autre téléphone</string>
     <string name="guide_otherphone_detail">L\'app entière dans le navigateur, sur une tablette aussi</string>
     <string name="guide_otherphone_1">Dans %1$s, sous %2$s, appuyez sur %3$s.</string>
     <string name="guide_otherphone_2">Appuyez sur %1$s\u00A0: une adresse apparaît.</string>

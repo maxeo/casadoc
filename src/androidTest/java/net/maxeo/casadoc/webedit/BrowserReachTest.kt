@@ -2,6 +2,8 @@ package net.maxeo.casadoc.webedit
 
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.media.MediaScannerConnection
+import android.net.Uri
 import android.os.Environment
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import net.maxeo.casadoc.RetouchTarget
@@ -61,12 +63,14 @@ class BrowserReachTest : BrowserTest() {
     }
 
     /** Comincia a modificare [f] dal telefono, con sopra [more], e la lascia a metà. */
-    private fun half(f: File, more: File? = null): String {
+    private fun half(f: File, more: File? = null) = halfWith(f, more?.let(Uri::fromFile))
+
+    private fun halfWith(f: File, more: Uri?): String {
         main { model.photoEditor.openAdding(RetouchTarget(f, model.itemOf(f), null, Environment.getExternalStorageDirectory()), emptyList()) }
         // di una lasciata prima il telefono chiede
         until("la foto sul telefono") { if (model.photoEditor.unfinished != null) model.photoEditor.discard(); model.photoEditor.session != null }
         if (more != null) {
-            main { model.photoEditor.session!!.run(PhotoCommands.addPictures(PhotoCommands.FILES of listOf(android.net.Uri.fromFile(more).toString()))) }
+            main { model.photoEditor.session!!.run(PhotoCommands.addPictures(PhotoCommands.FILES of listOf(more.toString()))) }
             until("la foto sopra") { model.photoEditor.session!!.project.layers.size == 2 }
         } else main { model.photoEditor.session!!.let { s -> s.run(PhotoCommands.opacity(PhotoCommands.LAYER of s.project.layers.first().id, PhotoCommands.VALUE of .9f)) } }
         Thread.sleep(1_000)
@@ -220,6 +224,20 @@ class BrowserReachTest : BrowserTest() {
         assertFalse(both in p.unfinished())
         assertEquals(404, p.send("/api/edit/open", """{"draft":"$both"}""").first)
         assertTrue("sul telefono c'è ancora", app.photoDesk.drafts.load(both) != null)
+    }
+
+    /** Di una foto scelta col selettore di Android non si sa il file: con lei dentro, dal browser la bozza non c'è. */
+    @Test fun aPhotoFromNowhereHidesTheDraft() {
+        val p = page()
+        val base = photo("prova base.jpg", 900, 600, Samples.BLUE)
+        var uri: Uri? = null
+        MediaScannerConnection.scanFile(app, arrayOf(photo("prova scelta.jpg", 600, 400).path), null) { _, u -> uri = u }
+        until("l'indirizzo della foto") { uri != null }
+        assertEquals("content", uri!!.scheme)
+        val draft = halfWith(base, uri)
+        assertFalse(draft in p.unfinished())
+        assertEquals(404, p.send("/api/edit/open", """{"draft":"$draft"}""").first)
+        assertEquals("sul telefono c'è ancora", 2, app.photoDesk.drafts.load(draft)!!.first.layers.size)
     }
 
     /** La bozza di una foto in una cartella nascosta dal browser non c'è, e lì dentro non si scrive. */

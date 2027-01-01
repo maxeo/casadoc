@@ -29,9 +29,15 @@ import net.maxeo.casadoc.audio.Mark
 import net.maxeo.casadoc.audio.Place
 import net.maxeo.casadoc.audio.SpokenPages
 import net.maxeo.casadoc.format.DialogueVersion
+import net.maxeo.casadoc.format.JsonObject
+import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.lock.LockScope
 import net.maxeo.casadoc.photo.Thumbnails
 import net.maxeo.casadoc.ui.ArchiveThumbnails
+import net.maxeo.casadoc.web.DocumentShelf
+import net.maxeo.casadoc.web.Edits
+import net.maxeo.casadoc.web.Passage
+import net.maxeo.casadoc.web.digest
 import net.maxeo.casadoc.widget.Listened
 import net.maxeo.casadoc.widget.ListeningSource
 import org.junit.After
@@ -79,6 +85,40 @@ class VaultTracesTest {
         made.forEach { app.library.delete(it) }
         folders.forEach { app.library.deleteFolder(it) }
         app.shareFolder().deleteRecursively()
+    }
+
+    /** Salvando dal browser la versione di prima va nel Cestino: entra in cassaforte il documento, e lì in chiaro non ne resta niente. */
+    @Test fun olderVersionsInTheTrash() {
+        val shelf = DocumentShelf(app.library, { null }, {})
+        fun edit(at: String, text: String) = Edits.save(shelf, at, JsonObject("digest" to JsonText(digest(shelf.read(at, 1 shl 20))), "text" to JsonText(text)), HashSet(), Passage { true })
+        fun old() = app.library.trashed().map { it.id }.toSet()
+        val before = old()
+        val table = file("prova tabella.csv", "a,b\n1,2\n".toByteArray()).let { app.library.idOf(it)!! }
+        val note = app.library.create("Prova appunti").also(made::add).also { app.library.saveText(it, "prima") }
+        val item = app.library.addAttachment(note, "allegato di prima".byteInputStream(), "prova.txt", null)
+        val other = file("prova altra.txt", "prima".toByteArray()).let { app.library.idOf(it)!! }
+        try {
+            edit("docs:i/$table", "a,b\n1,3\n")
+            edit("docs:i/$table", "a,b\n1,4\n")
+            val ofTable = old() - before
+            assertEquals(2, ofTable.size)
+            edit("docs:i/$note", "dopo")
+            edit("docs:a/$note/$item", "allegato di dopo")
+            val ofNote = old() - before - ofTable
+            assertEquals(2, ofNote.size)
+            edit("docs:i/$other", "dopo")
+            val ofOther = old() - before - ofTable - ofNote
+            // una rimessa fra i documenti è di chi l'ha voluta
+            val back = ofTable.first().also(made::add)
+            app.library.restore(back)
+            forget(app.library.home(table))
+            assertEquals(before + ofNote + ofOther, old())
+            assertTrue(app.library.has(back))
+            forget(app.library.home(note))
+            assertEquals("quella di un altro resta", before + ofOther, old())
+        } finally {
+            (old() - before).forEach(app.library::deleteTrashed)
+        }
     }
 
     @Test fun lastListened() {

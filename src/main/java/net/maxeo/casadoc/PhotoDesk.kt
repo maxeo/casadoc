@@ -91,12 +91,16 @@ class PhotoDesk(private val app: CasadocApp) {
         null
     }
 
-    /** In [w] sta entrando [file]: la bozza se lo ricorda, se è un file del telefono o di Documenti. Da un altro thread. */
+    /** In [w] sta entrando [file]: la bozza se lo ricorda, se è un file del telefono o di Documenti; se no ricorda che non si sa. Da un altro thread. */
     fun taking(w: PhotoWork, file: File) {
-        val base = library.projects?.base ?: return
-        if (ProjectPlace.spot(file, base).let { it !is Spot.Phone && it !is Spot.Document }) return
+        if (library.projects?.base?.let { ProjectPlace.spot(file, it) }.let { it !is Spot.Phone && it !is Spot.Document }) return takingUnknown(w)
         val one = Added(file, Drafts.mark(file))
         app.scope.launch { if (one !in w.info.added) w.info = w.info.copy(added = w.info.added + one) }
+    }
+
+    /** In [w] sta entrando una foto che non si sa da quale file viene, come quelle scelte col selettore di Android. */
+    fun takingUnknown(w: PhotoWork) {
+        app.scope.launch { if (!w.info.unknown) w.info = w.info.copy(unknown = true) }
     }
 
     /** Il file coi livelli [file]; con [own] salvando si può riscrivere lui, se non se ne perde niente. Bloccante. */
