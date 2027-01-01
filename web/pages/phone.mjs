@@ -225,7 +225,15 @@ export class Phone {
           this.lose = false;
           return r.destroy();
         }
-        return json(b.live ? { revision: this.revision } : this.state());
+        const answer = b.live ? { revision: this.revision } : this.state();
+        // mentre la risposta è in viaggio sul telefono cambia ancora qualcosa
+        if (this.ahead) {
+          this.revision++;
+          this.ahead();
+          this.news({ revision: this.revision });
+          await new Promise((ok) => setTimeout(ok, 150));
+        }
+        return json(answer);
       }
       case "picture": case "sample": return r.writeHead(200, { "Content-Type": "image/jpeg" }).end(this.jpeg);
       case "selection": {

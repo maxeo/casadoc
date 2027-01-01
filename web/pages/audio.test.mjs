@@ -289,6 +289,17 @@ const tests = {
     await p.end();
   },
 
+  async "una notizia arrivata prima della risposta non si perde"() {
+    const p = await open();
+    await p.ready();
+    p.phone.reading = 0;
+    p.phone.ahead = () => { p.phone.reading = null; p.phone.ahead = null; };
+    await p.seek(20 * S);
+    await p.click("split");
+    await p.until(async () => { const { edit } = await import("/edit/shell.js"); return edit.state.project.pieces.length === 2 && edit.state.reading == null; });
+    await p.end();
+  },
+
   async "si salva come un file nuovo, nel formato che si vuole"() {
     const p = await open();
     const { page, phone } = p;
