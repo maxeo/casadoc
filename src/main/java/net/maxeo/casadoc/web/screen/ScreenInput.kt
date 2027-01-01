@@ -13,7 +13,8 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inspector.WindowInspector
 import android.webkit.WebView
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonBool
 import net.maxeo.casadoc.format.JsonNumber
@@ -21,7 +22,6 @@ import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.JsonValue
 import org.json.JSONTokener
-import kotlin.coroutines.resume
 
 /**
  * Tocchi, tasti e testo del browser dentro le finestre dell'app che stanno sullo schermo [display]. Si danno alle finestre da dentro il processo:
@@ -54,17 +54,22 @@ internal class ScreenInput(private val display: () -> Int, private val back: () 
     private fun JsonObject.number(name: String) = (this[name] as? JsonNumber)?.raw?.toDoubleOrNull()?.takeIf { it.isFinite() }
     private fun JsonObject.word(name: String) = (this[name] as? JsonText)?.value
 
-    private var typedAt = 0L
+    private var drawn: CompletableDeferred<Unit>? = null
     private var keyed = false
 
     /**
      * Un campo di Compose sa che cosa contiene solo dal fotogramma dopo: un tasto dato subito dopo una lettera, come succede quando la rete li porta
-     * insieme, lavorerebbe sul testo di prima e la cancellerebbe. Qui si aspetta, due fotogrammi al massimo.
+     * insieme, lavorerebbe sul testo di prima e la cancellerebbe. Si aspettano due fotogrammi e non un tempo: un telefono lento ci mette di più.
      */
     private suspend fun settle(key: Boolean) {
-        if ((key || keyed) && SystemClock.uptimeMillis() - typedAt < 50) repeat(2) { suspendCancellableCoroutine { go -> Choreographer.getInstance().postFrameCallback { go.resume(Unit) } } }
-        typedAt = SystemClock.uptimeMillis()
+        if (key || keyed) drawn?.let { withTimeoutOrNull(1000) { it.await() } }
         keyed = key
+    }
+
+    private fun written() {
+        val done = CompletableDeferred<Unit>()
+        drawn = done
+        Choreographer.getInstance().run { postFrameCallback { postFrameCallback { done.complete(Unit) } } }
     }
 
     suspend fun take(e: JsonObject) {
@@ -75,9 +80,9 @@ internal class ScreenInput(private val display: () -> Int, private val back: () 
         when (e.word("t")) {
             "touch" -> touch(e)
             "wheel" -> wheel(e)
-            "key" -> key(e)
-            "text" -> typed { it.commitText(e.word("text").orEmpty().take(MAX_TEXT), 1) }
-            "compose" -> typed { it.setComposingText(e.word("text").orEmpty().take(MAX_TEXT), 1) }
+            "key" -> key(e).also { written() }
+            "text" -> typed { it.commitText(e.word("text").orEmpty().take(MAX_TEXT), 1) }.also { written() }
+            "compose" -> typed { it.setComposingText(e.word("text").orEmpty().take(MAX_TEXT), 1) }.also { written() }
             "back" -> goBack()
             "keyboard" -> keyboard(e.number("h")?.toInt()?.coerceIn(0, 4000) ?: 0)
         }
