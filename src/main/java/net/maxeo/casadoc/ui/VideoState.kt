@@ -70,8 +70,8 @@ private const val REWIND_PIECE = 250L
 /** Una traccia audio o di sottotitoli da scegliere. */
 class VideoTrack(val group: TrackGroup, val label: String, val detail: String?, val selected: Boolean, val supported: Boolean)
 
-/** Un video aperto: il lettore e quello che la schermata mostra. Vive quanto la pagina; [close] libera sempre tutto. */
-class VideoState(private val context: Context, private val content: Content, private val title: String, private val positions: Positions, private val scope: CoroutineScope, private val resume: Boolean) : Player.Listener {
+/** Un video aperto: il lettore e quello che la schermata mostra. Vive quanto la pagina; [close] libera sempre tutto. [mayPlay] dice se si può suonare. */
+class VideoState(private val context: Context, private val content: Content, private val title: String, private val positions: Positions, private val scope: CoroutineScope, private val resume: Boolean, private val mayPlay: () -> Boolean) : Player.Listener {
     /** Null per un contenuto senza file: intorno non ha niente, e di lui non resta niente. */
     private val file = content.file.takeIf { content.leavesTraces }
     val player = LocalPlayer.create(context, video = true)
@@ -145,7 +145,7 @@ class VideoState(private val context: Context, private val content: Content, pri
             if (resume) positions.get(content) else 0.0
         }
         if (closed) return
-        player.playWhenReady = play
+        player.playWhenReady = play && mayPlay()
         load((start * 1000).toLong())
     }
 
@@ -175,6 +175,7 @@ class VideoState(private val context: Context, private val content: Content, pri
     fun toggle() = if (player.playWhenReady && player.playbackState != Player.STATE_ENDED) pause() else play()
 
     fun play() {
+        if (!mayPlay()) return
         if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
         player.play()
     }

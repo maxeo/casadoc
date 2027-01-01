@@ -3,6 +3,7 @@ package net.maxeo.casadoc.web
 import android.Manifest
 import android.content.Intent
 import android.hardware.display.DisplayManager
+import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import androidx.lifecycle.ViewModelProvider
@@ -20,8 +21,11 @@ import net.maxeo.casadoc.edit.Draft
 import net.maxeo.casadoc.edit.EditTarget
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.TextEncoding
+import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.JsonBool
 import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.library.createVideo
 import net.maxeo.casadoc.smoke.Samples
 import net.maxeo.casadoc.ui.Notice
 import net.maxeo.casadoc.ui.Reserved
@@ -29,6 +33,8 @@ import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.files.Place
 import net.maxeo.casadoc.ui.soundedit.SoundTake
 import net.maxeo.casadoc.video.Clip
+import net.maxeo.casadoc.video.VideoProject
+import net.maxeo.casadoc.video.VideoProjects
 import net.maxeo.casadoc.web.screen.ScreenBar
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -173,10 +179,15 @@ class ScreenReachTest : ScreenKit() {
     /** Si tocca [play], ma non parte: lo dice, e al posto suo non c'è [pause]. */
     private fun staysSilent(play: Int, pause: Int) {
         press(text(play))
+        isSilent(pause)
+    }
+
+    /** Anche quello che partirebbe da solo. */
+    private fun isSilent(pause: Int) {
+        until("dice perché") { text(R.string.screen_sound_taken) in said() }
         Thread.sleep(1500)
         val said = ask { said() }
         assertFalse("parte: $said", text(pause) in said)
-        assertTrue("non dice perché: $said", text(R.string.screen_sound_taken) in said)
     }
 
     /** Quando il telefono ha finito si suona. L'avviso di prima può coprire il pulsante: si aspetta che se ne vada. */
@@ -218,6 +229,62 @@ class ScreenReachTest : ScreenKit() {
             }
         } finally {
             app.montageDesk.projects.delete(video.id)
+        }
+    }
+
+    /** Un video da guardare parte da solo. */
+    @Test fun aVideoAsksThePhone() {
+        val video = Samples.video(File(folder.also { it.mkdirs() }, "prova.mp4"))
+        whileThePhonePlays {
+            open()
+            ask { model.openFile(video, offer = false) }
+            isSilent(R.string.audio_pause)
+            assertTrue("il telefono si ferma", ask { app.fileAudio.state.value.playing })
+            staysSilent(R.string.common_play, R.string.audio_pause)
+            assertTrue("il telefono si ferma", ask { app.fileAudio.state.value.playing })
+            ask { app.fileAudio.pause() }
+            playsNow(R.string.common_play, R.string.audio_pause)
+        }
+    }
+
+    @Test fun aReadyVideoAsksThePhone() {
+        val photo = Samples.photo(File(folder.also { it.mkdirs() }, "prova.jpg"))
+        whileThePhonePlays {
+            open()
+            ask { model.ready.start(listOf(Uri.fromFile(photo))) }
+            until("il video pronto", 60) { model.ready.session?.project != null }
+            isSilent(R.string.studio_pause)
+            assertTrue("il telefono si ferma", ask { app.fileAudio.state.value.playing })
+            ask { app.fileAudio.pause() }
+            playsNow(R.string.common_play, R.string.studio_pause)
+        }
+    }
+
+    @Test fun aMontageInADocumentAsksThePhone() {
+        val photo = Samples.photo(File(folder.also { it.mkdirs() }, "prova.jpg"))
+        val project = VideoProject(VideoProjects.newId(), "Montaggio da lontano", listOf(Clip("a", photo, 0, 30_000_000, still = true)))
+        val id = app.library.createVideo(project, project.name, null, take = false, Progress()) { _, _ -> }.also { documents += it }
+        whileThePhonePlays {
+            open()
+            ask { model.openEntry(id) }
+            until("il documento") { model.session?.id == id }
+            staysSilent(R.string.common_play, R.string.audio_pause)
+            assertTrue("il telefono si ferma", ask { app.fileAudio.state.value.playing })
+            ask { app.fileAudio.pause() }
+            playsNow(R.string.common_play, R.string.audio_pause)
+        }
+    }
+
+    @Test fun theVideoTrimAsksThePhone() {
+        val video = Samples.video(File(folder.also { it.mkdirs() }, "prova.mp4"))
+        whileThePhonePlays {
+            open()
+            ask { model.retouching.open(RetouchTarget(video, model.itemOf(video), null, Environment.getExternalStorageDirectory()), FileKind.VIDEO) }
+            until("il taglio") { model.retouching.video != null }
+            staysSilent(R.string.retouch_play_kept, R.string.audio_pause)
+            assertTrue("il telefono si ferma", ask { app.fileAudio.state.value.playing })
+            ask { app.fileAudio.pause() }
+            playsNow(R.string.retouch_play_kept, R.string.audio_pause)
         }
     }
 
