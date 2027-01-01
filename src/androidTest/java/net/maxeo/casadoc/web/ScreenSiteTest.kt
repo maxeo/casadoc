@@ -128,7 +128,8 @@ class ScreenSiteTest : ScreenKit() {
         val end = System.currentTimeMillis() + 10_000
         while (app.recordings.state.value == null && System.currentTimeMillis() < end) Thread.sleep(100)
         assumeTrue("questo emulatore non ha un microfono", app.recordings.state.value != null)
-        try {
+        val known = app.library.list().map { it.id }.toSet()
+        val seen = runCatching {
             Thread.sleep(1_500)
             scenario.onActivity { app.recordings.togglePause(Reserved(it)) }
             until("in pausa") { app.recordings.state.value?.paused == true }
@@ -141,14 +142,17 @@ class ScreenSiteTest : ScreenKit() {
             assertFalse("il titolo: $said", said.any { "Prova riservata" in it })
             assertEquals("si scarica", before, list("docs").keys)
             assertTrue("è ancora in pausa", app.recordings.state.value!!.run { paused && elapsed() == length })
-        } finally {
-            val known = app.library.list().map { it.id }.toSet()
+        }
+        try {
             ActivityScenario.launch(MainActivity::class.java).use { s ->
                 s.onActivity { app.recordings.stop(Reserved(it)) }
                 until("salvata") { app.recordings.state.value == null }
                 until("fra i documenti") { app.library.list().any { it.id !in known } }
             }
+        } finally {
             documents += app.library.list().map { it.id }.filter { it !in known }
+            // quello che si è visto da lontano conta più di come finisce la registrazione
+            seen.getOrThrow()
         }
     }
 
