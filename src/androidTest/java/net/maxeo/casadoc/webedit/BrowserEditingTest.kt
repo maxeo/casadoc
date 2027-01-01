@@ -371,7 +371,8 @@ class BrowserEditingTest : BrowserTest() {
         fun state() = Json.parse(String(p.get("/api/edit/state", "id" to id).second)) as JsonObject
         until("l'onda") { app.soundDesk.maps.known(f) != null }
         val tag = (o["files"] as JsonObject).fields.keys.single()
-        until("letta") { ((state()["files"] as JsonObject)[tag] as JsonObject).yes("wave") }
+        val end = System.currentTimeMillis() + 10_000
+        while (!((state()["files"] as JsonObject)[tag] as JsonObject).yes("wave")) { assertTrue("letta", System.currentTimeMillis() < end); Thread.sleep(50) }
         assertEquals(3_000f, p.get("/api/edit/wave", "id" to id, "file" to tag).second.size.toFloat(), 2f)
         assertEquals(404, p.get("/api/edit/wave", "id" to id, "file" to "0011223344556677").first)
         // un gesto è un passo solo

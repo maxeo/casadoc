@@ -106,6 +106,14 @@ class SoundMapTest {
         val f = folder.newFile("b.m4a")
         f.writeBytes(ByteArrayOutputStream().also { o -> DataOutputStream(o).run { writeInt(8); writeBytes("moov") } }.toByteArray())
         SoundTags().put(f, SaveFormat.M4A, 1, SoundGap(2048, 700, 44_100))
+        // un file corto ha l'indice in testa: passa in fondo, e il suono resta dov'era
+        val s = folder.newFile("corto.m4a")
+        s.writeBytes(ByteArrayOutputStream().also { o -> DataOutputStream(o).run { writeInt(16); writeBytes("moov"); writeInt(8); writeBytes("skip"); writeInt(12); writeBytes("mdat"); writeInt(77) } }.toByteArray())
+        tags.put(s, SaveFormat.M4A, 3_000_000)
+        val b = s.readBytes()
+        assertEquals(listOf("free", "mdat", "moov", "skip"), listOf(4, 20, 32, 40).map { String(b, it, 4, Charsets.ISO_8859_1) })
+        assertEquals(b.size - 28, java.nio.ByteBuffer.wrap(b).getInt(28))
+        assertEquals(listOf("Uno", "Due"), Mp4.chapters(s).map { it.title })
         val text = String(f.readBytes(), Charsets.ISO_8859_1)
         assertTrue("iTunSMPB" in text && " 00000000 00000800 000002BC 000000000000AC44 00000000" in text)
     }
