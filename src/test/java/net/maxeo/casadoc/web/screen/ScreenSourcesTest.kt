@@ -108,8 +108,8 @@ class ScreenSourcesTest {
         assertEquals(listOf("AppViewModel.kt", "ui/apps/AppsViewModel.kt", "ui/cloud/RemoteFiles.kt", "ui/files/FilesViewModel.kt"), using("""\bapp\.files\b(?!\.|::)"""))
         for (file in listOf("AppViewModel.kt", "ui/apps/AppsViewModel.kt", "ui/files/FilesViewModel.kt")) assertTrue(file, "WindowJobs(app.files, viewer, viewModelScope)" in sources.getValue(file))
         assertEquals(listOf("ui/files/FileService.kt"), using("""as CasadocApp\)\.files\b"""))
-        // l'ascolto: il telefono, i suoi widget, il blocco e la Cassaforte
-        assertEquals(listOf("MainActivity.kt", "VaultItems.kt", "VaultTransfers.kt", "audio/Recordings.kt", "audio/WindowSound.kt", "backup/BackupSettings.kt", "lock/AppLock.kt", "widget/WidgetActivity.kt", "widget/Widgets.kt"),
+        // l'ascolto: il telefono, i suoi widget, il blocco, la Cassaforte, e chi pulisce la cache, che guarda solo che cosa si ascolta
+        assertEquals(listOf("CacheTraces.kt", "MainActivity.kt", "VaultItems.kt", "VaultTransfers.kt", "audio/Recordings.kt", "audio/WindowSound.kt", "backup/BackupSettings.kt", "lock/AppLock.kt", "widget/WidgetActivity.kt", "widget/Widgets.kt"),
             using("""\bapp\.(player|fileAudio|speech|books)\b"""))
         assertEquals(listOf("audio/FilePlaybackService.kt", "audio/PlaybackService.kt", "audio/SpeechSession.kt"), using("""as (net\.maxeo\.casadoc\.)?CasadocApp\)\.(player|fileAudio|speech|books)\b"""))
         assertEquals(listOf("CasadocApp.kt", "audio/WindowSound.kt"), using("""(?<!class )\b(AudioPlayer|FileAudioPlayer|SpeechReader)\("""))
