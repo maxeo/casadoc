@@ -8,6 +8,7 @@ import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.l10n.UiText
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.util.UUID
 
@@ -35,7 +36,22 @@ class Trash(private val volume: File, private val now: () -> Long = System::curr
     private val root get() = File(volume, "$FOLDER/cestino")
 
     /** Sposta [file] nel cestino. Se non si può, il file resta dov'è. */
-    fun put(file: File) {
+    fun put(file: File) = enter(file) { if (!Renames.rename(file, it)) throw IOException() }
+
+    /** Mette nel cestino [bytes], quello che c'era in [file] prima di riscriverlo. [file] resta dov'è. */
+    fun keep(file: File, bytes: ByteArray) = enter(file) { copy ->
+        try {
+            FileOutputStream(copy).use {
+                it.write(bytes)
+                it.fd.sync()
+            }
+        } catch (e: IOException) {
+            copy.delete()
+            throw e
+        }
+    }
+
+    private fun enter(file: File, move: (File) -> Unit) {
         if (!file.present()) throw FileProblem(UiText(R.string.common_named_file_gone, file.name))
         if (owns(file) || FileTree.isReserved(file) || volume.path == file.path || volume.path.startsWith(file.path + File.separator)) throw FileProblem(UiText(R.string.files_cannot_be_deleted, file.name))
         val home = File(root, UUID.randomUUID().toString())
@@ -44,7 +60,7 @@ class Trash(private val volume: File, private val now: () -> Long = System::curr
         try {
             // relativo alla memoria: una scheda SD messa in un altro telefono ha un altro percorso
             File(home, INFO).writeText(Json.write(JsonObject("path" to JsonText(file.relativeTo(volume).invariantSeparatorsPath), "deleted" to JsonNumber(now()))))
-            if (!Renames.rename(file, File(inside, file.name))) throw IOException()
+            move(File(inside, file.name))
         } catch (e: IOException) {
             // solo la cartella appena fatta, mai il file: se è vuota va via, se no resta nel cestino
             if (inside.list()?.isEmpty() == true) FileTree.delete(home)

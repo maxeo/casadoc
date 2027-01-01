@@ -82,6 +82,9 @@ class WebSite(
     /** Quello che ognuno può ancora annullare, dal più vecchio. Più arrivi partiti insieme sono un passo solo. */
     private val steps = ConcurrentHashMap<Guest, ArrayDeque<Step>>()
 
+    /** Le impronte di quello che ognuno ha scritto: riscrivendolo non serve tenerne una copia nel Cestino. */
+    private val written = ConcurrentHashMap<Guest, MutableSet<String>>()
+
     private class Step(val batch: String?, val undo: ArrayList<Undo>)
 
     private val zips = ConcurrentHashMap<String, Zip>()
@@ -120,6 +123,7 @@ class WebSite(
         openings.tidy()
         inner.tidy()
         steps.keys.removeAll { !it.inside }
+        written.keys.removeAll { !it.inside }
     }
 
     /** Il sito si spegne: di quello che si guardava non resta niente. */
@@ -127,6 +131,7 @@ class WebSite(
         openings.clear()
         inner.clear()
         steps.clear()
+        written.clear()
     }
 
     /** Sul telefono è cambiato qualcosa: le pagine aperte rileggono quello che mostrano. Da qualunque thread. */
@@ -176,7 +181,7 @@ class WebSite(
         "/api/inside" -> change(r) { g -> within(g, body(r)) }
         "/api/leaf" -> inside(r) { g -> leaf(r, g) }
         "/api/edit" -> change(r) { g -> edit(g, body(r)) }
-        "/api/save" -> change(r) { _ -> body(r, MAX_SAVE).let { b -> json(Edits.save(shelf(b.word("at")), b.word("at"), b)) } }
+        "/api/save" -> change(r) { g -> body(r, MAX_SAVE).let { b -> json(Edits.save(shelf(b.word("at")), b.word("at"), b, written.getOrPut(g) { ConcurrentHashMap.newKeySet() })) } }
         else -> more?.find(r.path)?.let { way ->
             if (way.change) change(r) { g -> way.serve(r, g, body(r)) } else if (way.quiet) read(r) { way.serve(r, known(r), JsonObject()) } else inside(r) { g -> way.serve(r, g, JsonObject()) }
         } ?: throw HttpProblem(404)

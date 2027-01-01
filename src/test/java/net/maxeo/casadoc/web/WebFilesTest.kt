@@ -585,6 +585,50 @@ class WebFilesTest {
         assertNotNull(edit(at, asText = true).json["id"].text)
     }
 
+    /** Quello che non si apre in modifica non si riscrive nemmeno chiedendolo a mano. */
+    @Test fun onlyTextsAreSaved() {
+        val pdf = "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
+        phone("contratto.pdf").writeText(pdf)
+        val inside = "docs:i/" + kit.library.createFile(pdf.byteInputStream(), "contratto.pdf", null)
+        for (at in listOf(top + "contratto.pdf", inside)) {
+            assertEquals(409, edit(at).status)
+            for (more in listOf(arrayOf(), arrayOf("both" to JsonBool(true), "base" to say(pdf)))) assertEquals(409, save(at, digest(pdf.toByteArray()), "text" to say("perso"), *more).status)
+            assertEquals(pdf, b.get("/api/file", "at" to at).text)
+        }
+        assertEquals(1, b.list(top).keys.count { "contratto" in it })
+        assertTrue(bin("phone").isEmpty() && bin("docs").isEmpty())
+    }
+
+    /** Quello che c'era prima si ritrova nel Cestino: una volta sola, finché a riscriverlo è chi l'ha scritto. */
+    @Test fun whatIsRewrittenGoesToTheBin() {
+        val note = "docs:i/" + kit.library.create("Spesa").also { kit.library.saveText(it, "prima") }
+        val file = "docs:i/" + kit.library.createFile("prima".byteInputStream(), "foglio.txt", null)
+        phone("Foto/riga.txt").writeText("prima")
+        for (at in listOf(top + "Foto/riga.txt", note, file)) {
+            val side = at.substringBefore(':')
+            val before = bin(side).size
+            var s = save(at, edit(at).json["digest"].text!!, "text" to say("uno")).json
+            s = save(at, s["digest"].text!!, "text" to say("due")).json
+            assertEquals(at, before + 1, bin(side).size)
+            // l'ha cambiato qualcun altro: anche la sua versione resta
+            when (at) {
+                note -> kit.library.saveText(at.drop(7), "telefono")
+                file -> kit.library.replaceFile(at.drop(7), "telefono".toByteArray()) { true }
+                else -> phone("Foto/riga.txt").writeText("telefono")
+            }
+            save(at, digest("telefono".toByteArray()), "text" to say("tre"))
+            assertEquals("tre", b.get("/api/text", "at" to at).text)
+            val all = bin(side)
+            assertEquals(at, before + 2, all.size)
+            // ripristinati stanno accanto a quello di adesso
+            val folder = if (side == "docs") "docs" else top + "Foto"
+            b.post("/api/restore", ats(*all.map { it["at"].text!! }.toTypedArray()))
+            val texts = (b.get("/api/list", "at" to folder).json["items"] as JsonArray).items.map { it as JsonObject }.filter { !it.yes("folder") }.map { b.get("/api/text", "at" to it["at"].text!!).text }
+            assertTrue("$at $texts", texts.containsAll(listOf("prima", "telefono", "tre")))
+        }
+        assertTrue(leftovers.toString(), leftovers.isEmpty())
+    }
+
     @Test fun onlyTextsAreEdited() {
         phone("a.bin").writeBytes(random(500))
         phone("a.zip").writeBytes(zip("uno.txt" to "uno"))
