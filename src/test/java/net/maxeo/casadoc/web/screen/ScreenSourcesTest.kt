@@ -14,11 +14,16 @@ class ScreenSourcesTest {
     private val sources = root.walk().filter { it.extension == "kt" }.associate { it.relativeTo(root).invariantSeparatorsPath to it.readText() }
     private fun using(what: String) = Regex(what).let { r -> sources.filterValues(r::containsMatchIn).keys.sorted() }
 
-    /** Cassaforte, impostazioni, copie di sicurezza, «Dal computer»: ogni pezzo di schermata vuole il lasciapassare, che nasce solo da una finestra del telefono. */
+    /** Cassaforte, impostazioni, copie di sicurezza, «Dal computer», collegamenti di rete: ogni pezzo di schermata vuole il lasciapassare, che nasce solo da una finestra del telefono. */
     @Test fun reservedScreensAskForThePass() {
-        val places = listOf("ui/vault/", "ui/backup/", "ui/web/", "ui/settings/", "ui/developer/", "ui/SettingsScreen.kt", "ui/lock/LockSettings.kt")
+        val places = listOf("ui/vault/", "ui/backup/", "ui/web/", "ui/settings/", "ui/developer/", "ui/cloud/", "ui/SettingsScreen.kt", "ui/lock/LockSettings.kt")
         // pezzi senza contenuto, usati anche altrove
-        val free = setOf("SettingsButton", "SettingsDivider", "Version", "Toggle", "Choice",
+        val free = setOf(
+            // in ui/cloud, i pezzi del modulo e delle finestre che stanno dentro a quelle schermate
+            "Fields", "Field", "KeyFile", "Fingerprint", "FingerprintDialog", "RemoteCard", "Trouble", "RenameDialog", "DeleteDialog",
+            // il percorso, che c'è anche nel selettore del telefono
+            "PathBar",
+            "SettingsButton", "SettingsDivider", "Version", "Toggle", "Choice",
             // chi modifica che cosa: la domanda la deve vedere anche chi guarda
             "HandDialogs")
         val composable = Regex("""@Composable\s+(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:private|internal|public|inline|override)\s+)*fun\s+(?:<[^>]+>\s+)?(?:(\w+)\.)?(\w+)\(""")
@@ -83,6 +88,15 @@ class ScreenSourcesTest {
             val at = files.indexOf("fun $name").also { assertTrue(name, it > 0) }
             assertTrue(name, "visible?." in files.substring(at, files.indexOf("\n    }\n", at)))
         }
+    }
+
+    /** I collegamenti di rete da un browser non ci sono: nasce senza chi li apre, e nessun altro li usa per conto suo. */
+    @Test fun networkPlacesAreOnlyOnThePhone() {
+        assertEquals(listOf("ui/files/FilesViewModel.kt"), using("""(?<!class )\bRemoteFiles\("""))
+        assertTrue("val remote = if (viewer == null) RemoteFiles(" in sources.getValue("ui/files/FilesViewModel.kt"))
+        assertEquals(listOf("ui/cloud/RemoteFiles.kt"), using("""(?<!class )\bRemoteForm\("""))
+        assertEquals(listOf("backup/auto/AutoBackups.kt", "edit/EditStore.kt", "media/LocalPlayer.kt", "ui/backup/AutoBackupPanel.kt", "ui/cloud/RemoteFiles.kt", "ui/cloud/RemoteForm.kt", "ui/files/Choosing.kt", "ui/files/Delivery.kt"),
+            using("""\.remotes\b(?!\()"""))
     }
 
     /** Gli appunti del telefono: li scrive copyText, che per chi guarda non ci passa, e li sorveglia la cassaforte. */

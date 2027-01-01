@@ -198,8 +198,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     @Volatile private var volumes: List<Volume> = emptyList()
     private val operations = FileOperations(::volumeOf)
 
-    /** I collegamenti e la loro cartella aperta. */
-    val remote = RemoteFiles(app, viewModelScope, operations, storage::scan, viewer)
+    /** I collegamenti e la loro cartella aperta; null per chi guarda da un browser, che non ne vede, non ne apre e non ne aggiunge. */
+    val remote = if (viewer == null) RemoteFiles(app, viewModelScope, operations, storage::scan) else null
 
     init {
         viewModelScope.launch { jobs.revision.drop(1).collectLatest { refresh() } }
@@ -233,8 +233,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
             }
             choice?.let {
                 it.places = withContext(Dispatchers.IO) {
-                    remote.read()
-                    it.read(volumes, storage.primary, favorites, remote.list.value.orEmpty(), granted)
+                    remote?.read()
+                    it.read(volumes, storage.primary, favorites, remote?.list?.value.orEmpty(), granted)
                 }
                 // appena dato l'accesso, Download si vede com'è
                 if (granted && place == Place.Downloads) return@launch move(Place.Folder(File(storage.primary, android.os.Environment.DIRECTORY_DOWNLOADS)))
@@ -264,6 +264,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     private fun allowed(to: Place) = visible == null || when (to) {
         is Place.Folder -> visible.reaches(to.file)
         is Place.Search -> to.root == null || visible.reaches(to.root)
+        is Place.Remote, is Place.Connect -> false
         else -> true
     }
 
@@ -358,7 +359,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         bins = null
         trashPart = null
         problem = null
-        remote.moved(to)
+        remote?.moved(to)
         load()
     }
 
@@ -370,6 +371,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
 
     /** Cerca fra i file della cartella di un collegamento che si vede; null chiude la ricerca. */
     fun searchRemote(text: String?) {
+        val remote = remote ?: return
         remote.query = text
         selected = emptySet()
         if (entries != null) entries = remote.shown(order)
@@ -396,8 +398,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
                 move(if (cleaning) Place.Cleanup else if (p.file == top || p.file.parentFile == null || !p.file.startsWith(top)) Place.Home else Place.Folder(p.file.parentFile!!))
             }
             is Place.Search -> move(p.root?.let(Place::Folder) ?: Place.Home)
-            is Place.Remote -> if (remote.query != null) searchRemote(null) else move(if (p.steps.size > 1) p.copy(steps = p.steps.dropLast(1)) else Place.Home)
-            is Place.Connect -> if (remote.form?.back() != true) move(Place.Home)
+            is Place.Remote -> if (remote?.query != null) searchRemote(null) else move(if (p.steps.size > 1) p.copy(steps = p.steps.dropLast(1)) else Place.Home)
+            is Place.Connect -> if (remote?.form?.back() != true) move(Place.Home)
             else -> move(if (cleaning) Place.Cleanup else Place.Home)
         }
     }
@@ -501,7 +503,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
             try {
                 when (p) {
                     Place.Home -> home = withContext(Dispatchers.IO) {
-                        remote.read()
+                        remote?.read()
                         readHome()
                     }
                     is Place.Folder -> {
@@ -584,7 +586,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
                     }.keeping(::sees).after(similar))
                     is Place.Search -> find(rootsOf(p))
                     Place.Downloads -> entries = emptyList()
-                    is Place.Remote -> try {
+                    is Place.Remote -> if (remote != null) try {
                         remote.load(p) { more ->
                             entries = fitting(remote.shown(order))
                             partial = more
@@ -837,8 +839,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     private fun readPastePlaces() {
         viewModelScope.launch {
             pastePlaces = withContext(Dispatchers.IO) {
-                remote.read()
-                savePlaces(true, volumes.ifEmpty { storage.volumes() }, storage.primary, favorites, remote.list.value.orEmpty())
+                remote?.read()
+                savePlaces(true, volumes.ifEmpty { storage.volumes() }, storage.primary, favorites, remote?.list?.value.orEmpty())
             }
         }
     }
@@ -896,7 +898,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
             jobs.say(UiText(refused))
             return false
         }
-        if (c.from != null || folder == null) remote.transfer(c, to)
+        if (c.from != null || folder == null) (remote ?: return false.also { viewer?.refused() }).transfer(c, to)
         else if (c.mode == PasteMode.EXTRACT) extract(c.files.first(), folder)
         else transfer(c, folder, move)
         return true
