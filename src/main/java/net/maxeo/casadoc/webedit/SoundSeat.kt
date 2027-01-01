@@ -3,7 +3,6 @@ package net.maxeo.casadoc.webedit
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.CasadocApp
@@ -178,8 +177,6 @@ class SoundSeat(
     override fun keep(w: SoundWork) = desk.keep(w)
     override fun file(name: String) = reach.file(name)
     override fun measure(w: SoundWork) = desk.measure(w)
-    override fun task(block: suspend () -> Unit): Job = super.task(block)
-    override fun say(text: UiText) = super.say(text)
 
     // ---------------------------------------------------------------- finire
 

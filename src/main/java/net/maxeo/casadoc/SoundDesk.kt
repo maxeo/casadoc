@@ -211,7 +211,7 @@ class SoundDesk(private val app: CasadocApp) : SoundMedia {
             throw e
         }
         spoken(o, format)?.let { (d, a) -> return record(d, a, title, word, measured.length, size, ::write) }
-        val made = places.place(o.path?.let(::File), o.item, o.document, o.volume?.let(::File), title, word, format.extension, FileTypes.mimeOf("x.${format.extension}"), size, o.nowhere, write = ::write)
+        val made = places.place(o.path?.let(::File), o.item, o.document, o.volume?.let(::File), title, word, format.extension, FileTypes.mimeOf("x.${format.extension}") ?: "application/octet-stream", size, o.nowhere, write = ::write)
         return if (made is File) PhotoPlace(made.path, o.volume) else if (o.document != null) PhotoPlace(null, document = o.document, item = made as String) else PhotoPlace(null, item = made as String)
     }
 

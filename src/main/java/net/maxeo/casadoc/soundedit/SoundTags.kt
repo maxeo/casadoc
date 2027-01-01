@@ -10,6 +10,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.io.RandomAccessFile
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.Base64
 
 /**
@@ -40,7 +42,7 @@ class SoundTags(val title: String? = null, val artist: String? = null, val album
         val temp = File(file.parentFile, "${file.name}.tags")
         try {
             file.inputStream().buffered(1 shl 16).use { from -> temp.outputStream().buffered(1 shl 16).use { work(from, it) } }
-            if (!temp.renameTo(file)) throw IOException("tags")
+            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
         } finally {
             temp.delete()
         }

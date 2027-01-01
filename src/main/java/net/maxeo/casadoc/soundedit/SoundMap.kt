@@ -13,8 +13,8 @@ import kotlin.math.abs
  * Quello che si sa di un audio dopo averlo letto tutto: quanto dura davvero, i picchi dell'onda ([PEAKS] al secondo, da 0 a 255), e ogni tanto un segno, che è un
  * attimo di suono col suo posto. Spostandosi in un MP3 o in un AAC non si sa mai dove si è di preciso: ritrovando un segno sì.
  */
-class SoundMap(val rate: Int, val channels: Int, val frames: Long, val peaks: ByteArray, internal val marks: List<Mark>) {
-    internal class Mark(val frame: Long, val sound: ShortArray)
+class SoundMap(val rate: Int, val channels: Int, val frames: Long, val peaks: ByteArray, val marks: List<Mark>) {
+    class Mark(val frame: Long, val sound: ShortArray)
 
     val length get() = frames * 1_000_000 / rate
 
