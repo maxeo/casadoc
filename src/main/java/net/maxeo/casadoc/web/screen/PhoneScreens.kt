@@ -166,6 +166,12 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
             for (wait in listOf(60L, 250L)) main.postDelayed(::look, wait)
         }
 
+        /** Un foglio nuovo prende il fuoco quando la sua pagina è pronta, molto dopo il tocco: chi guarda deve poterci scrivere senza toccarlo. */
+        fun follow() {
+            input.follow()
+            look()
+        }
+
         /** Chi si ricollega non sa niente di com'è. */
         fun retell() {
             tell("editing", JsonBool(editing))
@@ -309,7 +315,8 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
     /** Chi guarda risponde a ogni immagine e, se non si muove niente, ogni pochi secondi: se tace è andato via. */
     private suspend fun watch(s: Shown) {
         while (shown === s) {
-            delay(5_000)
+            delay(FOLLOW)
+            if (shown === s) s.follow()
             if (shown === s && (!s.guest.inside || SystemClock.elapsedRealtime() - s.heard > silence)) end(End.AWAY)
         }
     }
@@ -398,6 +405,7 @@ class PhoneScreens(private val app: CasadocApp, /** Lo schermo si è acceso o sp
         /** Immagini in viaggio non ancora viste dal browser: con due la rete lavora mentre lui disegna. */
         const val AHEAD = 2
         const val STILL = 200L
+        const val FOLLOW = 300L
 
         /** La pagina lo richiede ogni due secondi. */
         const val PATIENCE = 8_000L
