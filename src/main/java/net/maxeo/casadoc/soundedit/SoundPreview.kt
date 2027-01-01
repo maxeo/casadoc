@@ -26,8 +26,8 @@ import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
-/** Fa sentire un audio che si sta tagliando, com'è adesso: si calcola mentre si ascolta, senza scrivere niente. [mix] dà il suono di un progetto. Dal thread principale. */
-class SoundPreview(context: Context, private val mix: (SoundProject) -> SoundMix, private val failed: () -> Unit) {
+/** Fa sentire un audio che si sta tagliando, com'è adesso: si calcola mentre si ascolta, senza scrivere niente. [mix] dà il suono di un progetto, [mayPlay] dice se si può suonare. Dal thread principale. */
+class SoundPreview(context: Context, private val mix: (SoundProject) -> SoundMix, private val mayPlay: () -> Boolean = { true }, private val failed: () -> Unit) {
     private val player = LocalPlayer.create(context, false)
     private var loaded: SoundProject? = null
     var playing by mutableStateOf(false)
@@ -51,6 +51,7 @@ class SoundPreview(context: Context, private val mix: (SoundProject) -> SoundMix
     }
 
     fun play(p: SoundProject, from: Long) {
+        if (!mayPlay()) return pause()
         if (loaded !== p) {
             loaded = p
             val stream = lazy { SoundStream(mix(p)) }

@@ -24,7 +24,7 @@ class WindowSound(private val app: CasadocApp, private val viewer: Viewer?) {
     private val away = viewer?.let { v -> Away(scope) { (!taken).also { if (!it) v.told(UiText(R.string.screen_sound_taken)) } } }
 
     /** Il telefono suona o registra: l'altoparlante e il microfono sono suoi. */
-    private val taken get() = app.recordings.state.value != null || app.player.state.value.playing || app.fileAudio.state.value.playing || app.speech.state.value.playing
+    private val taken get() = app.recordings.state.value != null || VoiceRecorder.running || app.player.state.value.playing || app.fileAudio.state.value.playing || app.speech.state.value.playing
 
     private val ownPlayer = lazy { AudioPlayer(app, scope, away) }
     private val ownFiles = lazy { FileAudioPlayer(app, scope, app.positions, away) }
@@ -35,6 +35,9 @@ class WindowSound(private val app: CasadocApp, private val viewer: Viewer?) {
     val fileAudio: FileAudioPlayer get() = if (viewer == null) app.fileAudio else ownFiles.value
     val speech: SpeechReader get() = if (viewer == null) app.speech else ownSpeech.value
     val books: Books get() = ownBooks.value
+
+    /** Se un'anteprima può farsi sentire: a chi guarda da un browser dice da sé perché no. */
+    fun mayPlay() = away?.mayPlay?.invoke() != false
 
     fun pause() {
         if (viewer == null || ownPlayer.isInitialized()) player.pause()

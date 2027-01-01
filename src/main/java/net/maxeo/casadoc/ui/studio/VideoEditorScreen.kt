@@ -165,7 +165,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     val scope = rememberCoroutineScope()
     val owner = LocalLifecycleOwner.current
     val sources = editor.sources
-    val preview = remember { MontagePreview(context.applicationContext, sources, scope) }
+    val preview = remember { MontagePreview(context.applicationContext, sources, scope, model.sound::mayPlay) }
     val frames = remember { FrameCache(96, sources::aspect) }
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     val pair = remember(s, preview) { PairEditing(s, preview) }

@@ -17,6 +17,7 @@ import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.math.abs
 
@@ -67,6 +68,7 @@ class VoiceRecorder(@Suppress("UNUSED_PARAMETER") reserved: Reserved, private va
             return false
         }
         record.registerAudioRecordingCallback(Executor { it.run() }, watch)
+        open.incrementAndGet()
         worker = thread(name = "voice", priority = Thread.MAX_PRIORITY) { run(record) }
         if (heard.await(3, TimeUnit.SECONDS)) return true
         finish()
@@ -116,6 +118,7 @@ class VoiceRecorder(@Suppress("UNUSED_PARAMETER") reserved: Reserved, private va
         } finally {
             runCatching { record.unregisterAudioRecordingCallback(watch) }
             record.release()
+            open.decrementAndGet()
         }
     }
 
@@ -136,6 +139,11 @@ class VoiceRecorder(@Suppress("UNUSED_PARAMETER") reserved: Reserved, private va
         private const val TAG = "CasadocVoice"
         const val RATE = 48_000
         private const val BIT_RATE = 128_000
+
+        private val open = AtomicInteger()
+
+        /** Una ha il microfono, da qualunque editor. */
+        val running get() = open.get() > 0
 
         /** Di quanto il codificatore AAC di Android sposta avanti il suono, in µs: 2048 campioni. Lo controlla VoiceDeviceTest. */
         const val DELAY = 2048 * 1_000_000L / RATE

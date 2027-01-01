@@ -56,8 +56,9 @@ private data class StillKey(val file: File, val at: Long, val width: Int, val he
 /**
  * L'anteprima del montaggio: lo stesso [Montage] dell'esportazione, suonato da [CompositionPlayer]. Ogni modifica ricostruisce la composizione e
  * riparte dallo stesso punto; se cambiano solo gli effetti o le disposizioni di due riprese basta ridisegnare il fotogramma.
+ * [mayPlay] dice se si può suonare.
  */
-class MontagePreview(private val context: Context, private val sources: Sources, private val scope: CoroutineScope) {
+class MontagePreview(private val context: Context, private val sources: Sources, private val scope: CoroutineScope, private val mayPlay: () -> Boolean = { true }) {
     /** Da 0 a 1: si azzera registrando la voce, se no dall'altoparlante rientrerebbe nel microfono. */
     var volume = 1f
         set(value) {
@@ -511,6 +512,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     }
 
     fun play() {
+        if (!mayPlay()) return pause()
         if (player.playbackState == Player.STATE_ENDED) seek(0)
         if (spent && requestedMs == null) requestedMs = frameAt
         if (!spent || building?.isActive == true || !restart(true)) player.play()
