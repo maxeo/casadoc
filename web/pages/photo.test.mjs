@@ -2,8 +2,7 @@
 //   CHROME=http://127.0.0.1:9377 npm run pages [parola]   usa un Chrome già aperto, e fa solo le prove che hanno quella parola nel nome
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
-import { Phone } from "./phone.mjs";
+import { Phone, modules } from "./phone.mjs";
 
 // come una pagina vera: da un indirizzo che per il browser non è sicuro
 const browser = process.env.CHROME ? await chromium.connectOverCDP(process.env.CHROME) : await chromium.launch({ channel: "chrome", args: ["--host-resolver-rules=MAP phone.test 127.0.0.1"] });
@@ -101,9 +100,8 @@ const layered = (phone) => phone.fresh((x) => {
 
 const tests = {
   async "ogni testo scritto nei moduli c'è"() {
-    const folder = new URL("../../src/main/assets/web-access/edit/", import.meta.url);
     const known = new Phone();
-    const all = readdirSync(folder).filter((f) => f.endsWith(".js")).flatMap((f) => [...readFileSync(new URL(f, folder), "utf8").matchAll(/\bt\('(\w+)'|'(edit_\w+)'/g)].map((m) => m[1] ?? m[2]));
+    const all = [...modules("photo.js").values()].flatMap((code) => [...code.matchAll(/\bt\('(\w+)'|'(edit_\w+)'/g)].map((m) => m[1] ?? m[2]));
     assert.deepEqual([...new Set(all)].filter((k) => !(k in known.edit) && !(k in known.web)), []);
   },
 

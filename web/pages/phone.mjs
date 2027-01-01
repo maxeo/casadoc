@@ -60,6 +60,18 @@ const FITS = {
   ...VIDEO_FITS, adjustment: (v) => typeof v?.kind === "string", art: (v) => v?.kind === "figure" || (v?.kind === "words" && v.text.trim() && v.text.length <= 5000),
 };
 
+/** I moduli che la pagina [page] usa davvero, uno dall'altro. */
+export function modules(page) {
+  const all = new Map();
+  const read = (f) => {
+    if (all.has(f)) return;
+    all.set(f, readFileSync(`${root}assets/web-access/edit/${f}`, "utf8"));
+    for (const [, next] of all.get(f).matchAll(/(?:from|import)\s*\(?\s*'\.\/([a-z]+\.js)'/g)) read(next);
+  };
+  read(page);
+  return all;
+}
+
 // ---------------------------------------------------------------- immagini
 
 const chunk = (name, data) => {
@@ -176,8 +188,7 @@ export class Phone {
   }
   #number = 0;
   #picture() {
-    const at = Math.min(this.looks.at(-1)?.at ?? 0, total(this.project) - 1);
-    if (this.kind === "video") return this.#write(1, { number: ++this.#number, revision: this.revision, still: true, at, width: 1600, height: 900 }, this.jpeg);
+    if (this.kind === "video") return this.#write(1, { number: ++this.#number, revision: this.revision, still: true, at: Math.min(this.looks.at(-1)?.at ?? 0, total(this.project) - 1), width: 1600, height: 900 }, this.jpeg);
     this.#write(1, { number: ++this.#number, revision: this.revision, still: true, box: [0, 0, this.project.width, this.project.height], width: 1600, height: 1200 }, this.jpeg);
   }
 

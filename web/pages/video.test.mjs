@@ -3,7 +3,7 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { Phone } from "./phone.mjs";
+import { Phone, modules } from "./phone.mjs";
 import { total } from "./montage.mjs";
 
 const S = 1_000_000;
@@ -66,7 +66,16 @@ async function open({ change, width = 1440, height = 900, before, film } = {}) {
     click: (name, more) => page.locator(`[data-k="${name}"]`).first().click(more),
     ready: () => page.locator('[data-k="bit:uno"]').waitFor(),
     settled: () => page.waitForFunction(async (r) => (await import("/edit/shell.js")).edit.state?.revision >= r, phone.revision),
+    /** La pagina ha finito di mandare i comandi del gesto di prima: più colpi dello stesso tasto sono più comandi, e quello dopo non va scambiato con uno di loro. */
+    async quiet() {
+      for (let n = -1, same = 0; same < 3; await page.waitForTimeout(30)) {
+        same = n === phone.orders.length ? same + 1 : 0;
+        n = phone.orders.length;
+      }
+      await p.settled();
+    },
     async does(name, work) {
+      await p.quiet();
       const from = phone.orders.length;
       await work();
       const end = Date.now() + 6000;
@@ -145,10 +154,9 @@ const given = new Set();
 
 const tests = {
   async "ogni testo scritto nei moduli dei video c'è"() {
-    const folder = new URL("../../src/main/assets/web-access/edit/", import.meta.url);
     const known = new Phone("video");
-    const mine = ["adding", "bench", "controls", "effects", "exporting", "film", "montage", "more", "names", "pair", "piece", "screen", "session", "shell", "shortcuts", "strip", "thumbs", "video", "words", "zones"];
-    const all = mine.flatMap((f) => [...readFileSync(new URL(`${f}.js`, folder), "utf8").matchAll(/\bt\('(\w+)'|'(edit_\w+)'/g)].map((m) => m[1] ?? m[2]));
+    // «adding» porta con sé i livelli delle foto, che qui nessuno apre
+    const all = [...modules("video.js")].filter(([f]) => f !== "layers.js").flatMap(([, code]) => [...code.matchAll(/\bt\('(\w+)'|'(edit_\w+)'/g)].map((m) => m[1] ?? m[2]));
     assert.deepEqual([...new Set(all)].filter((k) => !(k in known.edit) && !(k in known.web)), []);
   },
 
@@ -211,9 +219,9 @@ const tests = {
     await does("delete", () => page.keyboard.press("Delete"));
 
     // un passaggio fra due pezzi
-    const joint = page.locator(".joint:visible").first();
-    const next = (await joint.getAttribute("data-k")).slice(3);
-    await joint.click();
+    // non accanto al pezzo corto, dove mezzo secondo non ci sta
+    const next = "due";
+    await page.locator(`.joint[data-k$=":${next}"]`).click();
     await does("transition", () => click("passage:DISSOLVE"));
     assert.equal(phone.project.clips.find((c) => c.id === next).transition.kind, "DISSOLVE");
     await does("transition", () => click("passage-length:500000"));
@@ -395,6 +403,11 @@ const tests = {
     const p = await open();
     const { page, phone, does, choose, drag } = p;
     await p.ready();
+    // col mouse si sceglie ogni cosa della striscia
+    for (const id of ["sopra", "musica", "scritta", "foto"]) {
+      await page.locator(`[data-k="bit:${id}"]`).click();
+      assert.equal(await p.bench((b) => b.chosen), id);
+    }
     await choose("uno");
     const scale = await page.evaluate(async () => (await import("/edit/bench.js")).bench.strip.scale);
     const steps = phone.past.length;
