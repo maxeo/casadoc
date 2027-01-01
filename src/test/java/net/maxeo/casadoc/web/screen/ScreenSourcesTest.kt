@@ -51,7 +51,7 @@ class ScreenSourcesTest {
         // il servizio lo accende solo Recordings
         assertEquals(listOf("audio/RecordingService.kt", "audio/Recordings.kt"), using("""RecordingService::class"""))
         // e ogni comando lo chiede, non solo il primo: riprendere una registrazione in pausa riaccende il microfono
-        val recordings = sources.getValue("audio/Recordings.kt").substringBefore("// ---------------------------------------------------------------- dal servizio")
+        val recordings = sources.getValue("audio/Recordings.kt").substringAfter("\nclass Recordings(").substringBefore("// ---------------------------------------------------------------- dal servizio")
         val commands = Regex("""\n    (?:suspend )?fun (\w+)\(([^{=]*)""").findAll(recordings).associate { it.groupValues[1] to it.groupValues[2] }
         assertEquals(setOf("start", "togglePause", "stop", "named"), commands.keys)
         for ((name, asked) in commands) assertTrue(name, "reserved: Reserved" in asked)

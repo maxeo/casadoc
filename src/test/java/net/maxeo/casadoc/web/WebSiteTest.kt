@@ -620,10 +620,11 @@ class WebSiteTest {
     @Test fun whatIsBeingRecordedStaysThere() {
         val b = kit.inside()
         val id = kit.library.create("Visita")
-        fun codes() = listOf(b.get("/api/file", "at" to "docs:i/$id").status, b.post("/api/copy", ats("docs:i/$id", to = "docs")).status)
-        assertEquals(listOf(200, 200), codes())
+        fun file() = b.get("/api/file", "at" to "docs:i/$id").status
+        fun copies() = b.post("/api/copy", ats("docs:i/$id", to = "docs")).let { kit.library.list().size }
+        assertEquals(200 to 2, file() to copies())
         kit.recording = id
-        assertEquals(listOf(409, 409), codes())
+        assertEquals(409 to 2, file() to copies())
         assertEquals("si legge lo stesso", 200, b.get("/api/text", "at" to "docs:i/$id").status)
     }
 
