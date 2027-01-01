@@ -1,11 +1,14 @@
 package net.maxeo.casadoc.soundedit
 
 import android.content.Context
+import android.media.MediaFormat
+import net.maxeo.casadoc.convert.media.Mp4Samples
 import net.maxeo.casadoc.convert.media.SoundSink
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.studio.sound
 import net.maxeo.casadoc.video.SaveFormat
 import java.io.File
+import java.io.IOException
 import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -48,10 +51,29 @@ object SoundExport {
                 done += count / mix.channels
                 progress.step(done * 1000 / mix.frames.coerceAtLeast(1), 1000, name)
             }
+            // il codificatore AAC si tiene l'ultimo pezzo: dietro ci vuole altro, e si perde quello
+            if (format == SaveFormat.M4A) sink.write(ShortArray(TAIL * mix.channels), TAIL * mix.channels)
             sink.finish()
         }
-        tags.put(file, format, project.length)
+        tags.put(file, format, project.length, if (format == SaveFormat.M4A) gap(file, mix.frames, mix.rate) else null)
     }
+
+    /** Dove sta il suono nell'M4A [file], che ne ha [frames] fotogrammi a [rate] Hz; null se non si sa quanto silenzio mette questo codificatore. */
+    private fun gap(file: File, frames: Long, rate: Int): SoundGap? {
+        if (SoundSink.encoder(MediaFormat.MIMETYPE_AUDIO_AAC)?.let { it.startsWith("c2.android.") || it.startsWith("OMX.google.") } != true) return null
+        val t = try {
+            Mp4Samples(file).use { it.tracks.single() }
+        } catch (e: IOException) {
+            return null
+        }
+        val real = frames * t.rate / rate
+        val after = t.sizes.size * 1024L - SILENCE - real
+        return if (after < 0) null else SoundGap(SILENCE, after.toInt(), real)
+    }
+
+    /** Quanto silenzio mette all'inizio il codificatore AAC di Android, e quanto gliene si dà in fondo, in fotogrammi. */
+    private const val SILENCE = 2048
+    private const val TAIL = 3072
 }
 
 /** Il suono intero come se fosse un file WAV, senza scriverlo: se ne può chiedere un pezzo qualunque, e si calcola adesso. Lo ascoltano il telefono e il browser. */

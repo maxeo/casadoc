@@ -14,6 +14,12 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.Base64
 
+/** Il silenzio che un codificatore AAC mette prima del suono e dopo, in fotogrammi, intorno ai [frames] veri: i lettori lo tolgono, se il file lo dice. */
+class SoundGap(private val before: Int, private val after: Int, private val frames: Long) {
+    /** Come lo scrive iTunes, e come lo leggono tutti. */
+    fun text() = " 00000000 %08X %08X %016X".format(java.util.Locale.ROOT, before, after, frames) + " 00000000".repeat(8)
+}
+
 /**
  * Titolo, autore, album, copertina e capitoli di un audio. Dal file di partenza si leggono con quello che sa leggere Android, e nel file nuovo si scrivono come
  * vuole il suo formato; un WAV non ha un posto dove li cerchino tutti, e resta senza.
@@ -23,11 +29,11 @@ class SoundTags(val title: String? = null, val artist: String? = null, val album
 
     private val mime get() = if (cover!!.size > 3 && cover[0] == 0x89.toByte()) "image/png" else "image/jpeg"
 
-    /** Li mette nel file [file], appena scritto in [format], lungo [length] microsecondi. Bloccante. */
-    fun put(file: File, format: SaveFormat, length: Long) {
-        if (empty) return
+    /** Li mette nel file [file], appena scritto in [format], lungo [length] microsecondi; [gap] dice a un M4A dove comincia e dove finisce il suono. Bloccante. */
+    fun put(file: File, format: SaveFormat, length: Long, gap: SoundGap? = null) {
+        if (empty && gap == null) return
         when (format) {
-            SaveFormat.M4A -> ChapterWriter.append(file, mp4())
+            SaveFormat.M4A -> ChapterWriter.append(file, mp4(gap))
             SaveFormat.MP3 -> rewritten(file) { from, to ->
                 to.write(id3(length))
                 from.copyTo(to, 1 shl 16)
@@ -50,11 +56,12 @@ class SoundTags(val title: String? = null, val artist: String? = null, val album
 
     // ---------------------------------------------------------------- M4A
 
-    private fun mp4(): ByteArray {
+    private fun mp4(gap: SoundGap?): ByteArray {
         fun box(type: String, inside: ByteArray) = bytes { writeInt(8 + inside.size); writeBytes(type); write(inside) }
         fun data(kind: Int, v: ByteArray) = box("data", bytes { writeInt(kind); writeInt(0); write(v) })
         fun words(type: String, v: String?) = if (v == null) ByteArray(0) else bytes { data(1, v.toByteArray()).let { writeInt(8 + it.size); write(type.toByteArray(Charsets.ISO_8859_1)); write(it) } }
-        val list = words("\u00a9nam", title) + words("\u00a9ART", artist) + words("\u00a9alb", album) + (cover?.let { box("covr", data(if (mime == "image/png") 14 else 13, it)) } ?: ByteArray(0))
+        val list = words("\u00a9nam", title) + words("\u00a9ART", artist) + words("\u00a9alb", album) + (cover?.let { box("covr", data(if (mime == "image/png") 14 else 13, it)) } ?: ByteArray(0)) +
+            (gap?.let { box("----", box("mean", ByteArray(4) + "com.apple.iTunes".toByteArray()) + box("name", ByteArray(4) + "iTunSMPB".toByteArray()) + data(1, it.text().toByteArray())) } ?: ByteArray(0))
         val handler = box("hdlr", bytes { writeInt(0); writeInt(0); writeBytes("mdirappl"); writeLong(0); writeByte(0) })
         val meta = if (list.isEmpty()) ByteArray(0) else box("meta", ByteArray(4) + handler + box("ilst", list))
         val marks = if (chapters.size < 2) ByteArray(0) else ChapterWriter.chapters(chapters.map { it.at / 1e6 to it.title })

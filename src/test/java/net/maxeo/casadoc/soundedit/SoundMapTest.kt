@@ -101,6 +101,15 @@ class SoundMapTest {
         assertEquals(f.length() - 12, java.nio.ByteBuffer.wrap(f.readBytes()).getInt(12).toLong())
     }
 
+    /** Il silenzio del codificatore si dice nel modo che i lettori riconoscono, anche senza titoli. */
+    @Test fun anMp4SaysWhereTheSoundIs() {
+        val f = folder.newFile("b.m4a")
+        f.writeBytes(ByteArrayOutputStream().also { o -> DataOutputStream(o).run { writeInt(8); writeBytes("moov") } }.toByteArray())
+        SoundTags().put(f, SaveFormat.M4A, 1, SoundGap(2048, 700, 44_100))
+        val text = String(f.readBytes(), Charsets.ISO_8859_1)
+        assertTrue("iTunSMPB" in text && " 00000000 00000800 000002BC 000000000000AC44 00000000" in text)
+    }
+
     @Test fun aFlacAndAnMp3KeepTheirSound() {
         val f = folder.newFile("a.flac")
         val sound = ByteArray(500) { 7 }

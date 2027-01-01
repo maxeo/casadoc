@@ -48,7 +48,6 @@ class SoundSeat(
     val work = make(this).also {
         it.host = this
         it.watch(this)
-        desk.measure(it)
     }
     override val keys get() = work.keys()
     override val using get() = work.files + work.file
@@ -60,6 +59,11 @@ class SoundSeat(
     }
 
     @Volatile private var heard = listOf(Heard(1, work.project))
+
+    init {
+        // avvisa subito: prima dev'esserci tutto
+        desk.measure(work)
+    }
 
     override fun changed() {
         if (heard.last().project != work.project) heard = (heard + Heard(heard.last().number + 1, work.project)).takeLast(2)

@@ -52,6 +52,7 @@ class SoundCutDeviceTest {
 
     @Before fun start() {
         assumeTrue("solo sull'emulatore", Build.HARDWARE in listOf("ranchu", "goldfish"))
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("appops set ${app.packageName} MANAGE_EXTERNAL_STORAGE allow").let { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).use { i -> i.readBytes() } }
         folder.deleteRecursively()
         folder.mkdirs()
     }
@@ -191,12 +192,15 @@ class SoundCutDeviceTest {
                 if (exact) {
                     assertEquals("$said", 0, offs[0].first)
                     assertTrue("$said", abs(got.size - want.size) <= 2)
-                    // fuori dalle giunte è proprio lo stesso campione, o quello che ridà il decodificatore partendo da un altro punto
+                    // fuori dalle giunte, e dai due estremi che sfumano, è proprio lo stesso campione, o quello che ridà il decodificatore partendo da un altro punto
                     val join = out.rate * 6 / 1000
-                    val worst = want.indices.filter { i -> i < got.size && starts.drop(1).none { i in it - 3 until it + join } }.maxOf { abs(want[it] - got[it]) }
+                    val worst = want.indices.filter { i -> i < got.size && i in join until want.size - join && starts.drop(1).none { i in it - 3 until it + join } }.maxOf { abs(want[it] - got[it]) }
                     log("da ${f.extension} in $format: il campione più lontano dista $worst")
                     assertTrue("$worst", worst <= if (f.extension in setOf("wav", "flac")) 0 else 40)
-                } else assertTrue("$format: $said", abs(offs[0].first) <= out.rate / 20)
+                } else {
+                    assertTrue("$format: $said", abs(offs[0].first) <= 2)
+                    assertTrue("$format: $said", abs(got.size - want.size) <= 2)
+                }
             }
             log("da ${f.extension}: $said")
         }
@@ -212,7 +216,7 @@ class SoundCutDeviceTest {
             val out = read(export(w, format))
             val x = out.left()
             fun bend(at: Int) = (at - 600..at + 600).filter { it in 2 until x.size }.maxOf { abs(x[it] - 2 * x[it - 1] + x[it - 2]) }
-            val joins = w.project.pieces.runningFold(0L) { at, p -> at + p.length }.drop(1).dropLast(1).map { bend((it * out.rate / 1_000_000).toInt() + if (format == SaveFormat.M4A || format == SaveFormat.MP3) 300 else 0) }
+            val joins = w.project.pieces.runningFold(0L) { at, p -> at + p.length }.drop(1).dropLast(1).map { bend((it * out.rate / 1_000_000).toInt()) }
             val still = listOf(.5, 1.5).map { bend((it * out.rate).toInt()) }
             log("giunte in $format: curva $joins, altrove $still; un taglio secco farebbe fino a 32000")
             assertTrue("$format $joins $still", joins.max() < 400)
@@ -235,7 +239,7 @@ class SoundCutDeviceTest {
         for ((from, length) in listOf(0L to 200_000L, 44L to 1L, 1_000_001L to 77_777L, 3_300_003L to 400_000L, saved.size - 1_001L to 1_001L)) {
             val b = ByteArrayOutputStream().also { stream.write(from, length, it) }.toByteArray()
             assertEquals(length, b.size.toLong())
-            val off = b.indices.step(2).filter { from + it + 1 < saved.size && from % 2 == 0L }.maxOfOrNull { i -> abs((b[i].toInt() and 255 or (b[i + 1].toInt() shl 8)) - (saved[from.toInt() + i].toInt() and 255 or (saved[from.toInt() + i + 1].toInt() shl 8))) } ?: 0
+            val off = b.indices.step(2).filter { it + 1 < b.size && from + it + 1 < saved.size && from % 2 == 0L }.maxOfOrNull { i -> abs((b[i].toInt() and 255 or (b[i + 1].toInt() shl 8)) - (saved[from.toInt() + i].toInt() and 255 or (saved[from.toInt() + i + 1].toInt() shl 8))) } ?: 0
             assertTrue("da $from: $off", off <= 40)
         }
     }
