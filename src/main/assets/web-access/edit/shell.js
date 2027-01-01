@@ -201,7 +201,7 @@ function head() {
   const s = edit.state
   const off = !s || locked()
   const title = s?.title || edit.name || 'CasaDoc'
-  document.title = title
+  // il titolo della pagina resta «CasaDoc»: il browser lo conserva nella cronologia, e i nomi dei file no
   const under = !s ? '' : edit.session.lost ? t('edit_draft_safe') : page.under(s)
   swap($('bar'), button(t('close'), leave, { sign: 'Back', bare: true, name: 'close' }), el('div', { class: 'name' }, el('strong', { class: 'cut', title }, title), el('small', {}, under)),
     s && button(t('undo_step'), undo, { sign: 'Undo', bare: true, key: 'Ctrl+Z', off: off || !s.undo, name: 'undo' }), s && button(t('redo'), redo, { sign: 'Redo', bare: true, key: 'Ctrl+Shift+Z', off: off || !s.redo, name: 'redo' }), ...(s ? page.bar(off) : []),

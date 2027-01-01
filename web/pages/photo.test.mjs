@@ -100,6 +100,22 @@ const layered = (phone) => phone.fresh((x) => {
 });
 
 const tests = {
+  async "il nome del file non resta nella cronologia"() {
+    const p = await open();
+    await p.ready();
+    await p.settled();
+    const kept = await p.page.evaluate(() => JSON.stringify(history.state) + document.title + location.href);
+    assert.ok(!/faro|phone:/.test(kept), kept);
+    // ricaricando si ritrova lo stesso, e tornando ai file si dimentica
+    await p.page.reload();
+    await p.ready();
+    assert.ok(await p.page.evaluate(() => JSON.stringify(Object.values(sessionStorage)).includes("faro.jpg")));
+    await p.click("close");
+    await p.page.waitForURL((u) => u.pathname === "/", { waitUntil: "commit" });
+    assert.equal(await p.page.evaluate(() => JSON.stringify(Object.values(sessionStorage)).includes("faro")), false);
+    await p.end();
+  },
+
   async "ogni testo scritto nei moduli c'è"() {
     const folder = new URL("../../src/main/assets/web-access/edit/", import.meta.url);
     const known = new Phone();

@@ -74,6 +74,8 @@
     <string name="web_page_cannot_show">浏览器无法显示此文件：请下载。</string>
     <string name="web_only_copy">文档与手机文件之间只能复制。</string>
     <string name="web_nothing_to_undo">没有可撤销的操作。</string>
+    <string name="web_too_many_steps">一次更改过多：请分几次保存。</string>
+    <string name="web_too_many_uploads">未完成的上传过多：请先完成或取消一些。</string>
     <string name="web_page_bin_locked">受锁定保护的内容只能在手机上恢复。</string>
     <string name="web_page_places">位置</string>
     <string name="web_page_links">快捷方式</string>

@@ -36,6 +36,12 @@ class Uploads(private val clock: () -> Long) {
         @Volatile var stopped: UiText? = null
             internal set
 
+        /** Chi lo sta caricando: dopo un rientro è chi lo riprende. */
+        @Volatile internal lateinit var guest: Guest
+
+        // da quando chi lo caricava non è più dentro; 0 se c'è
+        @Volatile internal var left = 0L
+
         // cresce a ogni ripresa: chi stava scrivendo su un collegamento caduto si ferma
         internal var turn = 0
         internal var over = false
@@ -44,10 +50,15 @@ class Uploads(private val clock: () -> Long) {
 
     private val parts = ConcurrentHashMap<String, Part>()
 
-    fun start(shelf: Shelf, at: String, name: String, size: Long, modified: Long?, replace: Boolean, batch: String): Part {
+    @Synchronized fun start(guest: Guest, shelf: Shelf, at: String, name: String, size: Long, modified: Long?, replace: Boolean, batch: String): Part {
         tidy()
+        val open = parts.values.filter { it.landed == null }
+        if (open.count { it.guest === guest } >= EACH) throw FileProblem(UiText(R.string.web_too_many_uploads))
+        // prima di dire di no si lasciano andare quelli di chi è uscito
+        for (p in open.filter { it.left > 0 }.sortedBy { it.left }.take(maxOf(0, open.size - MOST + 1))) drop(p.id)
         if (parts.values.count { it.landed == null } >= MOST) throw HttpProblem(429)
         val p = Part(UUID.randomUUID().toString(), shelf, at, name, size, modified, replace, batch, shelf.part(at, name, size))
+        p.guest = guest
         p.touched = clock()
         parts[p.id] = p
         return p
@@ -56,14 +67,16 @@ class Uploads(private val clock: () -> Long) {
     operator fun get(id: String): Part? = parts[id]
 
     /** Aggiunge a [p] quello che arriva da [input], che comincia al byte [from]; falso se non è lì che si era rimasti. Quello arrivato prima di un'interruzione resta. */
-    fun fill(p: Part, from: Long, input: InputStream, alive: () -> Boolean): Boolean {
+    fun fill(guest: Guest, p: Part, from: Long, input: InputStream): Boolean {
         val mine = synchronized(p) {
             if (p.over || p.landed != null || from != p.have) return false
             p.stopped = null
+            p.guest = guest
+            p.left = 0
             ++p.turn
         }
         fun sure() {
-            if (p.over || p.turn != mine || !alive()) throw IOException("ripreso o annullato")
+            if (p.over || p.turn != mine || !guest.inside) throw IOException("ripreso o annullato")
         }
         try {
             RandomAccessFile(p.file, "rw").use { f ->
@@ -123,10 +136,17 @@ class Uploads(private val clock: () -> Long) {
         }
     }
 
+    /** [guest] se n'è andato da sé: quello che aveva a metà non serve più. */
+    fun leave(guest: Guest) = parts.values.filter { it.guest === guest && it.landed == null }.forEach { drop(it.id) }
+
     /** Via quelli che nessuno riprende da troppo tempo, e il ricordo di quelli finiti. */
     fun tidy() {
         val now = clock()
-        for (p in parts.values) if (now - p.touched > if (p.landed == null && p.problem == null) KEEP else DONE) drop(p.id)
+        for (p in parts.values) {
+            if (p.left == 0L && !p.guest.inside) p.left = now
+            val waiting = p.landed == null && p.problem == null
+            if (now - p.touched > (if (waiting) KEEP else DONE) || waiting && p.left > 0 && now - p.left > AWAY) drop(p.id)
+        }
     }
 
     fun clear() = parts.keys.toList().forEach(::drop)
@@ -136,5 +156,11 @@ class Uploads(private val clock: () -> Long) {
         const val KEEP = 6 * 3_600_000L
         private const val DONE = 10 * 60_000L
         private const val MOST = 100
+
+        /** Quanti ne può avere a metà uno solo: la pagina ne manda tre per volta, gli altri sono quelli in pausa. */
+        const val EACH = 20
+
+        /** Quanto si aspetta che rientri chi è stato scollegato, o ha cambiato rete. */
+        const val AWAY = 30 * 60_000L
     }
 }

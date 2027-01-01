@@ -204,6 +204,9 @@ interface Shelf {
     /** Mette [bytes] al posto di quelli di impronta [expected]; falso, senza toccare niente, se intanto sono cambiati. */
     fun write(at: String, bytes: ByteArray, expected: String): Boolean
 
+    /** Mette nel Cestino [bytes], quello che c'è in [at] e che si sta per riscrivere. */
+    fun keep(at: String, bytes: ByteArray)
+
     /** Un altro come [at], accanto a lui e col nome suo o uno libero, con dentro [bytes]. */
     fun beside(at: String, bytes: ByteArray): Landed
 

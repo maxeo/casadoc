@@ -3,6 +3,9 @@
 import { t, el, button, post, say, question, Problem, Out } from './base.js'
 import { table } from './table.js'
 
+// i passi sulla tabella che il telefono fa in un salvataggio: se sono di più si salva in più volte
+const STEPS = 2000
+
 const FORMATS = [['bold', 'B'], ['italic', 'I'], ['h2', 'H'], ['bullet', '•'], ['task', '☑'], ['quote', '”'], ['link', '🔗']]
 const NAMES = { bold: 'bold', italic: 'italic', h2: 'heading', bullet: 'bullet', task: 'task', quote: 'quote', link: 'link_text' }
 
@@ -86,7 +89,7 @@ export async function editor(x, { stage, own, renamed, leave }) {
   async function keep(both) {
     if (!sheet) await latest()
     const at = version
-    const body = sheet ? { steps: sheet.steps(), separator: d.table.separator } : { text: text ?? '' }
+    const body = sheet ? { steps: sheet.steps().slice(0, STEPS), separator: d.table.separator } : { text: text ?? '' }
     if (!sheet && text == null) return {}
     const r = await post('/api/save', { at: x.at, digest: d.digest, ...body, ...(both && { both: true, base: d.base }) })
     if (r.conflict) return r
@@ -95,6 +98,7 @@ export async function editor(x, { stage, own, renamed, leave }) {
     // scritto ancora mentre si salvava
     touched(sheet ? sheet.steps().length > 0 : version !== at)
     if (r.at) renamed(x = { ...x, at: r.at, name: r.name })
+    if (body.steps?.length === STEPS && sheet?.steps().length) return { ...r, ...await keep(false) }
     return r
   }
 
