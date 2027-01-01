@@ -130,6 +130,8 @@ class ScreenTest : ScreenKit() {
         touch("up", a)
         back()
         until("di nuovo l'elenco") { where(text(R.string.library_search)) != null }
+        // finché la foto non ha finito di uscire «indietro» è ancora suo
+        Thread.sleep(700)
         news.clear()
         back()
         until("uscita alla pagina") { news.any { it["left"] != null } }
